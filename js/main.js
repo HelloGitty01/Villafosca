@@ -270,7 +270,9 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
 // ---------- app installabile: icona sul telefono, schermo intero, funziona anche offline ----------
 {const ib=$('inst');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)ib.style.display='inline-block';});
+  // il pulsante si vede solo su telefono e tablet (schermo touch), non su computer
+  const phone=matchMedia('(pointer:coarse)').matches&&/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent+(navigator.maxTouchPoints>1&&navigator.platform==='MacIntel'?' ipad':''));
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone&&phone)ib.style.display='inline-block';});
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios&&!standalone&&!/claude/.test(location.hostname))ib.style.display='inline-block';
   ib.onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice;}catch(e){}dp=null;ib.style.display='none';}else if(ios)alert('Per installare Villafosca: tocca il pulsante Condividi di Safari (il quadrato con la freccia) e scegli «Aggiungi alla schermata Home».');};
   addEventListener('appinstalled',()=>{ib.style.display='none';});}
