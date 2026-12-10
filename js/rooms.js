@@ -1,5 +1,5 @@
 // Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
-import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,cam,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {plant,grass,TREES} from './veg.js';
@@ -325,15 +325,21 @@ dis:{name:'Dispensa',
 
 lav:{name:'Lavanderia',
   build(r){rect(-3.2,3.2,-3,3,4.6,Mt.tiles,Mt.plaster);door(-3.18,0,PI/2);
-    for(const x of[-1,.6,2])limb(V(x,2.3,-2.9),V(x,2.3,2.9),.01,Mt.dark);
-    r.sheets=[];const sm=new THREE.MeshStandardMaterial({color:0xcfc8b8,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.92});
-    for(const x of[-1,.6,2])for(const z of[-1.9,0,1.9]){const sh=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.5,6,6),sm));sh.position.set(x,1.55,z);sh.rotation.y=PI/2;sh.castShadow=true;r.sheets.push(sh);}
+    // due fili soli, panni più corti e appesi alti; quelli che si mettono tra la camera e il perito diventano trasparenti
+    for(const x of[-1,2])limb(V(x,2.45,-2.9),V(x,2.45,2.9),.01,Mt.dark);
+    r.sheets=[];
+    for(const x of[-1,2])for(const z of[-1.9,0,1.9]){const sh=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.2,6,6),new THREE.MeshStandardMaterial({color:0xcfc8b8,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.92,depthWrite:false})));
+      sh.position.set(x,1.85,z);sh.rotation.y=PI/2;r.sheets.push(sh);}
     for(const [x,z] of[[1.6,-2.4],[-.3,-2.4]]){cyl(.5,.4,.7,Mt.wood,x,.35,z);for(const y of[.15,.55])cyl(.52,.52,.05,Mt.iron,x,y,z,false);}
     box(.9,1.6,.9,Mt.iron,2.6,.8,2.3);light(0x9aa0a0,1.4,6,0,3,0);
     const br=pick('brocca',add(r,new THREE.Group()));br.position.set(2.7,1.62,2.3);const bj=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.24,10),M({color:0xd8d8d0,roughness:.4}));bj.position.y=.12;br.add(bj);},
-  update(r,dt,t,c){r.sheets.forEach((s,i)=>{s.rotation.x=Math.sin(t*.7+i)*.05;});
-    const P=c.P;if(P&&!S.flags.lenzuolo&&P.x>-.2&&!c.paused){S.flags.lenzuolo=1;const s=r.sheets[4];s.scale.set(1,1.15,1);s.position.x=.9;G.scare(1.4);sfx.thud();setTimeout(()=>{s.scale.set(1,1,1);s.position.x=.6;RIS.lav.wake();},700);}},
-  shots:[{in:()=>true,p:[-2.8,2.9,-2.6],t:[1.4,.8,1.4]}],
+  update(r,dt,t,c){const P=c.P,cx=cam.position.x,cz=cam.position.z;
+    r.sheets.forEach((s,i)=>{s.rotation.x=Math.sin(t*.7+i)*.05;let o=.92;
+      if(P){const dx=P.x-cx,dz=P.z-cz,L=dx*dx+dz*dz||1,k=((s.position.x-cx)*dx+(s.position.z-cz)*dz)/L;
+        if(k>0&&k<1.05){const qx=cx+dx*k-s.position.x,qz=cz+dz*k-s.position.z;if(Math.abs(qz)<1.05&&Math.abs(qx)<.6)o=.16;}}
+      s.material.opacity+=(o-s.material.opacity)*Math.min(1,dt*6);});
+    if(P&&!S.flags.lenzuolo&&P.x>.2&&!c.paused){S.flags.lenzuolo=1;const s=r.sheets[4];s.material.opacity=.95;s.scale.set(1,1.3,1);s.position.x=1.6;G.scare(1.4);sfx.thud();setTimeout(()=>{s.scale.set(1,1,1);s.position.x=2;RIS.lav.wake();},700);}},
+  shots:[{in:(x,z)=>x<.4,p:[-2.8,3.2,-2.6],t:[1.4,.6,1.4]},{in:()=>true,p:[.4,3.3,-2.7],t:[2,.6,1.2]}],
   get hs(){return[
     D(-2.6,0,'cuc',3.2,2.6,PI/2),
     {x:2.3,z:1.8,r:1,on:()=>!S.items.brocca&&!S.flags.plastico,fn:()=>{G.give('brocca');G.say("Una brocca di smalto, piena d'acqua di pozzo. Sul fondo, un sedimento verde che non si deposita mai.");}},
