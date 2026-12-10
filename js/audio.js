@@ -113,3 +113,5 @@ export function themePlay(){if(!theme){theme=new Audio('audio/main_theme.mp3');t
   clearInterval(themeFade);theme.volume=.75*VOL;const p=theme.play();return p?p.then(()=>true).catch(()=>false):Promise.resolve(true);}
 export function themeStop(){if(!theme||theme.paused)return;clearInterval(themeFade);themeFade=setInterval(()=>{theme.volume=Math.max(0,theme.volume-.05);if(theme.volume<=0){clearInterval(themeFade);theme.pause();}},80);}
 export function setVolume(v){VOL=v;if(ac)master.gain.setTargetAtTime(.6*v,ac.currentTime,.05);if(theme&&!theme.paused)theme.volume=.75*v;}
+// uscita audio per la registrazione dei video
+let recDest=null;export function audioStream(){if(!ac)return null;if(!recDest){recDest=ac.createMediaStreamDestination();master.connect(recDest);}return recDest.stream;}

@@ -1,6 +1,6 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
-import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume} from './audio.js';
+import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS} from './rooms.js';
 import {loadVeg} from './veg.js';
@@ -132,6 +132,8 @@ addEventListener('blur',()=>{if(!userPause&&$('intro').style.display==='none'&&a
 const keys=new Set();let jx=0,jy=0,sid=null;
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
+  if(e.code==='KeyC'&&!e.repeat&&!userPause){photo();return;}
+  if(e.code==='KeyG'&&!e.repeat&&!userPause){video();return;}
   if(e.code==='KeyV'&&!e.repeat&&inGame()){OPT.cam=OPT.cam==='cine'?'spalle':'cine';lastShot=null;saveOpt();syncOpt();return;}
   if(e.code==='Escape'&&!e.repeat){toMenu();return;}
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
@@ -164,6 +166,24 @@ let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
 const menuUp=()=>$('intro').style.display!=='none';
 themePlay().then(ok=>{if(ok)return;const kick=e=>{if(e.target&&e.target.id==='go')return;if(menuUp())themePlay();removeEventListener('pointerdown',kick,true);removeEventListener('keydown',kick,true);};
   addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);});
+// ---------- foto e video ----------
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;};
+async function deliver(blob,name){const f=new File([blob],name,{type:blob.type});
+  if(G.touch&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Villafosca'});return;}catch(e){if(e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+let wantShot=false,rec=null,recT0=0,recTick=0;
+function photo(){if(!inGame())return;wantShot=true;sfx.pick();const fl=$('flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),60);}
+function grab(){wantShot=false;renderer.domElement.toBlob(b=>{if(b)deliver(b,'villafosca-'+stamp()+'.png');},'image/png');}
+function video(){if(rec){rec.stop();return;}if(!inGame()||!window.MediaRecorder)return say('Questo browser non permette di registrare video.');
+  const st=renderer.domElement.captureStream(30),as=audioStream();if(as)as.getAudioTracks().forEach(tr=>st.addTrack(tr));
+  const mt=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const ch=[];try{rec=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:6e6}:{});}catch(e){rec=null;return say('Non riesco ad avviare la registrazione.');}
+  rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
+  rec.onstop=()=>{const type=rec.mimeType||mt||'video/webm',b=new Blob(ch,{type});rec=null;$('recB').classList.remove('on');$('recI').textContent='';clearInterval(recTick);st.getTracks().forEach(tr=>{if(tr.kind==='video')tr.stop();});
+    deliver(b,'villafosca-'+stamp()+(type.includes('mp4')?'.mp4':'.webm'));};
+  rec.start(1000);recT0=performance.now();$('recB').classList.add('on');
+  recTick=setInterval(()=>{const s=Math.floor((performance.now()-recT0)/1000);$('recI').textContent='● REC '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=120&&rec)rec.stop();},250);}
+$('shotB').addEventListener('click',e=>{e.stopPropagation();photo();});$('recB').addEventListener('click',e=>{e.stopPropagation();video();});
 $('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$('nclose').addEventListener('click',closeNote);
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 Promise.all([loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e)),
@@ -277,7 +297,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   if(!paused&&alive&&!busy){let hit=null,best=99;for(const h of room.H){const d=Math.hypot(P.x-h.x,P.z-h.z);if(d>h.r+.4){fired.delete(h);continue;}
       if(d<h.r&&d<best&&!fired.has(h)&&!(h.on&&!h.on())&&(h.lvl||0)===(P.y>1.5?1:0)){best=d;hit=h;}}
     if(hit){fired.add(hit);trigger(hit);}}
-  u.uTime.value=t;composer.render();});
+  u.uTime.value=t;composer.render();if(wantShot)grab();});
 // ---------- app installabile: icona sul telefono, schermo intero, funziona anche offline ----------
 {const ib=$('inst');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
