@@ -1,5 +1,5 @@
 // Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
-import {THREE,V,R,S,G,M,Mt,T,cam,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {plant,grass,TREES} from './veg.js';
@@ -37,6 +37,20 @@ export const DOCS={
   reg1919:{t:'Registro delle Maree · 14 novembre 1896',f:'hand',x:"Ospite consegnato alla Fonte nella notte della grande marea:\nAntonio Bellini, detto Tonino, garzone, anni 16.\nLa Fonte ha accettato. Respiro di nuovo.\nL. F."},
   diario9:{t:'Diario di Ettore, 9 novembre 1897',f:'hand',x:"Ho fermato il tempo, perché Leopoldo non trovi la strada fino ai documenti di Ottavio. La chiave dello studio è nella pendola, e ne uscirà soltanto all'ora in cui mio fratello risalì dalla cantina, la prima volta: le sette del mattino."},
   tonino:{t:'Lettera mai spedita, al fratello',f:'hand',x:"Leopoldo,\nstanotte ho visto Tonino, il garzone sparito un anno fa. È risalito dalla vasca della peschiera. Mi guardava come si guarda un padrone.\nSo dove l'hai portato. Fermati, finché sei in tempo.\nEttore"}};
+
+// deduzioni del perito: si sbloccano da sole man mano che trova documenti e vede cose, e ricostruiscono la storia a poco a poco
+const has=(...d)=>()=>d.every(x=>S.docs.includes(x));
+export const DEDUZ=[
+  {id:'d1',when:has('incarico'),t:"Villafosca è disabitata dal novembre 1897, da quando i fratelli Leopoldo ed Ettore Fosca sparirono nella stessa notte. Il Demanio vuole sapere che cosa c'è dentro. Io comincio a chiedermi che cosa sia successo."},
+  {id:'d2',when:has('diario3'),t:"Nel 1897 Leopoldo guarì all'improvviso, dopo anni di malattia. Ettore collegava la guarigione a «un'acqua» trovata dal fratello, e alle sue discese notturne in cantina. Quando risaliva, odorava di sale."},
+  {id:'d3',when:has('diario3','referto'),t:"Il medico dava a Leopoldo pochi mesi di vita: una malattia cronica, incurabile. Un anno dopo andava a cavallo fino alla darsena. Non l'ha guarito una medicina. L'ha guarito qualcosa che sta sotto questa casa."},
+  {id:'d4',when:()=>!!S.flags.lenzuolo,t:"Le figure che mi danno la caccia grondano acqua salmastra e hanno la pelle degli annegati. Non sono vivi, eppure camminano. Mi viene da chiamarli Risaliti: è ciò che sembrano, gente risalita dall'acqua."},
+  {id:'d5',when:has('confA'),t:"La notte del 14 novembre 1896 Leopoldo scese in cantina con il garzone Tonino, che gli reggeva la lanterna. Risalì da solo all'alba, bagnato fino al collo, e camminava dritto come non faceva da anni."},
+  {id:'d6',when:has('confA','reg1919'),t:"Il registro lo dice senza giri di parole: Tonino, sedici anni, fu «consegnato alla Fonte». Leopoldo l'ha annegato per guarire. Laggiù c'è una fonte, e la fonte vuole vite in cambio della salute."},
+  {id:'d7',when:has('tonino'),t:"Un anno dopo Ettore rivide Tonino, risalito dalla vasca della peschiera, docile come un servo. Chi muore nella Fonte non resta morto: torna, e le appartiene. I Risaliti sono le sue vittime."},
+  {id:'d8',when:has('adalgisa'),t:"La servitù lasciò la villa il 13 novembre 1897, il giorno prima della grande marea. Avevano paura di qualcosa che doveva accadere quella notte."},
+  {id:'d9',when:has('diario9','ultima'),t:"Ettore aveva capito tutto. Fermò la pendola e nascose la chiave dello studio per sbarrare la strada al fratello, poi decise di seguirlo giù la notte del 14 novembre 1897. Da quella notte, nessuno dei due è più tornato."},
+  {id:'d10',when:()=>!!S.flags.atto2,t:"Se la Fonte guarisce solo chi le paga un tributo ogni anno, che ne è stato di Leopoldo quando non ha più potuto pagarlo? E di Ettore, che voleva fermarlo? La risposta è sotto, nelle cantine. È lì che devo scendere."}];
 
 export const ROOMS={
 // ======================= PROLOGO: IL GIARDINO =======================
@@ -146,9 +160,12 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     // ---------- erba alta incolta ----------
     r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29||z<-40.8||z>37.6)return 0;if(x>-13.8&&x<15.4&&z>-20.6&&z<-8.2&&!(x>-9&&x<9&&z>-10)&&!(x>-13.6&&x<-8.9&&z>-9.6)&&!(x>9&&x<15.3&&z>-11)&&!(x>9&&z<-18.2))return 0;
       if(Math.abs(x)<1.7&&z>-9.5&&z<37.6)return .04;if((x/7.5)**2+((z+5.6)/4)**2<1)return .07;if(Math.hypot(x,z-2)<3.3)return .05;if(z<-9&&z>-10.5&&Math.abs(x)<2.5)return 0;
-      return (x>-15&&x<16.5&&z>-22.5&&z<-7.5)?.55:1;},[-29,29,-40.8,37.6]);add(r,r.grass);
+      return (x>-15&&x<16.5&&z>-22.5&&z<-7.5)?.55:1;},[-29,29,-40.8,37.6]);add(r,r.grass);r.grass.userData.full=r.grass.count;
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,2));moon.position.set(-16,30,22);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
-    Object.assign(moon.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:110});moon.shadow.bias=-.0012;moon.shadow.normalBias=.04;},
+    Object.assign(moon.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:110});moon.shadow.bias=-.0012;moon.shadow.normalBias=.04;
+    // qualità: meno erba, ombra della luna più piccola, alberi senza ombra nella qualità bassa
+    Q.hooks.push(l=>{r.grass.count=Math.round(r.grass.userData.full*Q.grass);const ms=[1024,1536,2048][l];if(moon.shadow.mapSize.x!==ms){moon.shadow.mapSize.set(ms,ms);if(moon.shadow.map){moon.shadow.map.dispose();moon.shadow.map=null;}}
+      r.group.children.forEach(o=>{if(o.isInstancedMesh&&o!==r.grass)o.castShadow=l>0;});});},
   plantTrees(r){if(r.planted||!Object.keys(TREES).length)return;r.planted=1;for(const k in r.trees)for(const im of plant(k,r.trees[k],k==='cypress'?.5:k==='poplar'?.4:1))add(r,im);},
   enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
   update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;},
@@ -503,3 +520,20 @@ san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
 function clock(){if(S.flags.clock)return G.say("Lo sportello del pendolo è aperto. Dentro non c'è più niente.");
   G.ask(`La pendola è ferma: segna ${ORE[S.clockH]}. La lancetta delle ore si può spostare a mano.`,[{l:'Sposta la lancetta avanti',f:()=>{S.clockH=S.clockH%12+1;drawClock(S.clockH);sfx.clank();
     if(S.clockH===7){S.flags.clock=1;G.give('kStudio');G.say("Sposti la lancetta sulle sette. Un clic secco: lo sportello del pendolo si apre. Dentro, appesa a un chiodo, c'è una chiave con l'etichetta «Studio».");}else clock();}},{l:'Lascia stare'}]);}
+
+// ---------- arredi dell'abbandono, stanza per stanza (si aggiungono dopo la costruzione di base) ----------
+const paperM=M({color:0xcfc4a6,roughness:1,side:THREE.DoubleSide}),bookMs=[0x3a1a14,0x1e2a1c,0x2a2232,0x4a3a22].map(c=>M({color:c,roughness:.8}));
+function papers(r,x,z,n=6,rad=.7){for(let i=0;i<n;i++){const p=add(r,new THREE.Mesh(new THREE.PlaneGeometry(.21,.29),paperM));p.rotation.set(-PI/2,0,R()*6);p.position.set(x+(R()-.5)*rad*2,.015+i*.001,z+(R()-.5)*rad*2);p.receiveShadow=true;}}
+function books(r,x,z,n=5){for(let i=0;i<n;i++){const b=add(r,new THREE.Mesh(new THREE.BoxGeometry(.16,.05+R()*.03,.23),bookMs[i%4]));b.position.set(x+(R()-.5)*.8,.03+(R()<.3?.05:0),z+(R()-.5)*.8);b.rotation.set(0,R()*6,(R()-.5)*.3);b.castShadow=true;}}
+function fallenChair(r,x,z,ry){const g=chair(x,z,ry);g.rotation.z=PI/2*.98;g.position.y=.26;return g;}
+function shards(r,x,z){const m=M({color:0xe0dccf,roughness:.4});for(let i=0;i<7;i++){const b=add(r,new THREE.Mesh(new THREE.CircleGeometry(.03+R()*.05,3+(i%3)),m));b.rotation.set(-PI/2,0,R()*6);b.position.set(x+(R()-.5)*.6,.014,z+(R()-.5)*.6);}}
+const EXTRA={
+  atr:r=>{for(const [x,z,a] of[[-6,-6,PI/4],[6,-6,-PI/4],[6,6,-3*PI/4],[-6,6,3*PI/4]])cobweb(x+Math.sign(-x)*.45,7.4,z+Math.sign(-z)*.45,a,1.4);shroud(-4.9,1.2,.6,1.6,.95);rubble(3.2,1.4,9,.5);papers(r,1.5,3,4,.6);fallenChair(r,3.8,3.2,.7);},
+  lib:r=>{books(r,-4,2,7);books(r,-2,-5,5);papers(r,.6,1.6,8,.9);fallenChair(r,1.9,1.4,2.1);rubble(3.6,-4,6,.4);},
+  sal:r=>{shroud(3.6,-3.4,1.3,.5,1.5);shards(r,-1.2,1.9);fallenChair(r,-3.6,2.7,.4);},
+  stu:r=>{papers(r,-.8,.8,9,.9);books(r,2.6,2.6,4);},
+  bil:r=>{shroud(2.3,-1.9,.9,.9,.95);rubble(-2.4,2,6,.4);},
+  cam:r=>{shroud(-2.6,2.4,.9,.9,.95);papers(r,2.4,1.6,3,.4);shards(r,1.8,-1.2);},
+  cuc:r=>{shards(r,1.6,1.8);rubble(-3,-3,5,.3);},
+  cap:r=>{papers(r,1.2,3.6,3,.5);}};
+for(const k in EXTRA){const ob=ROOMS[k].build;ROOMS[k].build=r=>{ob(r);EXTRA[k](r);};}

@@ -1,8 +1,8 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
-import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
+import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality} from './core.js';
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
-import {ROOMS,DOCS} from './rooms.js';
+import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
@@ -41,6 +41,8 @@ function sayDoc(id,cb){const d=DOCS[id];if(!d)return;if(!S.docs.includes(id))S.d
   const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per chiudere':'Muoviti, o premi E, per chiudere';msg.append(h,b,s);msg.style.display='block';paused=true;onClose=cb||null;sfx.pick();}
 function openNote(){if(paused&&!msgOpen())return;if(msgOpen())closeMsg();const n=$('note'),l=$('nlist');l.innerHTML='';paused=true;n.style.display='flex';
   const sec=(t)=>{const h=document.createElement('h2');h.textContent=t;l.append(h);};
+  sec('Deduzioni');const dd=DEDUZ.filter(d=>d.when());if(!dd.length){const p=document.createElement('p');p.textContent='Ancora nessuna.';l.append(p);}
+  dd.forEach((d,i)=>{const p=document.createElement('p');p.className='ded'+(S.flags['n_'+d.id]?'':' new');p.textContent=d.t;l.append(p);S.flags['n_'+d.id]=1;});
   sec('Oggetti');const it=Object.keys(ITEMS).filter(k=>S.items[k]);if(!it.length){const p=document.createElement('p');p.textContent='Niente.';l.append(p);}
   for(const k of it){const p=document.createElement('p');p.textContent=ITEMS[k];if(k==='busta'&&!S.flags.bustaAperta){const b=document.createElement('button');b.textContent='Apri la busta';
     b.onclick=()=>{closeNote();say("Il notaio ha detto di aprirla solo a inventario concluso. La ceralacca porta lo stemma dei Fosca.",null,[{l:'Aprila',f:()=>{S.flags.bustaAperta=1;sayDoc('busta',()=>say("Rileggi la lettera due volte. L'ospite sei tu."));}},{l:'Non ancora'}]);};p.append(' ',b);}l.append(p);}
@@ -110,11 +112,17 @@ function toMenu(){const intro=$('intro');
   else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);themeStop();restore(lastSnap);}}
 let inMenu=false,nextGhost=0,stickF=null,turnV=0,camYaw=null;
 // ---------- opzioni: visuale, volume, nome della stanza ----------
-const OPT={cam:'cine',vol:60,rn:1,cm:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
+const OPT={cam:'cine',vol:60,rn:1,cm:0,q:'auto'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('vfOpt',JSON.stringify(OPT));}catch(e){}};
 function syncOpt(){document.querySelectorAll('#opt [data-cam]').forEach(b=>b.classList.toggle('sel',b.dataset.cam===OPT.cam));
-  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));document.querySelectorAll('#opt [data-cm]').forEach(b=>b.classList.toggle('sel',+b.dataset.cm===OPT.cm));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
+  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));document.querySelectorAll('#opt [data-cm]').forEach(b=>b.classList.toggle('sel',+b.dataset.cm===OPT.cm));document.querySelectorAll('#opt [data-q]').forEach(b=>b.classList.toggle('sel',b.dataset.q===OPT.q));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
 document.querySelectorAll('#opt [data-cam]').forEach(b=>b.onclick=()=>{OPT.cam=b.dataset.cam;lastShot=null;saveOpt();syncOpt();});
+document.querySelectorAll('#opt [data-q]').forEach(b=>b.onclick=()=>{OPT.q=b.dataset.q;saveOpt();syncOpt();applyQ();});
+// qualità automatica: si parte media sul telefono e alta sul computer, poi si scende se il gioco va a scatti e si risale se è fluido
+const QSTART=matchMedia('(pointer:coarse)').matches?1:2;let qAcc=0,qN=0,qGood=0,qWait=0;
+function applyQ(){setQuality(OPT.q==='auto'?(Q.set?Q.level:QSTART):+OPT.q);qAcc=qN=qGood=0;qWait=3;}
+function autoQ(dt){if(OPT.q!=='auto')return;if(qWait>0){qWait-=dt;return;}qAcc+=dt;qN++;if(qAcc<2.5)return;const fps=qN/qAcc;qAcc=qN=0;
+  if(fps<36&&Q.level>0){setQuality(Q.level-1);qGood=0;qWait=3;}else if(fps>57&&Q.level<QSTART){if(++qGood>=3){setQuality(Q.level+1);qGood=0;qWait=3;}}else qGood=0;}
 document.querySelectorAll('#opt [data-cm]').forEach(b=>b.onclick=()=>{OPT.cm=+b.dataset.cm;saveOpt();syncOpt();});
 document.querySelectorAll('#opt [data-rn]').forEach(b=>b.onclick=()=>{OPT.rn=+b.dataset.rn;saveOpt();syncOpt();});
 $('vol').oninput=()=>{OPT.vol=+$('vol').value;saveOpt();setVolume(OPT.vol/100);};
@@ -122,7 +130,10 @@ $('vol').oninput=()=>{OPT.vol=+$('vol').value;saveOpt();setVolume(OPT.vol/100);}
 function bye(){if(inMenu&&alive&&lastSnap){try{if($('intro').style.display==='none')snapshot();}catch(e){}}hold(true);themeStop();$('bye').style.display='flex';try{window.close();}catch(e){}}
 $('exitB').onclick=$('exitP').onclick=bye;$('byeBack').onclick=()=>{$('bye').style.display='none';if(userPause||$('intro').style.display!=='none'){if($('intro').style.display!=='none')themePlay();}else hold(false);};
 $('optB').onclick=$('optP').onclick=()=>{syncOpt();$('opt').style.display='flex';};$('optX').onclick=()=>{$('opt').style.display='none';};
-syncOpt();
+syncOpt();applyQ();
+// quando il perito arriva a una nuova deduzione, un avviso discreto rimanda al taccuino
+let dedT=0,dedTick=0;function checkDed(){const nw=DEDUZ.filter(d=>d.when()&&!S.flags['s_'+d.id]);if(!nw.length)return;nw.forEach(d=>S.flags['s_'+d.id]=1);
+  const e=$('dedI');e.textContent=G.touch?'Nuova deduzione nel taccuino':'Nuova deduzione nel taccuino (T)';e.classList.add('show');clearTimeout(dedT);dedT=setTimeout(()=>e.classList.remove('show'),3800);sfx.pick();}
 let rnT=0;function roomName(){if(!OPT.rn||!room.name)return;const e=$('rname');e.textContent=room.name;e.classList.add('show');clearTimeout(rnT);rnT=setTimeout(()=>e.classList.remove('show'),2600);}
 function togglePause(){const ov=['intro','dead','end'].some(id=>$(id).style.display&&$(id).style.display!=='none');if(ov&&!userPause)return;
   if($('intro').style.display!=='none'&&!userPause)return;
@@ -198,7 +209,7 @@ $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
 const pbtnEl=$('pbtn'),SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;const P=H.g.position;
+renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockDt,.05);t+=dt;const P=H.g.position;
   // movimento "tank"
   let fwd=0,turn=0,run=keys.has('ShiftLeft')||keys.has('ShiftRight');
   if(keys.has('ArrowUp')||keys.has('KeyW'))fwd=1;if(keys.has('ArrowDown')||keys.has('KeyS'))fwd=-1;
@@ -287,7 +298,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
   hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);oilB.classList.toggle('ctx',threat&&alive&&dist<8&&S.oil>0);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
-  fxUpdate(paused?0:dt);
+  fxUpdate(paused?0:dt);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
   if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}

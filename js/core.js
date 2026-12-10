@@ -24,7 +24,7 @@ scene.add(new THREE.HemisphereLight(0x4a5668,0x1c1610,1.7));
 export const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,80);
 
 export const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.6,.9));composer.addPass(new OutputPass());
+export const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.6,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
 export const film=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uScare:{value:0},uHurt:{value:0},uFade:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime,uScare,uHurt,uFade;uniform vec2 uRes;varying vec2 vUv;
@@ -35,6 +35,14 @@ export const film=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0
   float n=fract(sin(dot(floor(uv*uRes)+fract(uTime)*97.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*(.075+uScare*.08);
   c*=.97+.03*sin(uTime*23.)-uScare*.15;c*=1.-uFade;gl_FragColor=vec4(c,1.);}`});
 composer.addPass(film);
+// ---------- qualità grafica: 0 bassa, 1 media, 2 alta ----------
+export const Q={level:2,grass:1,fx:1,hooks:[]};
+export function setQuality(l){l=Math.max(0,Math.min(2,l));if(l===Q.level&&Q.set)return;Q.level=l;Q.set=1;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.5][l]));renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  bloom.enabled=l>0;Q.grass=[.35,.7,1][l];Q.fx=[.45,.75,1][l];
+  renderer.shadowMap.type=l===0?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;renderer.shadowMap.needsUpdate=true;
+  scene.traverse(o=>{if(o.isMaterial)o.needsUpdate=true;if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true;});
+  for(const f of Q.hooks)f(l);}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);film.uniforms.uRes.value.set(innerWidth,innerHeight);});
 
 // ---------- texture procedurali ----------
@@ -131,7 +139,46 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0){const g=new THREE.Group();g.positi
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
 export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
-  box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);}
+  box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);dress(x0,x1,z0,z1,h);}
+// ---------- abbandono: ragnatele negli angoli, crepe e colature sui muri, macchie d'acqua e calcinacci per terra ----------
+function canvasT(sz,draw){const c=document.createElement('canvas');c.width=c.height=sz;draw(c.getContext('2d'),sz);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const WEB=canvasT(256,(g,S)=>{g.strokeStyle='rgba(235,235,225,.75)';g.lineWidth=1;const cx=S/2,cy=0,n=13;
+  for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*S*.6,cy+Math.sin(a)*S*.6);g.stroke();}
+  for(let r=10;r<S*.55;r*=1.17){g.beginPath();for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI,rr=r*(1+(Math.random()-.5)*.14),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(i)g.quadraticCurveTo(cx+Math.cos(a-.12)*rr*.9,cy+Math.sin(a-.12)*rr*.9,x,y);else g.moveTo(x,y);}g.stroke();}
+  g.strokeStyle='rgba(235,235,225,.3)';for(let i=0;i<5;i++){g.beginPath();g.moveTo(Math.random()*S,Math.random()*S*.3);g.lineTo(Math.random()*S,S*(.3+Math.random()*.7));g.stroke();}});
+const CRACK=canvasT(256,(g,S)=>{g.strokeStyle='rgba(20,14,10,.8)';const br=(x,y,a,l,w)=>{if(l<6||w<.3)return;g.lineWidth=w;g.beginPath();g.moveTo(x,y);let px=x,py=y;
+    for(let k=0;k<5;k++){px+=Math.cos(a)*l/5+(Math.random()-.5)*5;py+=Math.sin(a)*l/5+(Math.random()-.5)*5;g.lineTo(px,py);}g.stroke();
+    br(px,py,a+(Math.random()-.5)*.9,l*.7,w*.75);if(Math.random()<.6)br(x+(px-x)*.5,y+(py-y)*.5,a+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),l*.5,w*.6);};
+  br(S*.5,0,Math.PI/2+(Math.random()-.5)*.4,S*.45,2.6);
+  const gr=g.createRadialGradient(S*.5,S*.35,0,S*.5,S*.35,S*.45);gr.addColorStop(0,'rgba(60,45,30,.18)');gr.addColorStop(1,'rgba(60,45,30,0)');g.fillStyle=gr;g.fillRect(0,0,S,S);});
+const DRIP=canvasT(128,(g,S)=>{for(let i=0;i<14;i++){const x=Math.random()*S,w=2+Math.random()*7,l=S*(.3+Math.random()*.7),gr=g.createLinearGradient(0,0,0,l);
+    gr.addColorStop(0,'rgba(40,32,18,.55)');gr.addColorStop(1,'rgba(40,32,18,0)');g.fillStyle=gr;g.fillRect(x,0,w,l);}
+  const gr=g.createLinearGradient(0,0,0,S*.25);gr.addColorStop(0,'rgba(40,32,18,.5)');gr.addColorStop(1,'rgba(40,32,18,0)');g.fillStyle=gr;g.fillRect(0,0,S,S*.25);});
+const STAIN=canvasT(128,(g,S)=>{for(let i=0;i<10;i++){const x=S/2+(Math.random()-.5)*S*.4,y=S/2+(Math.random()-.5)*S*.4,r=S*(.12+Math.random()*.25),gr=g.createRadialGradient(x,y,r*.6,x,y,r);
+    gr.addColorStop(0,'rgba(30,24,14,.22)');gr.addColorStop(.85,'rgba(30,24,14,.4)');gr.addColorStop(1,'rgba(30,24,14,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
+const decal=(tex,op)=>new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
+const webM=decal(WEB,.55),crackM=decal(CRACK,.9),dripM=decal(DRIP,.85),stainM=decal(STAIN,.9),rubM=M({color:0x5a5448,roughness:1});
+export function cobweb(x,y,z,ry,s=1){const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),webM);p.position.set(x,y,z);p.rotation.set(0,ry,0);p.renderOrder=2;return add(p);}
+export function wallMark(m,x,y,z,ry,w,h){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry;return add(p);}
+export function rubble(x,z,n=6,r=.5){for(let i=0;i<n;i++){const s=.04+Math.random()*.12,b=new THREE.Mesh(new THREE.BoxGeometry(s*(1+Math.random()),s*.6,s),rubM);
+  b.position.set(x+(Math.random()-.5)*r*2,s*.3,z+(Math.random()-.5)*r*2);b.rotation.set(Math.random(),Math.random()*6,Math.random());b.receiveShadow=true;add(b);}}
+// mobile coperto da un lenzuolo impolverato
+export function shroud(x,z,w,d,h,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);const cm=M({color:0xa8a090,roughness:1});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cm);top.position.y=h/2;top.castShadow=top.receiveShadow=true;g.add(top);
+  const sk=new THREE.Mesh(new THREE.CylinderGeometry(Math.hypot(w,d)/2*1.02,Math.hypot(w,d)/2*1.12,.35,10,1,true),cm);sk.scale.set(w/Math.hypot(w,d)*1.05,1,d/Math.hypot(w,d)*1.05);sk.position.y=.17;sk.material.side=THREE.DoubleSide;g.add(sk);
+  RM.cols.push(ry?{o:[x,z,Math.max(w,d)/2]}:[x-w/2,x+w/2,z-d/2,z+d/2]);return g;}
+function dress(x0,x1,z0,z1,h){const t=.01,cs=[[x0,z0,Math.PI/4],[x1,z0,-Math.PI/4],[x1,z1,-3*Math.PI/4],[x0,z1,3*Math.PI/4]];
+  // ragnatele: tese di traverso negli angoli alti, e qualcuna in basso
+  cs.forEach(([x,z,a],i)=>{if(Math.random()<.85){const s=.7+Math.random()*.9;cobweb(x+Math.sign(cx0(x,x0,x1))*s*.35,h-s*.4,z+Math.sign(cz0(z,z0,z1))*s*.35,a,s);}
+    if(Math.random()<.3){const s=.4+Math.random()*.4;cobweb(x+Math.sign(cx0(x,x0,x1))*s*.3,s*.35,z+Math.sign(cz0(z,z0,z1))*s*.3,a,s);}});
+  // crepe e colature d'umidità sulle pareti
+  const walls=[[0,z0+t,0,x0,x1],[0,z1-t,Math.PI,x0,x1],[1,x0+t,Math.PI/2,z0,z1],[1,x1-t,-Math.PI/2,z0,z1]];
+  for(const [vert,c,ry,a,b] of walls){const L=b-a;if(Math.random()<.75){const u=a+.6+Math.random()*(L-1.2),sz=1.2+Math.random()*1.4;vert?wallMark(crackM,c,h-sz*.5-.1,u,ry,sz,sz):wallMark(crackM,u,h-sz*.5-.1,c,ry,sz,sz);}
+    if(Math.random()<.7){const u=a+.6+Math.random()*(L-1.2),w=.8+Math.random()*1.6,hh=Math.min(h*.7,1.5+Math.random()*2);vert?wallMark(dripM,c,h-hh/2,u,ry,w,hh):wallMark(dripM,u,h-hh/2,c,ry,w,hh);}}
+  // macchie d'acqua e calcinacci caduti dal soffitto
+  for(let i=0;i<2;i++){const sz=1+Math.random()*1.8,p=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz),stainM);p.rotation.x=-Math.PI/2;p.rotation.z=Math.random()*6;p.position.set(x0+.8+Math.random()*(x1-x0-1.6),.012,z0+.8+Math.random()*(z1-z0-1.6));add(p);}
+  const k=Math.random()<.5?0:1;rubble(k?x0+.5:x1-.5,z0+.8+Math.random()*(z1-z0-1.6),7,.4);}
+const cx0=(x,x0,x1)=>x===x0?1:-1,cz0=(z,z0,z1)=>z===z0?1:-1;
 // quadri dipinti (ritratti di famiglia e la villa), assegnati a turno alle cornici che usano il ritratto generico
 const TL=new THREE.TextureLoader(),QUADRI=['ottavio','villa','leopoldo','ettore'].map(n=>{const t=TL.load('img/quadri/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;});let qn=0;
 const gilt=M({color:0x6a5428,metalness:.75,roughness:.45});

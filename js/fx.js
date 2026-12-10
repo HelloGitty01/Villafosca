@@ -1,5 +1,5 @@
 // Villafosca - fuoco a particelle (fiamme, faville, fumo) e macchie di bruciato per terra
-import {THREE,scene,cam,renderer} from './core.js';
+import {THREE,scene,cam,renderer,Q} from './core.js';
 
 function softTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
@@ -33,7 +33,7 @@ function smokeLook(q,k,C,c){const g=q.g;C[c]=g;C[c+1]=g*.95;C[c+2]=g*.9;C[c+3]=M
 
 // fuoco in un punto: r raggio della base, h altezza del corpo che brucia, k intensità 0..1
 export function burn(x,y,z,r,h,k,dt){
-  const nf=Math.round(dt*130*k+Math.random()),ne=Math.random()<dt*14*k?1:0,ns=Math.random()<dt*16*k?1:0;
+  const nf=Math.round(dt*130*k*Q.fx+Math.random()),ne=Math.random()<dt*14*k?1:0,ns=Math.random()<dt*16*k?1:0;
   for(let i=0;i<nf;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r,yy=y+Math.random()*h;
     flames.add({x:x+Math.cos(a)*d,y:yy,z:z+Math.sin(a)*d,vx:rnd(-.1,.1),vy:rnd(.6,1.3),vz:rnd(-.1,.1),ay:1.6,turb:3.5,t:0,life:rnd(.35,.75),s0:rnd(.18,.32)*(.6+.4*k),s1:rnd(.03,.08),a:rnd(.35,.6)});}
   for(let i=0;i<ne;i++)embers.add({x:x+rnd(-r,r),y:y+Math.random()*h,z:z+rnd(-r,r),vx:rnd(-.4,.4),vy:rnd(1.2,2.6),vz:rnd(-.4,.4),ay:-.3,turb:6,t:0,life:rnd(1,2.2),s0:.045,s1:.02,ph:Math.random()*9});
