@@ -107,15 +107,26 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     function hang(o,hand,off,extra){hand.getWorldQuaternion(q);hand.getWorldScale(v);H.g.getWorldQuaternion(hq);if(extra)hq.multiply(q2.setFromAxisAngle(ax.set(1,0,0),extra));
       o.quaternion.copy(q).invert().multiply(hq);o.position.copy(off).applyQuaternion(q.clone().invert()).divide(v);}
     const offL=new THREE.Vector3(0,-.1,-.02),offP=new THREE.Vector3(0,-.02,0);
-    // camminata procedurale sopra l'animazione di attesa: anca, ginocchio e caviglia seguono le fasi del passo
-    let K=0;
-    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const back=amp<0;K+=(Math.min(Math.abs(amp),1.8)-K)*Math.min(1,dt*6);const k=K,p=back?-ph:ph;
-      const leg=(up,knee,foot,f)=>{const sw=Math.sin(f),c=Math.cos(f),swing=Math.max(0,c);
-        rot(up,.42*k*sw+.12*k*swing);rot(knee,-(0.06+.95*swing*swing)*k);rot(foot,(.3*swing-.22*Math.max(0,-sw)*Math.max(0,-c))*k);};
-      leg(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,p);leg(B.RightUpLeg,B.RightLeg,B.RightFoot,p+Math.PI);
-      const s=Math.sin(p);rot(B.Hips,.05*k*s,AZ);rot(B.Hips,.07*k*s,AY);rot(B.Spine1,-.1*k*s,AY);rot(B.Spine,.06*k);
-      rot(B.RightArm,.22+.06*k*s);rot(B.RightForeArm,.4);
-      if(atk>=0){rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));}else{rot(B.LeftArm,-.32*k*s);rot(B.LeftForeArm,.15+.25*k*Math.max(0,-s));}
+    // camminata procedurale sopra l'animazione di attesa, costruita sulle curve reali del passo umano
+    // (angoli di anca, ginocchio e caviglia lungo il ciclo, dalla biomeccanica del cammino), interpolate in modo continuo
+    const G=(keys)=>u=>{const n=keys.length,x=((u%1)+1)%1*n,i=Math.floor(x),f=x-i,p0=keys[(i-1+n)%n],p1=keys[i],p2=keys[(i+1)%n],p3=keys[(i+2)%n];
+      return(.5*((2*p1)+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+(-p0+3*p1-3*p2+p3)*f*f*f))*Math.PI/180;};
+    //            0%  10%  20%  30%  40%  50%  60%  70%  80%  90%   (0% = appoggio del tallone)
+    const HIP=G([ 24,  20,  11,   3,  -5, -10,  -6,   9,  21,  26]);
+    const KNEE=G([ 4,  17,  14,   7,   5,  10,  36,  58,  42,  12]);
+    const ANK=G([  0,  -6,   2,   6,   9,   3, -14,  -6,   3,   1]);
+    let K=0,KR=0;
+    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const back=amp<0;K+=(Math.min(Math.abs(amp),1.8)-K)*Math.min(1,dt*5);const k=Math.min(K,1),run=Math.max(0,K-1);
+      const u=(back?-ph:ph)/(2*Math.PI);
+      const leg=(up,knee,foot,v)=>{rot(up,HIP(v)*k*(1+.35*run));rot(knee,-KNEE(v)*k*(1+.5*run));rot(foot,ANK(v)*k);};
+      leg(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,u);leg(B.RightUpLeg,B.RightLeg,B.RightFoot,u+.5);
+      // bacino: ruota col passo e si inclina verso la gamba in volo; il busto compensa e la testa resta stabile
+      const c=Math.cos(2*Math.PI*u),s2=Math.sin(2*Math.PI*u);
+      rot(B.Hips,.07*k*c,AY);rot(B.Hips,-.045*k*s2,AZ);rot(B.Spine,.05*k+.08*run);rot(B.Spine1,-.09*k*c,AY);rot(B.Spine2,.03*k*s2,AZ);
+      if(B.Neck)rot(B.Neck,.04*k*c,AY);if(B.Head)rot(B.Head,-.03*k-.05*run,AX);
+      // braccia: oscillano in opposizione alle gambe, con il gomito che si piega un poco in avanti
+      rot(B.RightArm,.2+.05*k*c);rot(B.RightForeArm,.38+.04*k*Math.max(0,c));
+      if(atk>=0){rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));}else{rot(B.LeftArm,-.26*k*c*(1+run));rot(B.LeftForeArm,.18+.22*k*(.5-.5*c));}
       hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
   const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];

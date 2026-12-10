@@ -77,7 +77,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);roomName();}
+function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -108,15 +108,19 @@ const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='f
 function toMenu(){const intro=$('intro');
   if(intro.style.display==='none'&&alive){if(userPause)togglePause();$('note').style.display='none';snapshot();saved=lastSnap;$('cont').style.display='inline-block';paused=true;hold(true);intro.style.display='flex';keys.clear();themePlay();}
   else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);themeStop();restore(lastSnap);}}
-let inMenu=false,nextGhost=0,stickF=null;
+let inMenu=false,nextGhost=0,stickF=null,turnV=0,camYaw=null;
 // ---------- opzioni: visuale, volume, nome della stanza ----------
-const OPT={cam:'cine',vol:60,rn:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
+const OPT={cam:'cine',vol:60,rn:1,cm:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('vfOpt',JSON.stringify(OPT));}catch(e){}};
 function syncOpt(){document.querySelectorAll('#opt [data-cam]').forEach(b=>b.classList.toggle('sel',b.dataset.cam===OPT.cam));
-  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
+  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));document.querySelectorAll('#opt [data-cm]').forEach(b=>b.classList.toggle('sel',+b.dataset.cm===OPT.cm));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
 document.querySelectorAll('#opt [data-cam]').forEach(b=>b.onclick=()=>{OPT.cam=b.dataset.cam;lastShot=null;saveOpt();syncOpt();});
+document.querySelectorAll('#opt [data-cm]').forEach(b=>b.onclick=()=>{OPT.cm=+b.dataset.cm;saveOpt();syncOpt();});
 document.querySelectorAll('#opt [data-rn]').forEach(b=>b.onclick=()=>{OPT.rn=+b.dataset.rn;saveOpt();syncOpt();});
 $('vol').oninput=()=>{OPT.vol=+$('vol').value;saveOpt();setVolume(OPT.vol/100);};
+// Esci (telefono): salva, ferma l'audio e chiude, come in Guido
+function bye(){if(inMenu&&alive&&lastSnap){try{if($('intro').style.display==='none')snapshot();}catch(e){}}hold(true);themeStop();$('bye').style.display='flex';try{window.close();}catch(e){}}
+$('exitB').onclick=$('exitP').onclick=bye;$('byeBack').onclick=()=>{$('bye').style.display='none';if(userPause||$('intro').style.display!=='none'){if($('intro').style.display!=='none')themePlay();}else hold(false);};
 $('optB').onclick=$('optP').onclick=()=>{syncOpt();$('opt').style.display='flex';};$('optX').onclick=()=>{$('opt').style.display='none';};
 syncOpt();
 let rnT=0;function roomName(){if(!OPT.rn||!room.name)return;const e=$('rname');e.textContent=room.name;e.classList.add('show');clearTimeout(rnT);rnT=setTimeout(()=>e.classList.remove('show'),2600);}
@@ -188,11 +192,12 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   if(msgOpen()&&!choices&&!userPause){const mv=fwd||turn;if(!mv)msgArmed=true;else if(msgArmed)closeMsg();}
   let spd=0;
   if(jh!==null&&!paused&&alive){let d=jh-heading;d=Math.atan2(Math.sin(d),Math.cos(d));heading+=Math.sign(d)*Math.min(Math.abs(d),9*dt);if(Math.abs(d)>1.2)fwd*=.15;}
-  if(!paused&&alive){heading+=turn*2.4*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();
+  turnV+=((paused||!alive?0:turn*2.4)-turnV)*Math.min(1,dt*(turn?7:10));
+  if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
-  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?(Math.abs(Math.cos(phase))-.6)*.045*Math.min(Math.abs(spd)/1.6,1.5):Math.abs(Math.cos(phase))*.06*sw;
+  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?-.024*Math.cos(2*phase)*Math.min(Math.abs(spd)/1.6,1.4):Math.abs(Math.cos(phase))*.06*sw;
   if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08?sfx.wade:sfx.step)();}
   // attizzatoio
   const ap=(t-atkT)/.35;
@@ -209,15 +214,20 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   lookYaw=Math.max(-1,Math.min(1,lookYaw));lookPitch=Math.max(-.35,Math.min(.45,lookPitch));
   let s0=room.shots.find(q=>q.in(P.x,P.z)),s={p:s0.p.call?s0.p(P):s0.p,t:s0.t.call?s0.t(P):s0.t};
   // visuale dalle spalle: dietro al perito, un po' a destra; il bersaglio è scritto in modo che, mescolato col perito come nelle inquadrature fisse, cada poco davanti a lui
-  if(OPT.cam==='spalle'){s0=SHOULDER;const sx=-Math.sin(heading),sz=-Math.cos(heading),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
+  // la camera non è agganciata rigidamente: il suo orientamento insegue quello del perito con una molla e una velocità massima
+  // (meno scatti = meno nausea); con il movimento ridotto insegue più piano e la scena non "respira"
+  if(OPT.cam==='spalle'){s0=SHOULDER;if(camYaw===null||lastShot!==SHOULDER)camYaw=heading;let dy=heading-camYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+    const mx=(OPT.cm?1.4:2.4)*dt;camYaw+=Math.max(-mx,Math.min(mx,dy*Math.min(1,dt*(OPT.cm?2.2:3.5))));
+    const sx=-Math.sin(camYaw),sz=-Math.cos(camYaw),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
     s={p:[P.x-sx*2.5-sz*.45,P.y+2.05,P.z-sz*2.5+sx*.45],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}
   if(s0!==lastShot){lastShot=s0;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
-  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER?7:1.8)));
+  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER?5:1.8)));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
   let cd=rad*zoom;const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
   if(s0===SHOULDER||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
-  cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06),camT.z+dir.z*cd);cam.lookAt(camT);
+  const br=(s0===SHOULDER||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br),camT.z+dir.z*cd);
+  {const fv=s0===SHOULDER?(OPT.cm?62:56):50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);
   // lanterna e luci
   const scared=t<scareEnd;
   const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);

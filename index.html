@@ -53,7 +53,7 @@ canvas{display:block;touch-action:none}
 .ov h1{font-weight:normal;font-size:clamp(28px,6vw,44px);letter-spacing:.06em;margin:0 0 6px}
 .ov p{max-width:560px;font-size:16px;line-height:1.6;margin:10px 0}.ov .k{font-size:13px;opacity:.6}
 .ov .ft,#intro>.ft{position:fixed;left:0;right:0;bottom:10px;font:13px Georgia,serif;opacity:.6;color:#ddd0ad;pointer-events:auto}.ov .ft a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
-.ov{padding-bottom:44px!important}.ov .sel{background:rgba(207,195,162,.22)}#opt .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}#opt .row button{margin:8px 4px 0;padding:10px 18px}#opt input{width:220px;accent-color:#b89a5a}
+.ov{padding-bottom:44px!important}.ov .mob{display:none}.touch .ov .mob{display:inline-block}.ov .sel{background:rgba(207,195,162,.22)}#opt .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}#opt .row button{margin:8px 4px 0;padding:10px 18px}#opt input{width:220px;accent-color:#b89a5a}
 .ov button:disabled{opacity:.35;cursor:default}
 .ov button{margin:18px 8px 0;font:16px Georgia,serif;color:#ddd0ad;background:transparent;border:1px solid #ddd0ad;padding:12px 30px;cursor:pointer;min-height:44px}
 #dead,#end,#cont{display:none}
@@ -77,15 +77,18 @@ canvas{display:block;touch-action:none}
 <button id="hit" class="btn2">Colpisci</button><button id="oilB" class="btn2">Olio</button>
 <div class="ov" id="intro"><div class="ft">© 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div>
   <h1 class="vh">Villafosca, solo nella nebbia</h1>
-  <div><button id="cont">Continua</button><button id="go">Nuova partita</button><button id="inst" style="display:none">Installa sul telefono</button><button id="optB">Opzioni</button></div>
+  <div><button id="cont">Continua</button><button id="go">Nuova partita</button><button id="inst" style="display:none">Installa sul telefono</button><button id="optB">Opzioni</button><button id="exitB" class="mob">Esci</button></div>
   <p class="k" id="ld"></p>
   <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, T per il taccuino, Esc per il menu, i messaggi si chiudono appena ti muovi (o con E o Spazio), P per la pausa, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a destra, che muove il perito nella direzione in cui lo spingi sullo schermo (fino al bordo per correre); i pulsanti Colpisci e Olio compaiono a sinistra solo quando servono; trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
-<div class="ov" id="pause" style="display:none"><div class="ft">© 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button></div>
+<div class="ov" id="pause" style="display:none"><div class="ft">© 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button><button id="exitP" class="mob">Esci</button></div>
+<div class="ov" id="bye" style="display:none;z-index:9;justify-content:center"><img class="logo" src="img/logo.webp" alt="Villafosca"><p>Partita salvata. Puoi chiudere l'app.</p><button id="byeBack">Torna al gioco</button></div>
 <div class="ov" id="opt" style="display:none;z-index:5"><div class="ft">© 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><h1>Opzioni</h1>
 <p>Visuale</p><div class="row"><button data-cam="cine">Cinematografica</button><button data-cam="spalle">Dalle spalle</button></div>
 <p class="k">In tutte e due puoi guardarti attorno trascinando sullo schermo o con I J K L. In gioco, il tasto V cambia visuale.</p>
 <p>Volume</p><div class="row"><input id="vol" type="range" min="0" max="100" step="5"></div>
+<p>Movimento della camera</p><div class="row"><button data-cm="0">Normale</button><button data-cm="1">Ridotto</button></div>
+<p class="k">Ridotto: la camera dalle spalle gira più lentamente, ha un campo visivo più ampio e non ondeggia. Utile se il movimento ti dà fastidio.</p>
 <p>Nome della stanza all'ingresso</p><div class="row"><button data-rn="1">Mostra</button><button data-rn="0">Nascondi</button></div>
 <button id="optX">Chiudi</button></div>
 <button id="pbtn" aria-label="Pausa">II</button>
