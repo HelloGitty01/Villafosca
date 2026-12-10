@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Villafosca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English&family=Italianno&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -11,7 +13,7 @@
 <style>
 /* VOICE: horror silenzioso. IDEA: survival horror a telecamere fisse. PICTURE: la scena 3D a tutto schermo.
    COLOUR and TYPE: seppia e verde palude, Georgia. LAYOUT: canvas pieno, testi e comandi sovrapposti. */
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#ddd0ad;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'EB Garamond',Georgia,serif;color:#ddd0ad;-webkit-user-select:none;user-select:none}
 canvas{display:block;touch-action:none}
 .ui{position:fixed;pointer-events:none;text-shadow:0 0 8px #000}
 #hud{top:14px;left:16px;font-size:14px;opacity:.8}#inv{margin-bottom:8px;min-height:1px}
@@ -23,6 +25,17 @@ canvas{display:block;touch-action:none}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:36px;width:min(560px,88vw);box-sizing:border-box;background:rgba(8,10,8,.86);border:1px solid rgba(207,195,162,.3);padding:16px 20px;font-size:16px;line-height:1.55;display:none}
 #msg .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#msg .ch button{font:15px Georgia,serif;color:#ddd0ad;background:rgba(40,34,22,.6);border:1px solid rgba(207,195,162,.45);padding:10px 16px;min-height:44px;cursor:pointer}
 .bar{position:fixed;left:0;right:0;height:9vh;background:#000;pointer-events:none}#bt{top:0}#bb{bottom:0}
+.paper{top:50%;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(600px,90vw)!important;max-height:72vh;overflow:auto;background:#d8cba8 linear-gradient(135deg,rgba(255,255,255,.18),rgba(90,60,20,.18))!important;color:#2a2118!important;border:0!important;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:26px 30px!important;text-shadow:none}
+.paper .dt{font-family:Cinzel,serif;font-size:13px;letter-spacing:.12em;opacity:.7;margin-bottom:14px}
+.paper .db{white-space:pre-line}.paper small{color:#5a4a36}
+.paper.hand .db{font-family:Italianno,cursive;font-size:30px;line-height:1.15}
+.paper.type .db{font-family:'Special Elite',monospace;font-size:15px;line-height:1.6}
+.paper.print .db{font-family:'EB Garamond',serif;font-size:17px;line-height:1.6}
+#nbtn{pointer-events:auto;margin-top:10px;font:15px 'EB Garamond',serif;color:#ddd0ad;background:rgba(0,0,0,.35);border:1px solid rgba(207,195,162,.4);padding:6px 12px;min-height:36px;cursor:pointer}
+#note{display:none}#note .box{width:min(560px,92vw);max-height:78vh;overflow:auto;text-align:left;background:rgba(12,14,12,.92);border:1px solid rgba(207,195,162,.3);padding:22px 24px}
+#note h2{font:600 15px Cinzel,serif;letter-spacing:.1em;margin:14px 0 8px;opacity:.8}#note p{margin:4px 0;font-size:16px}
+#note button{font:15px 'EB Garamond',serif;color:#ddd0ad;background:transparent;border:1px solid rgba(207,195,162,.45);padding:6px 12px;cursor:pointer;margin:3px 0;min-height:36px}
+#note button.doc{display:block;width:100%;text-align:left;border-color:rgba(207,195,162,.2)}
 #msg small{display:block;margin-top:10px;opacity:.55;font-size:13px}
 #stick,#act,.btn2{display:none;position:fixed;touch-action:none;border:1px solid rgba(207,195,162,.35);background:rgba(0,0,0,.3);border-radius:50%;color:#ddd0ad;font:13px Georgia,serif}
 #stick{left:22px;bottom:22px;width:130px;height:130px}
@@ -33,6 +46,7 @@ canvas{display:block;touch-action:none}
 #pbtn{display:none;position:fixed;top:calc(9vh + 8px);right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(207,195,162,.35);background:rgba(0,0,0,.35);color:#ddd0ad;font:600 14px Georgia,serif}.touch #pbtn{display:block}.touch #hint,.touch #msg{bottom:230px}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;background:rgba(0,0,0,.88);padding:24px;box-sizing:border-box}
 .ov>:first-child{margin-top:auto!important}.ov>:last-child{margin-bottom:auto!important}
+.ov h1,#card div{font-family:'IM Fell English',Georgia,serif}
 .ov h1{font-weight:normal;font-size:clamp(28px,6vw,44px);letter-spacing:.06em;margin:0 0 6px}
 .ov p{max-width:560px;font-size:16px;line-height:1.6;margin:10px 0}.ov .k{font-size:13px;opacity:.6}
 .ov button:disabled{opacity:.35;cursor:default}
@@ -51,7 +65,7 @@ canvas{display:block;touch-action:none}
 </head>
 <body>
 <div class="bar" id="bt"></div><div class="bar" id="bb"></div>
-<div class="ui" id="hud"><div id="inv"></div><div>Olio della lanterna</div><div id="oilbar"><i id="oil"></i></div></div>
+<div class="ui" id="hud"><div id="inv"></div><div>Olio della lanterna</div><div id="oilbar"><i id="oil"></i></div><button id="nbtn">Taccuino (T)</button></div>
 <div class="ui" id="card"></div>
 <div id="msg"></div>
 <div id="stick"><div id="knob"></div></div>
@@ -60,10 +74,11 @@ canvas{display:block;touch-action:none}
   <h1 class="vh">Villafosca, solo nella nebbia</h1>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
   <p class="k" id="ld"></p>
-  <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, i messaggi si chiudono appena ti muovi (o con E o Spazio), P per la pausa, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
+  <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, T per il taccuino, Esc per il menu, i messaggi si chiudono appena ti muovi (o con E o Spazio), P per la pausa, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
 <div class="ov" id="pause" style="display:none"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button></div>
 <button id="pbtn" aria-label="Pausa">II</button>
+<div class="ov" id="note"><div class="box"><h1 style="font-size:28px;margin:0">Taccuino</h1><div id="nlist"></div><p style="text-align:right;margin-top:16px"><button id="nclose">Chiudi</button></p></div></div>
 <div class="ov" id="dead"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
 <div class="ov" id="end"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral.</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>

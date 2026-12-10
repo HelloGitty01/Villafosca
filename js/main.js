@@ -2,7 +2,7 @@
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
-import {ROOMS} from './rooms.js';
+import {ROOMS,DOCS} from './rooms.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
@@ -12,7 +12,7 @@ Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch
 // ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
-const ITEMS={poker:'Attizzatoio',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',crank:'Manovella'};
+const ITEMS={busta:'Busta del notaio',poker:'Attizzatoio',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
@@ -28,17 +28,29 @@ function updHud(){$('inv').textContent=Object.keys(ITEMS).filter(k=>S.items[k]).
   hitB.classList.toggle('have',!!S.items.poker);oilB.classList.toggle('have',!!S.flags.oilKnown);H.poker.visible=!!S.items.poker;}
 function refreshPicks(){for(const id in PICKS)PICKS[id].visible=!S.flags[id];}
 let choices=null,msgArmed=false,userPause=false,prePause=false;
-function say(text,cb,ch){msgArmed=false;msg.innerHTML='';msg.append(text);choices=ch||null;
+function say(text,cb,ch){msgArmed=false;msg.className='';msg.innerHTML='';msg.append(text);choices=ch||null;
   if(choices){const row=document.createElement('div');row.className='ch';choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(G.touch?'':(i+1)+'. ')+c.l;
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pickChoice(i);});row.append(b);});msg.append(row);}
   else{const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per continuare':'Muoviti, o premi E o Spazio, per continuare';msg.append(s);}
   msg.style.display='block';paused=true;onClose=cb||null;}
-function closeMsg(){if(choices)return;msg.style.display='none';paused=false;const cb=onClose;onClose=null;if(cb)cb();}
+// documenti: un foglio con la sua grafia, poi conservato nel taccuino
+function sayDoc(id,cb){const d=DOCS[id];if(!d)return;if(!S.docs.includes(id))S.docs.push(id);msgArmed=false;choices=null;msg.innerHTML='';msg.className='paper '+d.f;
+  const h=document.createElement('div');h.className='dt';h.textContent=d.t;const b=document.createElement('div');b.className='db';b.textContent=d.x;
+  const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per chiudere':'Muoviti, o premi E, per chiudere';msg.append(h,b,s);msg.style.display='block';paused=true;onClose=cb||null;sfx.pick();}
+function openNote(){if(paused&&!msgOpen())return;if(msgOpen())closeMsg();const n=$('note'),l=$('nlist');l.innerHTML='';paused=true;n.style.display='flex';
+  const sec=(t)=>{const h=document.createElement('h2');h.textContent=t;l.append(h);};
+  sec('Oggetti');const it=Object.keys(ITEMS).filter(k=>S.items[k]);if(!it.length){const p=document.createElement('p');p.textContent='Niente.';l.append(p);}
+  for(const k of it){const p=document.createElement('p');p.textContent=ITEMS[k];if(k==='busta'&&!S.flags.bustaAperta){const b=document.createElement('button');b.textContent='Apri la busta';
+    b.onclick=()=>{closeNote();say("Il notaio ha detto di aprirla solo a inventario concluso. La ceralacca porta lo stemma dei Fosca.",null,[{l:'Aprila',f:()=>{S.flags.bustaAperta=1;sayDoc('busta',()=>say("Rileggi la lettera due volte. L'ospite sei tu."));}},{l:'Non ancora'}]);};p.append(' ',b);}l.append(p);}
+  sec('Documenti');if(!S.docs.length){const p=document.createElement('p');p.textContent='Nessuno, per ora.';l.append(p);}
+  for(const id of S.docs){const b=document.createElement('button');b.className='doc';b.textContent=DOCS[id].t;b.onclick=()=>{closeNote();sayDoc(id);};l.append(b);}}
+function closeNote(){$('note').style.display='none';if(!msgOpen())paused=false;}
+function closeMsg(){if(choices)return;msg.className='';msg.style.display='none';paused=false;const cb=onClose;onClose=null;if(cb)cb();}
 function pickChoice(i){const c=choices&&choices[i];if(!c)return;choices=null;msg.style.display='none';paused=false;onClose=null;if(c.f)c.f();}
 G.ask=(text,ch)=>say(text,null,ch);
 
 // ---------- funzioni usate dalle stanze ----------
-Object.assign(G,{say,
+Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   give(id){S.items[id]=1;S.flags[id]=1;sfx.pick();refreshPicks();updHud();},
   takeOil(id,cb){S.flags[id]=1;S.oil=Math.min(100,S.oil+40);sfx.pick();refreshPicks();
     if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con R puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
@@ -69,9 +81,9 @@ function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
   armAll();const first=!S.flags['v_'+id];S.flags['v_'+id]=1;if(room.enter)room.enter(room,first,t);snapshot();}
 function snapshot(){const P=H.g.position;
-  lastSnap=JSON.stringify({S:{flags:S.flags,items:S.items,oil:S.oil,hp:Math.max(S.hp,1),clockH:S.clockH},cur,x:P.x,y:P.y,z:P.z,h:heading,cr:CR.map(c=>c.save())});
+  lastSnap=JSON.stringify({S:{flags:S.flags,items:S.items,docs:S.docs,oil:S.oil,hp:Math.max(S.hp,1),clockH:S.clockH},cur,x:P.x,y:P.y,z:P.z,h:heading,cr:CR.map(c=>c.save())});
   try{localStorage.setItem(KEY,lastSnap);}catch(e){}}
-function restore(js){const d=JSON.parse(js);Object.assign(S,{flags:{...d.S.flags},items:{...d.S.items},oil:d.S.oil,hp:d.S.hp,clockH:d.S.clockH});
+function restore(js){const d=JSON.parse(js);Object.assign(S,{flags:{...d.S.flags},items:{...d.S.items},docs:[...(d.S.docs||[])],oil:d.S.oil,hp:d.S.hp,clockH:d.S.clockH});
   drawClock(S.clockH);CR.forEach((c,i)=>c.load(d.cr[i]));show(d.cur);H.g.position.set(d.x,d.y||0,d.z);heading=d.h;
   alive=true;H.g.rotation.z=0;inv=t+1.5;film.uniforms.uHurt.value=0;refreshPicks();updHud();$('dead').style.display='none';paused=false;armAll();}
 
@@ -89,6 +101,12 @@ function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<1
   proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();}
 
 // ---------- input ----------
+const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='flex'&&$('end').style.display!=='flex';
+// Esc: torna al menu salvando la partita; dal menu Esc riprende
+function toMenu(){const intro=$('intro');
+  if(intro.style.display==='none'&&alive){if(userPause)togglePause();$('note').style.display='none';snapshot();saved=lastSnap;$('cont').style.display='inline-block';paused=true;hold(true);intro.style.display='flex';keys.clear();}
+  else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);restore(lastSnap);}}
+let inMenu=false;
 function togglePause(){const ov=['intro','dead','end'].some(id=>$(id).style.display&&$(id).style.display!=='none');if(ov&&!userPause)return;
   if($('intro').style.display!=='none'&&!userPause)return;
   userPause=!userPause;if(userPause){prePause=paused;paused=true;}else paused=prePause;$('pause').style.display=userPause?'flex':'none';hold(userPause);keys.clear();}
@@ -97,6 +115,8 @@ addEventListener('blur',()=>{if(!userPause&&$('intro').style.display==='none'&&a
 const keys=new Set();let jx=0,jy=0,sid=null;
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
+  if(e.code==='Escape'&&!e.repeat){toMenu();return;}
+  if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
   if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')strike();if(e.code==='KeyR')throwOil();}keys.add(e.code);});
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -122,12 +142,14 @@ const ptrEnd=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;};cv.addEventLi
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;lookYaw-=(e.clientX-dragX)*.005;lookPitch+=(e.clientY-dragY)*.004;dragX=e.clientX;dragY=e.clientY;});
 const dragEnd=e=>{if(e.pointerId===dragId){dragId=null;lookEnd=t+2.5;}};cv.addEventListener('pointerup',dragEnd);cv.addEventListener('pointercancel',dragEnd);
 let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+$('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$('nclose').addEventListener('click',closeNote);
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
-$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
+$('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();S.items.busta=1;updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
   say("Valli di Malacqua, 14 novembre 1924. Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
-$('cont').addEventListener('click',()=>{startAudio();$('intro').style.display='none';restore(saved);});
+$('cont').addEventListener('click',()=>{startAudio();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
+try{if(sessionStorage.getItem('vfNew')){sessionStorage.removeItem('vfNew');const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);$('go').click();}},200);}}catch(e){}
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());
 
@@ -176,7 +198,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   H.lantern.rotation.z=Math.sin(t*1.4)*.06+Math.sin(phase)*sw*.15;H.lantern.rotation.x=Math.sin(t*1.1)*.04;
   for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6);d.pivot.rotation.y=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*(1-Math.pow(1-k,3));if(d.anim.shake&&k>=1)d.anim=null;}
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
-  if(room.update)room.update(room,dt,t,{paused,threat});
+  if(room.update)room.update(room,dt,t,{paused,threat,P});
   // suoni d'ambiente
   if(t>nextTick){if(room.amb&&room.amb.tick)sfx.tick(tickN++%2);nextTick=Math.ceil(t);}
   if(room.amb&&room.amb.drip&&t>nextDrip){sfx.drip();nextDrip=t+1.2+R()*4;}

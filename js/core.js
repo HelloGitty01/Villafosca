@@ -9,7 +9,7 @@ export {THREE};
 export const R=Math.random,V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 // stato condiviso: S = dati di partita, G = funzioni del gioco (riempite da main.js)
-export const S={flags:{},items:{},oil:70,hp:3,clockH:3};
+export const S={flags:{},items:{},docs:[],oil:70,hp:3,clockH:3};
 export const G={};
 
 // ---------- renderer e scena ----------
@@ -118,7 +118,7 @@ export function table(x,z,w,d,h=.8,m=Mt.wood){box(w,.06,d,m,x,h,z,1);for(const s
 export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.05,.45),Mt.wood);s.position.y=.48;const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.6,.05),Mt.wood);b.position.set(0,.8,.2);
   for(const m of[s,b]){m.castShadow=true;g.add(m);}for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.48,.04),Mt.wood);l.position.set(sx*.19,.24,sz*.19);g.add(l);}
-  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);}
+  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);return g;}
 // porta disegnata sulla parete: rot 0 = parete lungo x (faccia verso +z), PI = faccia verso -z, PI/2 = parete lungo z (faccia verso +x), -PI/2 verso -x
 export function door(x,z,rot,w=1.3,h=2.5,y=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.3,h+.18,.1),Mt.dark);fr.position.y=(h+.18)/2;fr.receiveShadow=true;g.add(fr);
