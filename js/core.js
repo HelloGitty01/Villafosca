@@ -1,0 +1,141 @@
+// Villa Ossola - motore: renderer, post-processing, texture procedurali, materiali, costruzione stanze, collisioni
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+export {THREE};
+export const R=Math.random,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+// stato condiviso: S = dati di partita, G = funzioni del gioco (riempite da main.js)
+export const S={flags:{},items:{},oil:70,hp:3,clockH:3};
+export const G={};
+
+// ---------- renderer e scena ----------
+export const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;
+document.body.prepend(renderer.domElement);
+export const scene=new THREE.Scene();
+const FOG=0x141a16;scene.background=new THREE.Color(FOG);scene.fog=new THREE.FogExp2(FOG,.038);
+scene.add(new THREE.HemisphereLight(0x3a4658,0x14100c,.9));
+export const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,80);
+
+export const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.6,.9));composer.addPass(new OutputPass());
+export const film=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uScare:{value:0},uHurt:{value:0},uFade:{value:0}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime,uScare,uHurt,uFade;uniform vec2 uRes;varying vec2 vUv;
+  void main(){vec2 uv=vUv;vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.299,.587,.114));
+  c=mix(c,vec3(l*1.06,l*.97,l*.76),.45);c*=vec3(.97,1.,.9);
+  vec2 d=uv-.5;float vg=smoothstep(.85,.22,length(d*vec2(1.15,1.)));c*=mix(.32,1.,vg);
+  c=mix(c,vec3(l*1.3+.08,l*.25,l*.2),uHurt*(1.-vg*.6));
+  float n=fract(sin(dot(floor(uv*uRes)+fract(uTime)*97.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*(.075+uScare*.08);
+  c*=.97+.03*sin(uTime*23.)-uScare*.15;c*=1.-uFade;gl_FragColor=vec4(c,1.);}`});
+composer.addPass(film);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);film.uniforms.uRes.value.set(innerWidth,innerHeight);});
+
+// ---------- texture procedurali ----------
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function mk(c,rep){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=8;return t;}
+function tex(w,h,draw,rep){const c=canvas(w,h);draw(c.getContext('2d'),w,h);return mk(c,rep);}
+function dirt(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=`rgba(0,0,0,${R()*a})`;const s=R()*3+1;g.fillRect(R()*w,R()*h,s,s);}}
+function stains(g,w,h,n,col){for(let i=0;i<n;i++){const x=R()*w,y=R()*h,r=20+R()*70,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}}
+const woodDraw=(g,w,h)=>{g.fillStyle='#3a2416';g.fillRect(0,0,w,h);for(let i=0;i<120;i++){g.strokeStyle=`rgba(${R()<.5?'0,0,0':'110,70,40'},${R()*.25})`;g.beginPath();const y=R()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+R()*10-5,w*.6,y+R()*10-5,w,y+R()*6-3);g.stroke();}dirt(g,w,h,800,.2);};
+const stoneDraw=(base,line)=>(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);const rh=32;for(let y=0;y<h;y+=rh){const off=(y/rh)%2?32:0;for(let x=-64;x<w;x+=64){g.fillStyle=`rgba(${R()<.5?'0,0,0':'255,255,230'},${R()*.08})`;g.fillRect(x+off+2,y+2,60,rh-4);}
+  g.fillStyle=line;g.fillRect(0,y,w,2);for(let x=-64;x<w;x+=64)g.fillRect(x+off,y,2,rh);}stains(g,w,h,8,'rgba(20,30,15,.45)');dirt(g,w,h,2500,.3);};
+export const T={
+  marble:tex(512,512,(g,w,h)=>{const s=w/4;for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#2a2622':'#b3a68b';g.fillRect(i*s,j*s,s,s);}
+    for(let k=0;k<40;k++){g.strokeStyle=`rgba(${R()<.5?'255,255,255':'60,50,40'},${R()*.15})`;g.beginPath();let x=R()*w,y=R()*h;g.moveTo(x,y);for(let q=0;q<5;q++){x+=R()*80-40;y+=R()*80-40;g.lineTo(x,y);}g.stroke();}
+    g.strokeStyle='rgba(0,0,0,.35)';for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke();}
+    stains(g,w,h,10,'rgba(40,35,20,.25)');dirt(g,w,h,3000,.25);},[4,4]),
+  paper:tex(256,512,(g,w,h)=>{g.fillStyle='#39402f';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){const ox=(y/64)%2?32:0;g.fillStyle='rgba(120,130,90,.18)';g.beginPath();g.ellipse(x+ox+16,y+32,9,20,0,0,7);g.fill();g.beginPath();g.ellipse(x+ox+16,y+14,4,6,0,0,7);g.fill();}
+    for(let x=0;x<w;x+=32){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,0,2,h);}
+    stains(g,w,h,8,'rgba(60,45,20,.35)');const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.35)');gr.addColorStop(.6,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(20,15,5,.45)');g.fillStyle=gr;g.fillRect(0,0,w,h);dirt(g,w,h,2500,.2);},[6,1]),
+  paperRed:tex(256,512,(g,w,h)=>{g.fillStyle='#4a2420';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=42){g.fillStyle='rgba(150,110,60,.18)';g.fillRect(x,0,6,h);g.fillRect(x+12,0,2,h);}
+    stains(g,w,h,10,'rgba(30,20,10,.45)');dirt(g,w,h,2500,.25);},[5,1]),
+  wood:tex(256,256,woodDraw),
+  boards:tex(256,256,(g,w,h)=>{woodDraw(g,w,h);g.fillStyle='rgba(0,0,0,.5)';for(let y=0;y<h;y+=32)g.fillRect(0,y,w,2);stains(g,w,h,6,'rgba(0,0,0,.35)');},[5,5]),
+  tiles:tex(256,256,(g,w,h)=>{for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){const v=110+R()*30|0;g.fillStyle=`rgb(${v},${v*.55|0},${v*.4|0})`;g.fillRect(x,y,31,31);}stains(g,w,h,8,'rgba(0,0,0,.4)');dirt(g,w,h,2000,.3);},[4,4]),
+  stone:tex(256,256,stoneDraw('#4a4a3e','rgba(0,0,0,.55)'),[3,2]),
+  brick:tex(256,256,stoneDraw('#5a3a2a','rgba(20,10,5,.6)'),[3,1.5]),
+  rug:tex(256,320,(g,w,h)=>{g.fillStyle='#4a1214';g.fillRect(0,0,w,h);g.strokeStyle='#8a6a2a';g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.lineWidth=2;g.strokeRect(26,26,w-52,h-52);
+    for(let i=0;i<6;i++){g.fillStyle=i%2?'rgba(40,8,10,.6)':'rgba(140,100,40,.3)';g.beginPath();g.ellipse(w/2,h/2,90-i*14,120-i*18,0,0,7);g.fill();}stains(g,w,h,6,'rgba(0,0,0,.4)');dirt(g,w,h,2500,.3);}),
+  portrait:tex(200,260,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*.4,10,w/2,h*.45,w*.8);gr.addColorStop(0,'#3d3020');gr.addColorStop(1,'#0c0907');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#1a120c';g.beginPath();g.ellipse(w/2,h*.88,80,70,0,0,7);g.fill();g.fillStyle='#8c7656';g.beginPath();g.ellipse(w/2,h*.4,34,46,0,0,7);g.fill();
+    g.fillStyle='#120c08';g.beginPath();g.ellipse(w/2-13,h*.37,7,4,0,0,7);g.ellipse(w/2+13,h*.37,7,4,0,0,7);g.fill();g.fillRect(w/2-14,h*.5,28,3);dirt(g,w,h,1500,.35);}),
+  books:tex(256,256,(g,w,h)=>{g.fillStyle='#140b06';g.fillRect(0,0,w,h);const rh=h/4,cs=['#5a1a14','#2a3a24','#4a3a1a','#1a2a3a','#6a5a3a','#3a1a2a'];
+    for(let r=0;r<4;r++){let x=4;while(x<w-20){const bw=6+R()*12,bh=rh*(.6+R()*.3);g.fillStyle=cs[R()*cs.length|0];g.fillRect(x,r*rh+rh-bh-6,bw,bh);g.fillStyle='rgba(200,170,90,.3)';g.fillRect(x+1,r*rh+rh-bh+6,bw-2,2);x+=bw+1;}
+    g.fillStyle='#2a1a0e';g.fillRect(0,r*rh+rh-6,w,6);}stains(g,w,h,5,'rgba(0,0,0,.4)');dirt(g,w,h,1200,.3);},[3,1]),
+  sigil:tex(256,256,(g)=>{g.strokeStyle='rgba(225,218,190,.85)';g.lineWidth=3;g.beginPath();g.arc(128,128,112,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(128,128,92,0,7);g.stroke();
+    g.beginPath();for(let i=0;i<=7;i++){const a=i*Math.PI*6/7;g.lineTo(128+Math.sin(a)*90,128-Math.cos(a)*90);}g.stroke();
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=128+Math.sin(a)*102,y=128-Math.cos(a)*102;g.beginPath();g.moveTo(x-4,y-5);g.lineTo(x+4,y);g.lineTo(x-3,y+5);g.stroke();}
+    g.fillStyle='rgba(70,15,10,.7)';g.beginPath();g.arc(128,128,14,0,7);g.fill();}),
+  carving:tex(256,512,(g,w,h)=>{stoneDraw('#3e3e34','rgba(0,0,0,.3)')(g,w,h);g.strokeStyle='rgba(10,10,6,.8)';g.lineWidth=4;
+    for(let y=40;y<h-20;y+=46){let x=30;while(x<w-30){const k=R()*4|0;g.beginPath();if(k==0){g.moveTo(x,y);g.lineTo(x+10,y+28);g.lineTo(x+20,y);}else if(k==1){g.arc(x+10,y+14,10,0,7);}else if(k==2){g.moveTo(x,y);g.lineTo(x,y+28);g.moveTo(x,y+8);g.lineTo(x+16,y+2);}else{g.moveTo(x+16,y);g.lineTo(x,y+14);g.lineTo(x+16,y+28);}g.stroke();x+=30;}}}),
+  water:tex(256,256,(g,w,h)=>{g.fillStyle='#0a100c';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.strokeStyle=`rgba(120,150,130,${R()*.08})`;g.beginPath();g.ellipse(R()*w,R()*h,10+R()*40,3+R()*8,0,0,7);g.stroke();}},[4,4])};
+// quadrante della pendola, ridisegnabile
+const clockC=canvas(128,128);T.clock=mk(clockC);
+export function drawClock(hr){const g=clockC.getContext('2d');g.clearRect(0,0,128,128);g.fillStyle='#c9b98f';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.strokeStyle='#1a1410';g.lineWidth=2;
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.beginPath();g.moveTo(64+Math.sin(a)*48,64-Math.cos(a)*48);g.lineTo(64+Math.sin(a)*56,64-Math.cos(a)*56);g.stroke();}
+  const a=hr/12*Math.PI*2;g.lineWidth=4;g.beginPath();g.moveTo(64,64);g.lineTo(64+Math.sin(a)*30,64-Math.cos(a)*30);g.stroke();g.lineWidth=2;g.beginPath();g.moveTo(64,64);g.lineTo(64,20);g.stroke();T.clock.needsUpdate=true;}
+drawClock(3);
+
+// ---------- materiali ----------
+export const M=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.85},o));
+export const Mt={floor:M({map:T.marble,roughness:.28}),paper:M({map:T.paper,roughness:.95}),paperRed:M({map:T.paperRed,roughness:.95}),wood:M({map:T.wood,roughness:.6}),
+  boards:M({map:T.boards,roughness:.7}),tiles:M({map:T.tiles,roughness:.5}),stone:M({map:T.stone,roughness:.9}),brick:M({map:T.brick,roughness:.95}),
+  dark:M({color:0x15100c,roughness:.7}),brass:M({color:0x8a6a30,metalness:.8,roughness:.35}),iron:M({color:0x2a2826,metalness:.7,roughness:.45}),
+  plaster:M({color:0x4a4a40,roughness:1}),books:M({map:T.books,roughness:.9}),cloth:M({color:0xb8b0a0,roughness:1}),wax:M({color:0xd8cfb8}),
+  black:new THREE.MeshBasicMaterial({color:0x050605}),carving:M({map:T.carving,roughness:.95}),
+  water:M({map:T.water,color:0x9ab0a0,roughness:.18,metalness:.3,transparent:true,opacity:.88})};
+
+// ---------- costruzione stanze ----------
+let RM=null; // stanza in costruzione: {group, cols, flick}
+export function begin(room){RM=room;}
+const add=o=>{RM.group.add(o);return o;};
+// f: 1 = proietta ombre, 2 = ostacolo
+export function box(w,h,d,m,x,y,z,f=3){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=!!(f&1);b.receiveShadow=true;add(b);
+  if((f&2)&&y-h/2<1.8)RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);return b;}
+export function limb(a,b,r,m,parent){const d=b.clone().sub(a),c=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,d.length(),8),m);c.position.copy(a).add(b).multiplyScalar(.5);
+  c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());c.castShadow=true;(parent||RM.group).add(c);return c;}
+export function flat(w,d,m,x,z,y=.005){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);p.rotation.x=-Math.PI/2;p.position.set(x,y,z);p.receiveShadow=true;return add(p);}
+export function cyl(r1,r2,h,m,x,y,z,col=true,seg=12){const c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);c.position.set(x,y,z);c.castShadow=true;c.receiveShadow=true;add(c);if(col&&y-h/2<1.8)RM.cols.push({o:[x,z,Math.max(r1,r2)]});return c;}
+export function light(color,int,dist,x,y,z){const l=new THREE.PointLight(color,int,dist,2);l.position.set(x,y,z);return add(l);}
+export function candle(x,y,z,big=1){cyl(.025,.025,.22,Mt.wax,x,y+.11,z,false,8);
+  const f=add(new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xffc070})));f.scale.y=2;f.position.set(x,y+.25,z);
+  const l=light(0xff9a40,1.5*big,6,x+.05,y+.32,z);RM.flick.push({f,l,b:1.5*big});}
+export function table(x,z,w,d,h=.8,m=Mt.wood){box(w,.06,d,m,x,h,z,1);for(const sx of[-1,1])for(const sz of[-1,1])box(.06,h,.06,m,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),1);RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);}
+export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
+  const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.05,.45),Mt.wood);s.position.y=.48;const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.6,.05),Mt.wood);b.position.set(0,.8,.2);
+  for(const m of[s,b]){m.castShadow=true;g.add(m);}for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.48,.04),Mt.wood);l.position.set(sx*.19,.24,sz*.19);g.add(l);}
+  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);}
+// porta disegnata sulla parete: rot 0 = parete lungo x (faccia verso +z), PI = faccia verso -z, PI/2 = parete lungo z (faccia verso +x), -PI/2 verso -x
+export function door(x,z,rot,w=1.3,h=2.5){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;add(g);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.3,h+.18,.1),Mt.dark);fr.position.y=(h+.18)/2;fr.receiveShadow=true;g.add(fr);
+  const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,.08),Mt.wood);p.position.set(0,h/2,.05);p.castShadow=p.receiveShadow=true;g.add(p);
+  for(const y of[.6,1.7]){const i=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.7,.03),Mt.dark);i.position.set(0,y,.1);g.add(i);}
+  const k=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),Mt.brass);k.position.set(w/2-.15,1.15,.13);g.add(k);return g;}
+// stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
+export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
+  box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
+  box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);}
+export function frame(x,y,z,rot,tex,w=.95,h=1.25){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(w+.15,h+.15,.06),Mt.brass);g.add(f);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M({map:tex,roughness:.7}));p.position.z=.04;g.add(p);return g;}
+// oggetti raccoglibili: visibili finché la flag non è impostata
+export const PICKS={};
+export function pick(id,obj){PICKS[id]=obj;return obj;}
+export function flask(id,x,z,y=0){const g=new THREE.Group();g.position.set(x,y,z);add(g);
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.22,10),new THREE.MeshStandardMaterial({color:0x6a4010,roughness:.15,metalness:.1,emissive:0x2a1400}));b.position.y=.11;b.castShadow=true;g.add(b);
+  const n=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.08,8),M({color:0x8a7050}));n.position.y=.26;g.add(n);
+  const l=new THREE.PointLight(0xffb060,.25,1.2,2);l.position.y=.35;g.add(l);pick(id,g);
+  return{x,z,r:1.1,on:()=>!S.flags[id],fn:()=>G.takeOil(id)};}
+
+// ---------- collisioni ----------
+// ostacoli: [x0,x1,z0,z1] rettangolo, {o:[x,z,r]} cerchio, {i:[x,z,R]} confine circolare interno
+export function blocked(x,z,r,list){for(const c of list){if(c.length===4){if(x>c[0]-r&&x<c[1]+r&&z>c[2]-r&&z<c[3]+r)return true;}
+  else if(c.o){if(Math.hypot(x-c.o[0],z-c.o[1])<c.o[2]+r)return true;}else if(c.i){if(Math.hypot(x-c.i[0],z-c.i[1])>c.i[2]-r)return true;}}return false;}
+export function move(p,dx,dz,r,list){if(!blocked(p.x+dx,p.z,r,list))p.x+=dx;if(!blocked(p.x,p.z+dz,r,list))p.z+=dz;}

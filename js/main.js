@@ -1,0 +1,154 @@
+// Villa Ossola - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
+import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
+import {startAudio,resume,sfx,setGrowl,setDeep} from './audio.js';
+import {H,CR} from './actors.js';
+import {ROOMS} from './rooms.js';
+{
+const $=id=>document.getElementById(id),KEY='villaOssolaSave';
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true});
+Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch')});
+
+// ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
+for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;}
+const ITEMS={poker:'Attizzatoio',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',crank:'Manovella'};
+const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
+const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
+
+let cur='atr',room=ROOMS.atr,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
+let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,threat=false;
+room.group.visible=true;H.g.position.set(-1.6,0,2.7);
+
+// ---------- interfaccia ----------
+const hint=$('hint'),msg=$('msg'),actB=$('act'),hitB=$('hit'),oilB=$('oilB');
+const msgOpen=()=>msg.style.display==='block';
+function updHud(){$('inv').textContent=Object.keys(ITEMS).filter(k=>S.items[k]).map(k=>ITEMS[k]).join(' · ');
+  hitB.classList.toggle('have',!!S.items.poker);oilB.classList.toggle('have',!!S.flags.oilKnown);H.poker.visible=!!S.items.poker;}
+function refreshPicks(){for(const id in PICKS)PICKS[id].visible=!S.flags[id];}
+function say(text,cb){msg.innerHTML='';msg.append(text);const s=document.createElement('small');s.textContent=G.touch?'Tocca per continuare':'E o Spazio per continuare';msg.append(s);
+  msg.style.display='block';paused=true;onClose=cb||null;}
+function closeMsg(){msg.style.display='none';paused=false;const cb=onClose;onClose=null;if(cb)cb();}
+
+// ---------- funzioni usate dalle stanze ----------
+Object.assign(G,{say,
+  give(id){S.items[id]=1;S.flags[id]=1;sfx.pick();refreshPicks();updHud();},
+  takeOil(id,cb){S.flags[id]=1;S.oil=Math.min(100,S.oil+40);sfx.pick();refreshPicks();
+    if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con R puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
+    else say('Altro olio per la lanterna.',cb);},
+  damage(n){if(!alive)return;S.hp-=n;film.uniforms.uHurt.value=1;sfx.hurt();if(S.hp<=0){alive=false;deadT=t;}},
+  hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,room.cols);G.damage(1);},
+  heal(){S.hp=3;},
+  scare(d){scareEnd=t+d;},
+  card(a,b){const c=$('card');c.innerHTML='';const s=document.createElement('small');s.textContent=a;const h=document.createElement('div');h.textContent=b;c.append(s,h);
+    c.classList.add('show');setTimeout(()=>c.classList.remove('show'),3800);},
+  ending(k){paused=true;try{localStorage.removeItem(KEY);}catch(e){}
+    $('endT').textContent=k==='good'?"L'alba":"L'acqua";
+    $('endP').textContent=k==='good'?"All'alba la nebbia si alza sul delta. Della villa resta un rudere fumante, e la palude torna a tacere. Per ora.":"L'acqua sale fino alla lanterna, poi oltre. D'inverno, nelle valli di Comacchio, i pescatori sentono ancora qualcuno respirare sotto il ghiaccio.";
+    $('end').style.display='flex';}});
+
+// ---------- porte e cambi di stanza ----------
+function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req()))return say(h.lock);
+  const k='o_'+cur+'_'+h.x+'_'+h.z;if(h.open&&!S.flags[k]){S.flags[k]=1;return say(h.open,()=>go(h.door));}go(h.door);}
+function go(d){paused=true;sfx.creak();fadeTo=1;
+  setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true);fadeTo=0;setTimeout(()=>{if(!msgOpen())paused=false;},250);},450);}
+function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;setDeep(room.amb&&room.amb.deep?.6:0);}
+function enter(id,x,z,h,viaDoor){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,0,z);heading=h;
+  if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
+    c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
+  const first=!S.flags['v_'+id];S.flags['v_'+id]=1;if(room.enter)room.enter(room,first,t);snapshot();}
+function snapshot(){const P=H.g.position;
+  lastSnap=JSON.stringify({S:{flags:S.flags,items:S.items,oil:S.oil,hp:Math.max(S.hp,1),clockH:S.clockH},cur,x:P.x,z:P.z,h:heading,cr:CR.map(c=>c.save())});
+  try{localStorage.setItem(KEY,lastSnap);}catch(e){}}
+function restore(js){const d=JSON.parse(js);Object.assign(S,{flags:{...d.S.flags},items:{...d.S.items},oil:d.S.oil,hp:d.S.hp,clockH:d.S.clockH});
+  drawClock(S.clockH);CR.forEach((c,i)=>c.load(d.cr[i]));show(d.cur);H.g.position.set(d.x,0,d.z);heading=d.h;
+  alive=true;H.g.rotation.z=0;inv=t+1.5;film.uniforms.uHurt.value=0;refreshPicks();updHud();$('dead').style.display='none';paused=false;}
+
+// ---------- azioni ----------
+const fwdV=()=>[-Math.sin(heading),-Math.cos(heading)];
+function target(maxD,minDot){const P=H.g.position,[fx,fz]=fwdV();let best=null,bd=maxD;
+  for(const c of CR){if(c.room!==cur||!c.active)continue;const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||.01;if(d<bd&&(dx*fx+dz*fz)/d>minDot){best=c;bd=d;}}return best;}
+function action(){if(msgOpen()){closeMsg();return;}if(paused||!alive||!near)return;
+  if(near.door)useDoor(near);else if(near.fn)near.fn();else say(near.t);}
+function strike(){if(paused||!alive||!S.items.poker||t-atkT<.7)return;atkT=t;hitDone=false;sfx.clank();}
+function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<12)return say("La lanterna ha appena l'olio per restare accesa.");
+  S.oil-=Math.min(30,S.oil);const P=H.g.position,[fx,fz]=fwdV(),c=target(6,.6);
+  proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();}
+
+// ---------- input ----------
+const keys=new Set();let jx=0,jy=0,sid=null;
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(e.code==='KeyF')strike();if(e.code==='KeyR')throwOil();}keys.add(e.code);});
+addEventListener('keyup',e=>keys.delete(e.code));
+const stick=$('stick'),knob=$('knob');
+function stickMove(e){const r=stick.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/50,dy=(e.clientY-r.top-r.height/2)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
+  jx=dx;jy=dy;knob.style.transform=`translate(${dx*44}px,${dy*44}px)`;}
+stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);stickMove(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e);});
+const stickEnd=e=>{if(e.pointerId!==sid)return;sid=null;jx=jy=0;knob.style.transform='';};
+stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
+for(const [b,f] of[[actB,action],[hitB,strike],[oilB,throwOil]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
+msg.addEventListener('pointerdown',e=>{e.preventDefault();closeMsg();});
+let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+if(saved)$('cont').style.display='inline-block';
+$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_atr=1;snapshot();});
+$('cont').addEventListener('click',()=>{startAudio();$('intro').style.display='none';restore(saved);});
+$('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
+$('again').addEventListener('click',()=>location.reload());
+
+// ---------- ciclo principale ----------
+const clock=new THREE.Clock(),tv=new THREE.Vector3();
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;const P=H.g.position;
+  // movimento "tank"
+  let fwd=0,turn=0,run=keys.has('ShiftLeft')||keys.has('ShiftRight');
+  if(keys.has('ArrowUp')||keys.has('KeyW'))fwd=1;if(keys.has('ArrowDown')||keys.has('KeyS'))fwd=-1;
+  if(keys.has('ArrowLeft')||keys.has('KeyA'))turn=1;if(keys.has('ArrowRight')||keys.has('KeyD'))turn=-1;
+  if(Math.abs(jy)>.2)fwd=-jy;if(Math.abs(jx)>.2)turn=-jx;if(Math.hypot(jx,jy)>.9&&jy<-.5)run=true;
+  let spd=0;
+  if(!paused&&alive){heading+=turn*2.4*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();
+    move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,room.cols);}
+  H.g.rotation.y=heading;
+  phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
+  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=Math.abs(Math.cos(phase))*.06*sw;
+  if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08?sfx.wade:sfx.step)();}
+  // attizzatoio
+  const ap=(t-atkT)/.35;
+  if(ap>=0&&ap<1){H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
+    if(!hitDone&&ap>.55){hitDone=true;const c=target(1.6,.35);if(c){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;c.stun(t);sfx.hit();move(C,dx/d*1.2,dz/d*1.2,.35,room.cols);}}}
+  else H.armL.rotation.x=-Math.sin(phase)*sw*.8;
+  // inquadratura fissa
+  const s=room.shots.find(q=>q.in(P.x,P.z));cam.position.set(s.p[0]+Math.sin(t*.31)*.04,s.p[1]+Math.sin(t*.23)*.03,s.p[2]);cam.lookAt(tv.set(s.t[0],s.t[1],s.t[2]));
+  // lanterna e luci
+  const scared=t<scareEnd;
+  const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);
+  if(!paused&&alive)S.oil=Math.max(0,S.oil-dt*.2);const of=S.oil>0?.35+.65*Math.min(1,S.oil/35):.12;
+  H.lamp.intensity=14*fl*of;H.lamp.distance=8+10*of;H.glass.material.emissiveIntensity=4*fl*of;$('oil').style.width=S.oil+'%';
+  H.lantern.rotation.z=Math.sin(t*1.4)*.06+Math.sin(phase)*sw*.15;H.lantern.rotation.x=Math.sin(t*1.1)*.04;
+  for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
+  if(room.update)room.update(room,dt,t,{paused,threat});
+  // suoni d'ambiente
+  if(t>nextTick){if(room.amb&&room.amb.tick)sfx.tick(tickN++%2);nextTick=Math.ceil(t);}
+  if(room.amb&&room.amb.drip&&t>nextDrip){sfx.drip();nextDrip=t+1.2+R()*4;}
+  // olio lanciato e fiamme
+  if(proj&&!paused){proj.k+=dt/.45;const k=Math.min(1,proj.k);
+    projM.position.set(proj.sx+(proj.tx-proj.sx)*k,1.1+Math.sin(k*Math.PI)*.8-k,proj.sz+(proj.tz-proj.sz)*k);
+    if(k>=1){projM.visible=false;fire={x:proj.tx,z:proj.tz,end:t+4};proj=null;sfx.fire();}}
+  if(fire){const life=fire.end-t;
+    if(life<=0){fire=null;fireM.visible=false;fireL.intensity=0;}
+    else{const k=Math.min(1,life);fireM.visible=true;fireM.position.set(fire.x,.45+(room.water||0),fire.z);fireM.scale.set(1.2*k,(1+.3*Math.sin(t*17))*k,1.2*k);
+      fireL.position.set(fire.x,.8,fire.z);fireL.intensity=(3+Math.sin(t*23))*k;
+      for(const c of CR)if(c.room===cur&&c.active&&Math.hypot(c.g.position.x-fire.x,c.g.position.z-fire.z)<1.1)c.ignite();}}
+  // Risaliti
+  let dist=99;threat=false;
+  for(const c of CR){const d=c.update(dt,t,{cur,P,cols:room.cols,paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
+  setGrowl(threat?Math.max(0,1-dist/9)*.55:0);
+  if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
+  // morte, effetti
+  if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}
+  const u=film.uniforms;u.uHurt.value=Math.max(S.hp<2?.22:S.hp<3?.08:0,u.uHurt.value-dt*.8);u.uScare.value=scared?1:Math.max(0,u.uScare.value-.02);
+  u.uFade.value+=(fadeTo-u.uFade.value)*Math.min(1,dt*10);
+  // cosa si può esaminare
+  near=null;let best=99;if(!paused&&alive)for(const h of room.H){if(h.on&&!h.on())continue;const d=Math.hypot(P.x-h.x,P.z-h.z);if(d<h.r&&d<best){best=d;near=h;}}
+  const label=near?(near.label||(near.door?'Apri':'Esamina')):'';hint.textContent='▸ '+label;hint.style.opacity=near?.85:0;actB.classList.toggle('on',!!near);if(near)actB.textContent=label;
+  u.uTime.value=t;composer.render();});
+}

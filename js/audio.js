@@ -1,0 +1,45 @@
+// Villa Ossola - audio interamente sintetizzato con Web Audio
+const R=Math.random;
+let ac=null,master,noise,growl,deep,tickOn=false;
+export const audioOn=()=>!!ac;
+export function startAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+  master=ac.createGain();master.gain.value=.6;master.connect(ac.destination);
+  [[55,.08],[55.6,.08],[82.5,.025]].forEach(([f,v])=>{const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=v;o.connect(g).connect(master);o.start();});
+  noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+  // vento
+  const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;
+  const wg=ac.createGain();wg.gain.value=.16;const lfo=ac.createOscillator();lfo.frequency.value=.06;const lg=ac.createGain();lg.gain.value=260;lfo.connect(lg).connect(lp.frequency);
+  s.connect(lp).connect(wg).connect(master);s.start();lfo.start();
+  // ringhio dei Risaliti
+  const gs=ac.createBufferSource();gs.buffer=noise;gs.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=170;bp.Q.value=4;
+  const am=ac.createGain();am.gain.value=.5;const amo=ac.createOscillator();amo.frequency.value=5.5;const amg=ac.createGain();amg.gain.value=.5;amo.connect(amg).connect(am.gain);
+  growl=ac.createGain();growl.gain.value=0;gs.connect(bp).connect(am).connect(growl).connect(master);gs.start();amo.start();
+  // pulsazione profonda del santuario
+  const o=ac.createOscillator();o.frequency.value=31;const po=ac.createOscillator();po.frequency.value=.4;const pg=ac.createGain();pg.gain.value=.5;
+  const pm=ac.createGain();pm.gain.value=.5;po.connect(pg).connect(pm.gain);deep=ac.createGain();deep.gain.value=0;o.connect(pm).connect(deep).connect(master);o.start();po.start();}
+export function resume(){if(ac&&ac.state==='suspended')ac.resume();}
+export function burst(freq,q,vol,dur,type='bandpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+  const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,R()*3,dur+.05);}
+export function boom(f0,f1,vol,dur){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.1);}
+export const sfx={
+  tick:hi=>burst(hi?2600:2100,9,.9,.05),
+  step:()=>burst(260,1,.35,.09,'lowpass'),
+  wade:()=>{burst(900,.7,.35,.25,'lowpass');burst(2200,1,.08,.15);},
+  thud:()=>boom(70,28,.8,1.6),
+  beat:()=>{boom(55,40,.7,.18);setTimeout(()=>boom(50,38,.5,.18),170);},
+  splash:()=>{burst(700,.7,.9,1.4,'lowpass');setTimeout(()=>burst(400,.7,.6,1.2,'lowpass'),300);},
+  drip:()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();const f=900+R()*900;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.2,t+.08);
+    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.15);},
+  creak:()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(95,t);o.frequency.linearRampToValueAtTime(70,t+1.2);
+    f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+1.3);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+1.4);},
+  clank:()=>burst(1800,3,.35,.15),
+  hit:()=>{boom(120,60,.7,.4);burst(1500,2,.7,.2);},
+  hurt:()=>{boom(70,28,.8,1.6);burst(300,1,.8,.4,'lowpass');},
+  whoosh:()=>burst(500,.8,.4,.4,'lowpass'),
+  fire:()=>{boom(80,40,.6,.8);burst(800,.5,.6,1.5,'lowpass');},
+  ignite:()=>{boom(90,40,.9,1.4);burst(900,.5,.7,2,'lowpass');},
+  rumble:()=>{boom(45,30,.9,4);burst(200,.5,.7,4,'lowpass');},
+  pick:()=>burst(3000,6,.25,.12)};
+export function setGrowl(v){if(ac)growl.gain.setTargetAtTime(v,ac.currentTime,.15);}
+export function setDeep(v){if(ac)deep.gain.setTargetAtTime(v,ac.currentTime,1);}

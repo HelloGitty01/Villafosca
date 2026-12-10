@@ -1,0 +1,272 @@
+// Villa Ossola - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
+import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
+import {Risalito} from './actors.js';
+import {sfx} from './audio.js';
+const PI=Math.PI;
+const add=(r,o)=>{r.group.add(o);return o;};
+// porta che porta in un'altra stanza: arrivo in (x,z) con direzione h (0 = verso -z, PI = verso +z, PI/2 = verso -x, -PI/2 = verso +x)
+const D=(x,z,to,ax,az,ah,o={})=>Object.assign({x,z,r:1.2,door:{to,x:ax,z:az,h:ah}},o);
+const ORE=['','l\'una','le due','le tre','le quattro','le cinque','le sei','le sette','le otto','le nove','le dieci','le undici','le dodici'];
+function shade(r,parent){const m=new THREE.MeshBasicMaterial({color:0,fog:false}),g=new THREE.Group();g.visible=false;(parent||r.group).add(g);
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,1.9,10),m);b.position.y=.95;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),m);h.scale.set(.85,1.3,.9);h.position.set(.05,2.02,0);h.rotation.z=.35;g.add(h);
+  limb(V(-.16,1.75,0),V(-.3,.6,0),.035,m,g);limb(V(.16,1.75,0),V(.32,.55,.05),.035,m,g);return g;}
+function window_(r,x,z,rot,w=1.4,h=2.2,y=2.2){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(r,g);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x4a5a66}));gl.position.z=.02;g.add(gl);
+  for(const [bw,bh,bx,by] of[[.08,h,0,0],[w,.08,0,0],[w+.16,.12,0,h/2],[w+.16,.12,0,-h/2],[.12,h,w/2,0],[.12,h,-w/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),Mt.wood);b.position.set(bx,by,.05);g.add(b);}}
+
+export const RIS={
+  lib:new Risalito('lib',0,-4.4),
+  cuc:new Risalito('cuc',2.2,-2.6),
+  gal1:new Risalito('gal',0,9),
+  gal2:new Risalito('gal',1,-6,{speed:1.3}),
+  san1:new Risalito('san',-4.6,1.5,{noFollow:1}),
+  san2:new Risalito('san',4.6,-3,{noFollow:1,speed:1.6})};
+
+export const ROOMS={
+// ======================= ATTO 1 =======================
+atr:{name:'Atrio',amb:{tick:1},
+  build(r){
+    box(12.6,.2,12.6,Mt.floor,0,-.1,0,0);box(12.6,.3,12.6,Mt.plaster,0,6.15,0,1);
+    box(.3,6,12,Mt.paper,-6.15,3,0);box(12.6,6,.3,Mt.paper,0,3,-6.15);box(12.6,6,.3,Mt.paper,0,3,6.15);
+    [[-4.4,3.2],[0,2.4],[4.4,3.2]].forEach(([z,l])=>box(.3,6,l,Mt.paper,6.15,3,z));
+    [-2,2].forEach(z=>{box(.3,1.2,1.6,Mt.paper,6.15,.6,z);box(.3,1.2,1.6,Mt.paper,6.15,5.4,z);
+      box(.12,3.6,.08,Mt.wood,6.0,3,z,1);box(.12,.08,1.6,Mt.wood,6.0,2.4,z,1);box(.12,.08,1.6,Mt.wood,6.0,3.6,z,1);
+      const gl=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.6),new THREE.MeshBasicMaterial({color:0x5d6e78,transparent:true,opacity:.55})));gl.position.set(6.08,3,z);gl.rotation.y=-PI/2;});
+    box(.06,1.2,12,Mt.wood,-5.97,.6,0,1);box(12,1.2,.06,Mt.wood,0,.6,-5.97,1);
+    door(-5.98,3,PI/2);door(4.5,-5.98,0);door(5.98,-4.8,-PI/2);door(0,5.98,PI,2,3);
+    // scalone e ballatoio
+    for(let i=0;i<12;i++){const h=(i+1)*.25,z=-1-i*.25-.125;box(3.6,h,.25,Mt.wood,0,h/2,z,1);box(1.9,.02,.25,M({color:0x4a1012}),0,h+.01,z,0);}
+    r.cols.push([-1.95,1.95,-4.05,-.85]);box(12,.3,2,Mt.wood,0,2.85,-5,1);
+    box(1.6,2.6,.05,new THREE.MeshBasicMaterial({color:0x0e130f}),0,4.3,-5.99,0);
+    for(let x=-5.8;x<=5.8;x+=.3){if(Math.abs(x)<1.85)continue;limb(V(x,3,-4.05),V(x,3.9,-4.05),.025,Mt.wood);}
+    box(4.2,.08,.1,Mt.wood,-3.9,3.95,-4.05,1);box(4.2,.08,.1,Mt.wood,3.9,3.95,-4.05,1);
+    [-1.85,1.85].forEach(x=>{limb(V(x,1.1,-.9),V(x,3.95,-4.05),.04,Mt.wood);for(let i=0;i<12;i+=2){const z=-1.1-i*.25,y=(i+1)*.25;limb(V(x,y,z),V(x,y+.95,z),.02,Mt.wood);}
+      limb(V(x,0,-.9),V(x,1.2,-.9),.07,Mt.wood);const k=add(r,new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),Mt.wood));k.position.set(x,1.25,-.9);k.castShadow=true;});
+    // arredi
+    flat(3.4,4.4,M({map:T.rug,roughness:1}),0,2);
+    table(-5.55,-1,.6,1.6,.9);frame(-5.92,2.6,-1,PI/2,T.portrait);candle(-5.5,.93,-1.5);
+    box(.62,2.4,.4,Mt.wood,-4.3,1.2,-3.75);
+    const face=add(r,new THREE.Mesh(new THREE.CircleGeometry(.22,24),M({map:T.clock,roughness:.6})));face.position.set(-4.3,2.0,-3.54);
+    box(.4,.9,.02,new THREE.MeshBasicMaterial({color:0x050403}),-4.3,1.15,-3.545,0);
+    const pend=r.pend=add(r,new THREE.Group());pend.position.set(-4.3,1.6,-3.52);
+    limb(V(0,0,0),V(0,-.55,0),.008,Mt.brass,pend);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.015,16),Mt.brass);disc.rotation.x=PI/2;disc.position.y=-.58;pend.add(disc);
+    const ch=add(r,new THREE.Group());ch.position.set(0,4.4,1.5);limb(V(0,0,0),V(0,1.6,0),.015,Mt.dark,ch);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.6,.03,8,32),Mt.brass);ring.rotation.x=PI/2;ring.castShadow=true;ch.add(ring);
+    for(let i=0;i<6;i++){const a=i/6*PI*2;limb(V(0,-.05,0),V(Math.cos(a)*.6,0,Math.sin(a)*.6),.01,Mt.brass,ch);const c=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.15,6),Mt.wax);c.position.set(Math.cos(a)*.6,.09,Math.sin(a)*.6);c.castShadow=true;ch.add(c);}
+    const pw=pick('poker',add(r,new THREE.Group()));pw.position.set(-5.8,0,4.8);pw.rotation.z=-.18;limb(V(0,0,0),V(0,.95,0),.012,Mt.iron,pw);limb(V(0,0,0),V(0,.04,.12),.012,Mt.iron,pw);
+    r.oil=flask('oilA',5.3,4.8);
+    // luna e raggi dalle finestre
+    const moon=add(r,new THREE.DirectionalLight(0x8fa6c8,1.6));moon.position.set(14,10,3);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
+    Object.assign(moon.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:40});moon.shadow.bias=-.0015;
+    const bm=new THREE.MeshBasicMaterial({color:0x9fb3d0,transparent:true,opacity:.03,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    [-2,2].forEach(zc=>{const z0=zc-.8,z1=zc+.8,P=(y,z)=>{const s=y/10;return[6-14*s,0,z-3*s];};
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([[6,4.8,z0],[6,4.8,z1],[6,1.2,z1],[6,1.2,z0],P(4.8,z0),P(4.8,z1),P(1.2,z1),P(1.2,z0)].flat(),3));
+      geo.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);add(r,new THREE.Mesh(geo,bm));});
+    r.fig=shade(r);r.fig.position.set(.15,3,-5.75);r.next=25;},
+  update(r,dt,t,c){r.pend.rotation.z=Math.sin(t*PI)*.22;
+    if(t>r.next&&!c.paused&&!c.threat&&!S.flags.kStudio){r.fig.visible=true;r.figEnd=t+1.6;r.next=t+35+R()*25;G.scare(1.6);sfx.thud();}
+    if(r.fig.visible&&t>r.figEnd)r.fig.visible=false;},
+  shots:[{in:(x,z)=>z<-1,p:[-5.4,4.8,5.4],t:[1.5,1,-4]},{in:()=>true,p:[5.3,5.3,5.6],t:[-.6,1.4,-1.2]}],
+  get hs(){return[
+    {x:0,z:5.3,r:1.5,t:"Il portone non si apre. Eppure non l'ho chiuso io."},
+    {x:-5.3,z:-1,r:1.2,t:'Il conte Ettore Ossola. Il pittore gli ha dato occhi troppo scuri.'},
+    {x:-4.3,z:-3.2,r:1.1,fn:clock},
+    {x:5.4,z:-2,r:1.2,t:'Fuori, solo nebbia. Non si vede nemmeno il cancello.'},
+    {x:5.4,z:2,r:1.3,t:"Il vetro è appannato. Dall'esterno, qualcuno ci ha passato sopra una mano."},
+    D(0,-.45,'bal',0,1,0,{label:'Sali'}),
+    D(-5.4,3,'lib',4.2,3,PI/2),
+    D(5.4,-4.8,'sal',-4.2,0,-PI/2),
+    D(4.5,-5.4,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
+    {x:-5.4,z:4.8,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');G.say(G.touch?'Un attizzatoio di ferro, pesante abbastanza. Col pulsante «Colpisci» lo usi.':'Un attizzatoio di ferro, pesante abbastanza. Con F lo usi.');}},
+    this.oil];}},
+
+lib:{name:'Biblioteca',
+  build(r){rect(-5,5,-6,6,5,Mt.boards,Mt.paper);door(4.98,3,-PI/2);
+    box(.45,3.2,10,Mt.books,-4.75,1.6,-.5);box(8.5,3.2,.45,Mt.books,-.3,1.6,-5.75);box(5,3.2,.45,Mt.books,-1.8,1.6,5.75);
+    table(0,0,2.2,1.2);const di=flat(.4,.28,M({color:0xc8b88f,roughness:1}),-.3,.1,.835);di.rotation.z=.3;candle(.6,.83,.3);
+    table(-3,4,1.4,.8);box(.32,.08,.24,M({color:0x1a0a08,roughness:.6}),-3,.87,4,1);
+    const pool=add(r,new THREE.Mesh(new THREE.CircleGeometry(1.1,32),M({color:0x050807,roughness:.05,metalness:.6})));pool.rotation.x=-PI/2;pool.position.set(0,.008,-4.4);
+    r.pl=light(0x3a6a50,.6,4,0,.6,-4.4);r.oil=flask('oilL',2.5,-5.1);},
+  update(r,dt,t){r.pl.intensity=RIS.lib.state==='rise'?.6+Math.sin(t*9)*.3:.6;},
+  shots:[{in:(x)=>x<0,p:[4.1,4.2,5.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.5,4.2,-5.3],t:[2.5,.8,2.5]}],
+  get hs(){return[
+    D(4.4,3,'atr',-5,3,-PI/2),
+    {x:0,z:0,r:1.6,t:"Il diario del conte, 3 novembre. «Lo scavo nelle valli di Comacchio ha restituito la stele. Non avrei dovuto tradurne l'ultima riga. Da allora, di notte, l'acqua sale dai pavimenti, e qualcosa sale con lei. Ho tracciato il segno sulla soglia dello studio: quelle cose non lo varcano.»"},
+    {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');S.flags.book=1;
+      G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salso non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},
+    {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
+    {x:0,z:-4.4,r:1.8,on:()=>RIS.lib.state==='sleep',t:"Una pozza d'acqua nera. Dal soffitto non gocciola niente."},
+    Object.assign({},this.oil,{fn:()=>G.takeOil('oilL',()=>setTimeout(()=>RIS.lib.wake(),1200))})];}},
+
+stu:{name:'Studio',safe:1,
+  build(r){rect(-3.5,3.5,-4,4,4,Mt.boards,Mt.paperRed);door(-2,3.98,PI);
+    flat(1.7,1.7,new THREE.MeshBasicMaterial({map:T.sigil,transparent:true,opacity:.8,depthWrite:false}),-2,3.0,.012);
+    table(1.5,-2,1.6,.8);flat(.3,.4,M({color:0xd8cfb0,roughness:1}),1.1,-1.9,.835);candle(2,.83,-2.1);
+    box(.45,3,4,Mt.books,3.25,1.5,0);frame(0,2.2,-3.96,0,T.portrait,.7,.9);
+    box(1.2,.06,1.2,Mt.wood,-1.5,.03,-2,0);const hr=add(r,new THREE.Mesh(new THREE.TorusGeometry(.08,.012,6,16),Mt.dark));hr.rotation.x=PI/2;hr.position.set(-1.5,.07,-1.55);
+    r.oil=flask('oilS',3,-3.5);},
+  shots:[{in:()=>true,p:[3,3.4,3.5],t:[-1.5,.6,-1.5]}],
+  get hs(){return[
+    D(-2,3.4,'atr',4.5,-5,PI),
+    {x:-2,z:2.9,r:.8,t:'Un cerchio di segni tracciati col gesso. E con qualcosa di più scuro.'},
+    {x:1.5,z:-2,r:1.4,t:"Ultima pagina, senza data. «Chi legge sappia che la cosa nella biblioteca è soltanto la prima. Le altre aspettano sotto, nelle cantine allagate, e sotto le cantine c'è Lui. Ho chiuso la botola. Non apritela.»"},
+    D(-1.5,-2,'can',0,-4.6,PI,{r:1.1,label:'Scendi',open:"Sollevi la botola. Sale odore di palude e un suono lento, come di qualcuno che respira sott'acqua. Una scala di legno scende nel buio."}),
+    this.oil];}},
+
+sal:{name:'Sala da pranzo',
+  build(r){rect(-5,5,-4,4,4.5,Mt.boards,Mt.paperRed);door(-4.98,0,PI/2);door(4.98,2,-PI/2);
+    table(0,0,6,1.2);box(6.1,.01,1.3,Mt.cloth,0,.835,0,0);
+    [-2.2,-.7,.8,2.3].forEach(x=>{chair(x,-1,PI);chair(x,1,0);cyl(.15,.15,.02,Mt.cloth,x,.85,-.35,false);cyl(.15,.15,.02,Mt.cloth,x,.85,.35,false);});
+    candle(-1.5,.83,0);candle(1.5,.83,0);
+    box(2.4,1,.5,Mt.wood,-2,.5,-3.75);flat(.25,.32,M({color:0xd8cfb0,roughness:1}),-2,-3.7,1.01);
+    frame(1.6,2.4,-3.96,0,T.portrait);frame(-4.96,2.4,-2.5,PI/2,T.portrait,.6,.8);window_(r,2,3.98,PI);},
+  shots:[{in:(x)=>x<0,p:[4.5,3.8,3.5],t:[-2.5,.8,-1]},{in:()=>true,p:[-4.5,3.8,-3.5],t:[2.5,.8,1]}],
+  get hs(){return[
+    D(-4.4,0,'atr',4.9,-4.8,PI/2),D(4.4,2,'cuc',-3.2,2,-PI/2),
+    {x:-2,z:-3.2,r:1.3,t:"Un biglietto, in bella calligrafia: «Il signor conte ha fermato la pendola dell'atrio. Dice che il tempo deve restare fermo finché non sarà lui a farlo ripartire. Noi ce ne andiamo domattina. Che Dio ci perdoni. Adalgisa»"},
+    {x:0,z:0,r:1.6,t:"La tavola è apparecchiata per due. I piatti sono pieni d'acqua salmastra."},
+    {x:2,z:3.4,r:1.1,t:'Nella nebbia, oltre il vetro, una sagoma ferma. Quando avvicini la lanterna non c\'è più.'}];}},
+
+cuc:{name:'Cucina',
+  build(r){rect(-4,4,-4,4,4,Mt.tiles,Mt.brick);door(-3.98,2,PI/2);
+    box(2.4,1.6,.8,Mt.stone,0,.8,-3.6);box(1.6,1,.05,Mt.black,0,.6,-3.19,0);box(2.8,.6,1,Mt.stone,0,2.4,-3.5,1);
+    for(let i=0;i<7;i++)box(.12,.06,.12,new THREE.MeshBasicMaterial({color:0xff5a1a}),-.5+R(),.15,-3.3+R()*.15,0);
+    r.emb=light(0xff5a1a,2.5,6,0,.5,-2.9);
+    table(0,.5,2.4,1);cyl(.18,.15,.2,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.6,.93,.4,false);cyl(.12,.1,.15,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.2,.9,.7,false);
+    box(.7,.9,1.6,Mt.stone,3.65,.45,-1.5);flat(.5,1.3,Mt.black,3.6,-1.5,.91);
+    box(.8,.4,.05,Mt.wood,-2.8,1.6,-3.97,0);
+    const k=pick('kCamera',add(r,new THREE.Group()));k.position.set(-2.8,1.45,-3.9);
+    const kr=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,6,12),Mt.brass);k.add(kr);const ks=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.012),Mt.brass);ks.position.y=-.08;k.add(ks);
+    const gr=pick('grappa',add(r,new THREE.Group()));gr.position.set(.6,.83,.7);
+    const gb=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.26,10),new THREE.MeshStandardMaterial({color:0x2a4a2a,roughness:.1,transparent:true,opacity:.8}));gb.position.y=.13;gr.add(gb);
+    r.oil=flask('oilC',3.2,3.3);},
+  update(r,dt,t){r.emb.intensity=2.2+Math.sin(t*3)*.4+R()*.3;},
+  shots:[{in:()=>true,p:[3.4,3.3,3.4],t:[-1,.6,-1.5]}],
+  get hs(){return[
+    D(-3.4,2,'sal',4.2,2,PI/2),
+    {x:0,z:-2.8,r:1.3,t:'Le braci sono ancora calde. Qualcuno ha acceso il fuoco, stanotte.'},
+    {x:-2.8,z:-3.3,r:1.2,on:()=>!S.items.kCamera,fn:()=>{G.give('kCamera');G.say('Tra i ganci arrugginiti, una sola chiave ha l\'etichetta: «Camera padronale».',()=>setTimeout(()=>RIS.cuc.wake(),1500));}},
+    {x:3,z:-1.5,r:1.2,t:"Il lavello è pieno d'acqua nera. Lo scarico gorgoglia, come se qualcosa respirasse."},
+    {x:.6,z:1.3,r:1.1,on:()=>!S.flags.grappa,fn:()=>{if(S.hp>=3)return G.say('Una bottiglia di grappa. Meglio tenerla per quando servirà.');S.flags.grappa=1;G.heal();G.say('Un lungo sorso di grappa. Brucia, ma ti rimette in piedi.');}},
+    this.oil];}},
+
+bal:{name:'Ballatoio',
+  build(r){box(12.6,.2,4.6,Mt.boards,0,-.1,0,0);box(12.6,.3,4.6,Mt.plaster,0,3.65,0,1);
+    box(12.6,3.5,.3,Mt.paper,0,1.75,-2.15);box(.3,3.5,4.3,Mt.paper,-6.15,1.75,0);box(.3,3.5,4.3,Mt.paper,6.15,1.75,0);
+    for(let x=-5.8;x<=5.8;x+=.3){if(Math.abs(x)<1.1)continue;limb(V(x,0,2.05),V(x,.9,2.05),.025,Mt.wood);}
+    box(4.9,.08,.1,Mt.wood,-3.55,.95,2.05);box(4.9,.08,.1,Mt.wood,3.55,.95,2.05);r.cols.push([-1.1,1.1,2,2.4]);
+    for(let i=0;i<5;i++)box(2,.25,.3,Mt.wood,0,-.15-i*.25,2.3+i*.3,1);
+    box(12.6,4,.3,Mt.black,0,0,7,0);
+    door(-3,-1.98,0);door(3,-1.98,0);
+    frame(0,1.9,-1.96,0,T.portrait,.6,.8);frame(-5,1.9,-1.96,0,T.portrait,.6,.8);frame(5.96,1.9,0,-PI/2,T.portrait,.6,.8);
+    table(5.3,1,.6,1.2);candle(5.3,.83,1);
+    r.fig=shade(r);r.fig.position.set(-5.4,0,.2);},
+  enter(r,first,t){if(first){r.fig.visible=true;r.figEnd=t+1.4;G.scare(1.4);setTimeout(sfx.thud,100);}},
+  update(r,dt,t){if(r.fig.visible&&t>r.figEnd)r.fig.visible=false;},
+  shots:[{in:(x)=>x<0,p:[5.6,3,1.7],t:[-2.5,1,-1]},{in:()=>true,p:[-5.6,3,1.7],t:[2.5,1,-1]}],
+  get hs(){return[
+    D(0,1.4,'atr',0,.3,PI,{r:1,label:'Scendi'}),
+    D(-3,-1.4,'cam',0,3.2,0,{r:1.1,need:'kCamera',lock:'Chiusa a chiave.'}),
+    {x:3,z:-1.4,r:1.1,t:"Chiusa. Dall'altra parte qualcuno canticchia una ninna nanna. Poi smette."},
+    {x:0,z:-1.4,r:.9,t:'Una fila di antenati Ossola. Tutti con la stessa espressione: come chi trattiene il fiato.'}];}},
+
+cam:{name:'Camera del conte',
+  build(r){rect(-4,4,-4,4,4,Mt.boards,Mt.paperRed);door(0,3.98,PI);
+    box(2,.5,2.4,Mt.wood,0,.25,-2.6);box(1.9,.25,2.3,M({color:0x6a6a5e,roughness:1}),0,.62,-2.6,1);box(1.4,.15,.4,Mt.cloth,0,.82,-3.5,1);
+    for(const [x,z] of[[-.95,-1.45],[.95,-1.45],[-.95,-3.75],[.95,-3.75]])limb(V(x,0,z),V(x,2.3,z),.05,Mt.wood);
+    flat(.3,.4,M({color:0xd8cfb0,roughness:1}),.4,-1.9,.76).rotation.z=-.4;
+    table(3.2,0,.8,1.4);flat(.4,.28,M({color:0xc8b88f,roughness:1}),3.2,-.2,.835);candle(3.2,.83,.5);
+    box(.7,2.4,1.6,Mt.wood,-3.6,1.2,.5);
+    cyl(.05,.05,.8,Mt.iron,-3.2,.4,-3.2);cyl(.3,.2,.12,Mt.brass,-3.2,.86,-3.2,false);flat(.5,.5,Mt.black,-3.2,-3.2,.9);
+    window_(r,3.98,-2,-PI/2);light(0x8fa6c8,.9,6,3.3,2.2,-2);},
+  shots:[{in:()=>true,p:[-3.4,3.3,3.4],t:[1,.6,-1.5]}],
+  get hs(){return[
+    D(0,3.4,'bal',-3,-1.2,PI),
+    {x:3.2,z:0,r:1.4,t:"Il diario del conte, 9 novembre. «Ho fermato il tempo, perché non trovi la strada fino a me. La chiave dello studio è dove il tempo è fermo, e ne uscirà soltanto all'ora in cui la stele rivide la luce: le sette del mattino del 2 novembre.»"},
+    {x:0,z:-1.1,r:1.2,t:"Una lettera mai spedita, al fratello: «Stanotte ho visto Tonino, il garzone annegato nel '19. È risalito dalla vasca della peschiera. Mi guardava come si guarda il padrone.»"},
+    {x:-3.2,z:-3,r:1.1,t:"Nella bacinella l'acqua è nera e perfettamente immobile. Non riflette la lanterna."},
+    {x:-3,z:.5,r:1.1,t:"L'armadio è vuoto. Solo un odore di alghe."}];}},
+
+// ======================= ATTO 2 =======================
+can:{name:'Cantine',water:.12,amb:{drip:1},
+  build(r){rect(-5,5,-6,6,3,Mt.stone,Mt.stone,Mt.stone);flat(10,12,Mt.water,0,0,.12);
+    for(const x of[-.3,.3])limb(V(x,0,-5.9),V(x,3,-5.9),.03,Mt.wood);for(let y=.3;y<3;y+=.35)limb(V(-.3,y,-5.9),V(.3,y,-5.9),.02,Mt.wood);
+    for(const [x,z] of[[-4.3,-3],[-4.3,-1.8],[-4.3,1],[4.3,-2.5],[4.3,0],[4.3,3.5],[-4.3,4.5]]){cyl(.45,.4,1.1,Mt.wood,x,.55,z);for(const y of[.25,.85])cyl(.47,.47,.06,Mt.iron,x,y,z,false);}
+    box(.5,2,2.6,Mt.wood,4.7,1,-4.8);
+    const k=pick('crank',add(r,new THREE.Group()));k.position.set(4.3,1.12,0);limb(V(-.2,0,0),V(.15,0,0),.02,Mt.iron,k);limb(V(.15,0,0),V(.15,0,.18),.02,Mt.iron,k);
+    const body=add(r,new THREE.Group());body.position.set(-1.5,.16,1.5);body.rotation.y=.6;
+    const tor=new THREE.Mesh(new THREE.CylinderGeometry(.22,.2,1.1,10),M({color:0x2a2018,roughness:.9}));tor.rotation.x=PI/2;body.add(tor);
+    const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),M({color:0x5a5a48}));hd.position.z=-.7;body.add(hd);
+    for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.9,8),M({color:0x1a1410}));l.rotation.x=PI/2;l.position.set(s*.1,-.02,.95);body.add(l);}
+    r.cols.push({o:[-1.5,1.5,.6]});
+    for(let x=-.7;x<=.71;x+=.2)limb(V(x,0,5.95),V(x,2.4,5.95),.025,Mt.iron);box(1.6,.08,.08,Mt.iron,0,2.4,5.95,1);
+    light(0x6a8a70,4,9,0,2.6,-5.5);light(0x6a8a70,4,9,0,2.6,3);},
+  enter(r,first){if(first)G.card('Atto secondo','Le cantine');},
+  shots:[{in:(x,z)=>z<0,p:[-4.4,2.6,5.4],t:[1,.3,-3]},{in:()=>true,p:[4.4,2.6,-5.4],t:[-1,.3,3]}],
+  get hs(){return[
+    D(0,-5.3,'stu',-1.5,-.9,PI,{r:1.1,label:'Sali'}),
+    {x:3.8,z:0,r:1.1,on:()=>!S.items.crank,fn:()=>{G.give('crank');G.say("Una manovella di ferro, posata sulla botte come se qualcuno l'avesse lasciata apposta.");}},
+    {x:-1.5,z:1.5,r:1.4,t:"Un corpo a faccia in giù nell'acqua. Indossa la vestaglia del conte Ossola. Ma il conte è stato sepolto il 12 novembre, e questo corpo è fresco."},
+    {x:-3.6,z:-2.4,r:1.1,t:"Botti di fortanella. Una ha il fondo sfondato: dentro, solo acqua di palude."},
+    D(0,5.4,'gal',0,-14,PI,{open:"Il cancello non è chiuso. Oltre, una galleria scende verso il buio e l'acqua si fa più alta."})];}},
+
+gal:{name:'Galleria allagata',water:.55,amb:{drip:1},slow:()=>S.flags.drained?1:.62,
+  build(r){rect(-2.5,2.5,-15,15,3.5,Mt.stone,Mt.brick,Mt.stone);
+    for(let z=-12;z<=12;z+=3){box(5.6,.4,.5,Mt.stone,0,3.3,z,1);box(.4,3.5,.5,Mt.stone,-2.3,1.75,z);box(.4,3.5,.5,Mt.stone,2.3,1.75,z);}
+    r.wat=flat(5,30,Mt.water,0,0,S.flags.drained?.05:.55);
+    for(let x=-.7;x<=.71;x+=.2)limb(V(x,0,-14.95),V(x,2.4,-14.95),.025,Mt.iron);
+    box(.25,2.2,1.4,Mt.iron,2.4,1.1,0);const wh=add(r,new THREE.Mesh(new THREE.TorusGeometry(.35,.04,6,16),Mt.iron));wh.position.set(2.2,1.3,0);wh.rotation.y=PI/2;r.wheel=wh;
+    box(2.4,3,.3,Mt.carving,0,1.5,14.85);
+    box(.5,.1,.8,Mt.stone,-2.25,1.1,7,1);r.oil=flask('oilG',-2.25,7,1.15);
+    light(0x3a6a50,1.2,8,0,1,13.5);for(const z of[-11,-3.5,4])light(0x5a7a68,4,9,0,2.8,z);},
+  enter(r,first){if(first)setTimeout(()=>RIS.gal1.wake(),4000);},
+  update(r,dt,t){const want=S.flags.drained?.05:.55;r.wat.position.y+=(want-r.wat.position.y)*Math.min(1,dt*.4);r.water=r.wat.position.y;if(S.flags.drained)r.wheel.rotation.x+=dt*(r.wat.position.y-.05)*8;},
+  shots:[{in:(x,z)=>z<-5,p:[1.8,3,-4.2],t:[0,.5,-13]},{in:(x,z)=>z<5,p:[-2,3,-5.5],t:[0,.5,5]},{in:()=>true,p:[2,3,5],t:[0,.5,14]}],
+  get hs(){return[
+    D(0,-14.5,'can',0,5.0,0,{label:'Torna indietro'}),
+    {x:1.8,z:0,r:1.3,on:()=>!S.flags.drained,fn:()=>{if(!S.items.crank)return G.say('Una paratoia di ferro, con un perno quadrato. Manca la manovella.');
+      S.flags.drained=1;sfx.rumble();G.say("Infili la manovella nel perno e giri. La paratoia si alza con un lamento di ferro, e l'acqua comincia a defluire verso il basso.",()=>setTimeout(()=>RIS.gal2.wake(),1500));}},
+    {x:-1.8,z:7,r:1.1,on:()=>!S.flags.oilG,fn:()=>G.takeOil('oilG')},
+    D(0,14.3,'san',0,8,0,{r:1.4,req:()=>S.flags.drained,lock:"Una porta di pietra coperta di segni etruschi, sommersa per metà. L'acqua la tiene chiusa.",open:"Ora che l'acqua è scesa, la porta di pietra cede a una spinta. Dall'altra parte, il buio respira."})];}},
+
+// ======================= ATTO 3 =======================
+san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
+  build(r){const fl=add(r,new THREE.Mesh(new THREE.CircleGeometry(9.4,48),Mt.stone));fl.rotation.x=-PI/2;fl.receiveShadow=true;
+    for(let i=0;i<24;i++){const a=i/24*PI*2,w=add(r,new THREE.Mesh(new THREE.BoxGeometry(2.6,8,.4),Mt.stone));w.position.set(Math.sin(a)*9.3,4,Math.cos(a)*9.3);w.rotation.y=a;w.receiveShadow=true;}
+    const ce=add(r,new THREE.Mesh(new THREE.CircleGeometry(9.6,32),Mt.black));ce.rotation.x=PI/2;ce.position.y=8;
+    r.cols.push({i:[0,0,8.8]});
+    for(let i=0;i<8;i++){const a=(i+.5)/8*PI*2;cyl(.45,.5,8,Mt.stone,Math.sin(a)*7.6,4,Math.cos(a)*7.6);}
+    const wat=add(r,new THREE.Mesh(new THREE.CircleGeometry(4.5,48),M({map:T.water,color:0x6a8a78,roughness:.05,metalness:.6,transparent:true,opacity:.82})));wat.rotation.x=-PI/2;wat.position.set(0,.03,-1);
+    const rim=add(r,new THREE.Mesh(new THREE.RingGeometry(4.5,5,48),Mt.stone));rim.rotation.x=-PI/2;rim.position.set(0,.05,-1);r.cols.push({o:[0,-1,4.6]});
+    r.pg=light(0x3a7a5a,12,16,0,.8,-1);light(0x7a8a90,25,20,0,6,3);
+    box(2.2,1,1.2,Mt.stone,0,.5,-7.4);box(1,1.8,.25,Mt.carving,0,1.9,-7.4);
+    light(0xbcd0e0,14,10,0,6,-7);
+    const bm=add(r,new THREE.Mesh(new THREE.CylinderGeometry(.4,1.3,8,16,1,true),new THREE.MeshBasicMaterial({color:0xbcd0e0,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})));bm.position.set(0,4,-7.4);
+    box(2.4,3,.3,Mt.carving,0,1.5,9.05,0);
+    r.oil=flask('oilT',-1.5,7.6);
+    // Colui che giace nel salso
+    const E=r.ent=add(r,new THREE.Group());E.position.set(0,-5,-1);const em=M({color:0x0a120e,roughness:.15,metalness:.2});
+    const bd=new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),em);bd.scale.set(1,1.3,1);E.add(bd);
+    const eyeM=new THREE.MeshBasicMaterial({color:0xb8d8a8,fog:false});r.eyes=[];
+    for(let i=0;i<9;i++){const a=(i/9-.5)*1.8,b=.3+R()*.9,e=new THREE.Mesh(new THREE.SphereGeometry(.07+R()*.08,8,6),eyeM);e.position.set(Math.sin(a)*2.1*Math.cos(b-.6),1.2+Math.sin(b)*1.4,Math.cos(a)*2.1);E.add(e);r.eyes.push(e);}
+    r.tent=[];for(let i=0;i<6;i++){const a=i/6*PI*2;let p=new THREE.Group();p.position.set(Math.sin(a)*1.8,.5,Math.cos(a)*1.8);p.rotation.y=a;E.add(p);const chain=[];
+      for(let s=0;s<6;s++){const rad=.28-s*.04;const c=new THREE.Mesh(new THREE.CylinderGeometry(rad*.8,rad,.9,8),em);c.position.y=.45;p.add(c);chain.push(p);const n=new THREE.Group();n.position.y=.9;p.add(n);p=n;}
+      r.tent.push(chain);}},
+  enter(r,first){if(first){G.card('Atto terzo','Il santuario sommerso');setTimeout(()=>RIS.san1.wake(),6000);setTimeout(()=>RIS.san2.wake(),11000);}},
+  update(r,dt,t){const E=r.ent;E.position.y+=(-1.6-E.position.y)*dt*.15;E.rotation.y=Math.sin(t*.1)*.4;
+    r.tent.forEach((ch,i)=>ch.forEach((s,k)=>{s.rotation.x=Math.sin(t*.8+i+k*.6)*.35+.25;s.rotation.z=Math.cos(t*.6+i*2+k*.5)*.2;}));
+    r.eyes.forEach((e,i)=>e.scale.setScalar(.7+.3*Math.sin(t*2+i)));r.pg.intensity=11+Math.sin(t*.7)*3;},
+  shots:[{in:(x,z)=>z>3,p:[4.5,5.5,-4.5],t:[0,0,6]},{in:(x,z)=>z>-3&&x<0,p:[6.5,5.5,2],t:[-4,0,-1]},{in:(x,z)=>z>-3,p:[-6.5,5.5,2],t:[4,0,-1]},{in:()=>true,p:[0,4.8,-.5],t:[0,1,-8]}],
+  get hs(){return[
+    D(0,8.5,'gal',0,13.8,PI,{r:1,label:'Torna indietro'}),
+    {x:0,z:4,r:1.2,t:"Sotto la superficie qualcosa di enorme si gira lentamente verso di te. Gli occhi sono troppi per contarli."},
+    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>{if(S.oil>=30)G.say("La stele è la stessa del diario. Ricordi le parole del conte: l'ultima riga va bruciata, non letta. Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
+      else G.say("La stele va bruciata, ma nella lanterna resta appena un velo d'olio. Lo versi sulla pietra: una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},
+    this.oil];}}};
+
+function clock(){if(S.flags.clock)return G.say("Lo sportello del pendolo è aperto. Dentro non c'è più niente.");
+  if(!S.flags.clockSeen){S.flags.clockSeen=1;return G.say('La pendola è ferma sulle tre. La lancetta delle ore si può spostare a mano.');}
+  S.clockH=S.clockH%12+1;drawClock(S.clockH);sfx.clank();
+  if(S.clockH===7){S.flags.clock=1;G.give('kStudio');G.say("Sposti la lancetta sulle sette. Un clic secco: lo sportello del pendolo si apre. Dentro, appesa a un chiodo, c'è una chiave con l'etichetta «Studio».");}
+  else G.say(`Sposti la lancetta delle ore. Ora la pendola segna ${ORE[S.clockH]}.`);}
