@@ -88,24 +88,23 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     H.body.add(m);H.model=m;m.updateMatrixWorld(true);
     const B={};m.traverse(n=>{if(n.isBone)B[n.name.replace(/_\d+$/,'')]=n;});
     const mixer=new THREE.AnimationMixer(m);if(g.animations[0])mixer.clipAction(g.animations[0]).play();
-    // cappello a tesa larga, attaccato alla testa
-    const hat=new THREE.Group(),felt=M({color:0x221a14,roughness:.9});
-    const br=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.015,20),felt),cr=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,20),felt),bd=new THREE.Mesh(new THREE.CylinderGeometry(.122,.122,.03,20),Mt.dark);
-    cr.position.y=.065;bd.position.y=.025;for(const o of[br,cr,bd]){o.castShadow=true;hat.add(o);}
-    const hp=B.Head.getWorldPosition(new THREE.Vector3());hat.position.set(hp.x,H.g.position.y+1.77,hp.z+.01);scene.add(hat);B.Head.attach(hat);
     // lanterna nella destra, attizzatoio nella sinistra
     B.RightHand.add(H.lantern);B.LeftHand.add(H.poker);
     const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=new THREE.Vector3(),ax=new THREE.Vector3(),hq=new THREE.Quaternion();
-    function rot(b,a){if(!b||!a)return;b.parent.getWorldQuaternion(q);ax.set(1,0,0).applyQuaternion(H.g.quaternion).applyQuaternion(q.invert());b.quaternion.premultiply(q2.setFromAxisAngle(ax,a));}
+    const AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
+    function rot(b,a,A=AX){if(!b||!a)return;b.parent.getWorldQuaternion(q);ax.copy(A).applyQuaternion(H.g.quaternion).applyQuaternion(q.invert());b.quaternion.premultiply(q2.setFromAxisAngle(ax,a));}
     function hang(o,hand,off,extra){hand.getWorldQuaternion(q);hand.getWorldScale(v);H.g.getWorldQuaternion(hq);if(extra)hq.multiply(q2.setFromAxisAngle(ax.set(1,0,0),extra));
       o.quaternion.copy(q).invert().multiply(hq);o.position.copy(off).applyQuaternion(q.clone().invert()).divide(v);}
     const offL=new THREE.Vector3(0,-.1,-.02),offP=new THREE.Vector3(0,-.02,0);
-    // camminata e colpo procedurali sopra l'animazione di attesa
-    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const s=Math.sin(ph),k=Math.min(amp,1.6);
-      rot(B.LeftUpLeg,.55*k*s);rot(B.RightUpLeg,-.55*k*s);
-      rot(B.LeftLeg,-.9*k*Math.max(0,Math.sin(ph+1.3)));rot(B.RightLeg,-.9*k*Math.max(0,Math.sin(ph+1.3+Math.PI)));
-      rot(B.Spine1,.08*k);rot(B.RightArm,.25+.08*k*s);rot(B.RightForeArm,.35);
-      if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));else rot(B.LeftArm,-.45*k*s);
+    // camminata procedurale sopra l'animazione di attesa: anca, ginocchio e caviglia seguono le fasi del passo
+    let K=0;
+    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const back=amp<0;K+=(Math.min(Math.abs(amp),1.8)-K)*Math.min(1,dt*6);const k=K,p=back?-ph:ph;
+      const leg=(up,knee,foot,f)=>{const sw=Math.sin(f),c=Math.cos(f),swing=Math.max(0,c);
+        rot(up,.42*k*sw+.12*k*swing);rot(knee,-(0.06+.95*swing*swing)*k);rot(foot,(.3*swing-.22*Math.max(0,-sw)*Math.max(0,-c))*k);};
+      leg(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,p);leg(B.RightUpLeg,B.RightLeg,B.RightFoot,p+Math.PI);
+      const s=Math.sin(p);rot(B.Hips,.05*k*s,AZ);rot(B.Hips,.07*k*s,AY);rot(B.Spine1,-.1*k*s,AY);rot(B.Spine,.06*k);
+      rot(B.RightArm,.22+.06*k*s);rot(B.RightForeArm,.4);
+      if(atk>=0){rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));}else{rot(B.LeftArm,-.32*k*s);rot(B.LeftForeArm,.15+.25*k*Math.max(0,-s));}
       hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
   const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];

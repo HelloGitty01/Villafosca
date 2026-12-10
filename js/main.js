@@ -133,14 +133,14 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,room.cols);}
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
-  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=Math.abs(Math.cos(phase))*.06*sw;
+  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?(Math.abs(Math.cos(phase))-.6)*.045*Math.min(Math.abs(spd)/1.6,1.5):Math.abs(Math.cos(phase))*.06*sw;
   if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08?sfx.wade:sfx.step)();}
   // attizzatoio
   const ap=(t-atkT)/.35;
   if(ap>=0&&ap<1){H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
     if(!hitDone&&ap>.55){hitDone=true;const c=target(1.6,.35);if(c){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;c.stun(t);sfx.hit();move(C,dx/d*1.2,dz/d*1.2,.35,room.cols);}}}
   else H.armL.rotation.x=-Math.sin(phase)*sw*.8;
-  if(H.rig)H.rig(dt,phase,Math.abs(spd)/1.6,ap>=0&&ap<1?ap:-1);
+  if(H.rig)H.rig(dt,phase,spd/1.6,ap>=0&&ap<1?ap:-1);
   // inquadratura fissa
   const lk=keys.has('KeyJ')-keys.has('KeyL'),lp=keys.has('KeyI')-keys.has('KeyK');
   if(lk||lp){lookYaw+=lk*1.2*dt;lookPitch+=lp*.8*dt;lookEnd=t+2.5;}
@@ -160,7 +160,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   const scared=t<scareEnd;
   const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);
   if(!paused&&alive)S.oil=Math.max(0,S.oil-dt*.2);const of=S.oil>0?.35+.65*Math.min(1,S.oil/35):.12;
-  H.lamp.intensity=24*fl*of;H.lamp.distance=10+12*of;H.glass.material.emissiveIntensity=4*fl*of;$('oil').style.width=S.oil+'%';
+  H.lamp.intensity=24*fl*of;H.lamp.distance=10+12*of;H.glass.material.emissiveIntensity=2.4*fl*of;$('oil').style.width=S.oil+'%';
   H.lantern.rotation.z=Math.sin(t*1.4)*.06+Math.sin(phase)*sw*.15;H.lantern.rotation.x=Math.sin(t*1.1)*.04;
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
   if(room.update)room.update(room,dt,t,{paused,threat});
