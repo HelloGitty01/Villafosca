@@ -1,10 +1,10 @@
-// Villa Ossola - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
+// Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
 import {startAudio,resume,sfx,setGrowl,setDeep} from './audio.js';
 import {H,CR} from './actors.js';
 import {ROOMS} from './rooms.js';
 {
-const $=id=>document.getElementById(id),KEY='villaOssolaSave';
+const $=id=>document.getElementById(id),KEY='villafoscaSave';
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:true});
 Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch')});
@@ -44,7 +44,7 @@ Object.assign(G,{say,
     c.classList.add('show');setTimeout(()=>c.classList.remove('show'),3800);},
   ending(k){paused=true;try{localStorage.removeItem(KEY);}catch(e){}
     $('endT').textContent=k==='good'?"L'alba":"L'acqua";
-    $('endP').textContent=k==='good'?"All'alba la nebbia si alza sul delta. Della villa resta un rudere fumante, e la palude torna a tacere. Per ora.":"L'acqua sale fino alla lanterna, poi oltre. D'inverno, nelle valli di Comacchio, i pescatori sentono ancora qualcuno respirare sotto il ghiaccio.";
+    $('endP').textContent=k==='good'?"All'alba la nebbia si alza sulle valli. Della villa resta un rudere fumante, e la palude torna a tacere. Per ora.":"L'acqua sale fino alla lanterna, poi oltre. D'inverno, nelle valli di Malacqua, i pescatori sentono ancora qualcuno respirare sotto il ghiaccio.";
     $('end').style.display='flex';}});
 
 // ---------- porte e cambi di stanza ----------

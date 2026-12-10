@@ -1,4 +1,4 @@
-// Villa Ossola - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
+// Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
 import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
@@ -53,7 +53,7 @@ est:{name:'Giardino',fog:.055,amb:{wolves:1},
     r.cols.push([-12,12,-10,-9.6],[-12,12,14.3,15]);
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,1.4));moon.position.set(-8,14,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
     Object.assign(moon.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:50});moon.shadow.bias=-.0015;},
-  enter(r,first){if(first){G.card('Atto primo','Villa Ossola');setTimeout(sfx.howl,3500);}},
+  enter(r,first){if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
   update(r,dt,t){if(S.flags.litOff&&r.lit.visible){r.lit.visible=false;r.litL.intensity=0;}},
   shots:[{in:(x,z)=>z>6,p:[2.5,3.8,16.5],t:[0,1.2,2]},{in:(x,z)=>z>-2,p:[-6.5,3.2,8],t:[1.5,1,-4]},{in:()=>true,p:[6.5,3,.5],t:[-.8,2,-9.5]}],
   get hs(){return[
@@ -110,7 +110,7 @@ atr:{name:'Atrio',amb:{tick:1},
   shots:[{in:(x,z)=>z<-1,p:[-5.4,4.8,5.4],t:[1.5,1,-4]},{in:()=>true,p:[5.3,5.3,5.6],t:[-.6,1.4,-1.2]}],
   get hs(){return[
     {x:0,z:5.3,r:1.5,t:"Il portone non si apre. Eppure non l'ho chiuso io."},
-    {x:-5.3,z:-1,r:1.2,t:'Il conte Ettore Ossola. Il pittore gli ha dato occhi troppo scuri.'},
+    {x:-5.3,z:-1,r:1.2,t:'Il conte Ettore Fosca. Il pittore gli ha dato occhi troppo scuri.'},
     {x:-4.3,z:-3.2,r:1.1,fn:clock},
     {x:5.4,z:-2,r:1.2,t:'Fuori, solo nebbia. Non si vede nemmeno il cancello.'},
     {x:5.4,z:2,r:1.3,t:"Il vetro è appannato. Dall'esterno, qualcuno ci ha passato sopra una mano."},
@@ -132,7 +132,7 @@ lib:{name:'Biblioteca',
   shots:[{in:(x)=>x<0,p:[4.1,4.2,5.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.5,4.2,-5.3],t:[2.5,.8,2.5]}],
   get hs(){return[
     D(4.4,3,'atr',-5,3,-PI/2),
-    {x:0,z:0,r:1.6,t:"Il diario del conte, 3 novembre. «Lo scavo nelle valli di Comacchio ha restituito la stele. Non avrei dovuto tradurne l'ultima riga. Da allora, di notte, l'acqua sale dai pavimenti, e qualcosa sale con lei. Ho tracciato il segno sulla soglia dello studio: quelle cose non lo varcano.»"},
+    {x:0,z:0,r:1.6,t:"Il diario del conte, 3 novembre. «Lo scavo nelle valli di Malacqua ha restituito la stele. Non avrei dovuto tradurne l'ultima riga. Da allora, di notte, l'acqua sale dai pavimenti, e qualcosa sale con lei. Ho tracciato il segno sulla soglia dello studio: quelle cose non lo varcano.»"},
     {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');S.flags.book=1;
       G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salso non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},
     {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
@@ -209,7 +209,7 @@ bal:{name:'Ballatoio',
     D(0,1.4,'atr',0,.3,PI,{r:1,label:'Scendi'}),
     D(-3,-1.4,'cam',0,3.2,0,{r:1.1,need:'kCamera',lock:'Chiusa a chiave.'}),
     {x:3,z:-1.4,r:1.1,t:"Chiusa. Dall'altra parte qualcuno canticchia una ninna nanna. Poi smette."},
-    {x:0,z:-1.4,r:.9,t:'Una fila di antenati Ossola. Tutti con la stessa espressione: come chi trattiene il fiato.'}];}},
+    {x:0,z:-1.4,r:.9,t:'Una fila di antenati Fosca. Tutti con la stessa espressione: come chi trattiene il fiato.'}];}},
 
 cam:{name:'Camera del conte',
   build(r){rect(-4,4,-4,4,4,Mt.boards,Mt.paperRed);door(0,3.98,PI);
@@ -247,7 +247,7 @@ can:{name:'Cantine',water:.12,amb:{drip:1},
   get hs(){return[
     D(0,-5.3,'stu',-1.5,-.9,PI,{r:1.1,label:'Sali'}),
     {x:3.8,z:0,r:1.1,on:()=>!S.items.crank,fn:()=>{G.give('crank');G.say("Una manovella di ferro, posata sulla botte come se qualcuno l'avesse lasciata apposta.");}},
-    {x:-1.5,z:1.5,r:1.4,t:"Un corpo a faccia in giù nell'acqua. Indossa la vestaglia del conte Ossola. Ma il conte è stato sepolto il 12 novembre, e questo corpo è fresco."},
+    {x:-1.5,z:1.5,r:1.4,t:"Un corpo a faccia in giù nell'acqua. Indossa la vestaglia del conte Fosca. Ma il conte è stato sepolto il 12 novembre, e questo corpo è fresco."},
     {x:-3.6,z:-2.4,r:1.1,t:"Botti di fortanella. Una ha il fondo sfondato: dentro, solo acqua di palude."},
     D(0,5.4,'gal',0,-14,PI,{open:"Il cancello non è chiuso. Oltre, una galleria scende verso il buio e l'acqua si fa più alta."})];}},
 

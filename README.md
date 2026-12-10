@@ -1,6 +1,6 @@
-# Villa Ossola
+# Villafosca
 
-Survival horror a telecamere fisse, ispirato ai classici dei primi anni '90. Delta del Po, novembre 1924.
+Survival horror a telecamere fisse, ispirato ai classici dei primi anni '90. Valli di Malacqua, novembre 1924.
 Un progetto Hopthop Studio.
 
 Si gioca nel browser: apri `index.html` da un server web (per esempio GitHub Pages).

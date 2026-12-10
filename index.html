@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Villa Ossola</title>
-<meta name="claude:search" content="Survival horror in 3D con telecamere fisse in stile anni '90, ambientato in una villa del delta del Po nel 1924. Si esplorano un giardino e dieci stanze in tre atti con una lanterna, si risolvono enigmi, si combattono creature con un attizzatoio e olio infuocato. Comandi da tastiera o touch, nebbia, grana da pellicola e audio sintetizzato.">
+<title>Villafosca</title>
+<meta name="claude:search" content="Survival horror in 3D con telecamere fisse in stile anni '90, ambientato in una villa sperduta nelle valli nel 1924. Si esplorano un giardino e dieci stanze in tre atti con una lanterna, si risolvono enigmi, si combattono creature con un attizzatoio e olio infuocato. Comandi da tastiera o touch, nebbia, grana da pellicola e audio sintetizzato.">
 <style>
 /* VOICE: horror silenzioso. IDEA: survival horror a telecamere fisse. PICTURE: la scena 3D a tutto schermo.
    COLOUR and TYPE: seppia e verde palude, Georgia. LAYOUT: canvas pieno, testi e comandi sovrapposti. */
@@ -43,14 +43,14 @@ canvas{display:block;touch-action:none}
 <div id="stick"><div id="knob"></div></div>
 <button id="act">Esamina</button><button id="hit" class="btn2">Colpisci</button><button id="oilB" class="btn2">Olio</button>
 <div class="ov" id="intro">
-  <h1>Villa Ossola</h1>
-  <p class="k">Delta del Po · 14 novembre 1924</p>
-  <p>Il notaio di Ferrara mi ha mandato a inventariare la biblioteca del conte Ossola, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.</p>
+  <h1>Villafosca</h1>
+  <p class="k">Valli di Malacqua · 14 novembre 1924</p>
+  <p>Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.</p>
   <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, E o Spazio per esaminare e aprire, F per colpire, R per lanciare olio. Per guardarti intorno trascina col mouse, tieni premuto Q, oppure usa I J K L.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per guardarti intorno. Meglio con le cuffie.</p>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
 </div>
 <div class="ov" id="dead"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
-<div class="ov" id="end"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villa Ossola</p><button id="again">Ricomincia</button></div>
+<div class="ov" id="end"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

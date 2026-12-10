@@ -1,4 +1,4 @@
-// Villa Ossola - motore: renderer, post-processing, texture procedurali, materiali, costruzione stanze, collisioni
+// Villafosca - motore: renderer, post-processing, texture procedurali, materiali, costruzione stanze, collisioni
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';

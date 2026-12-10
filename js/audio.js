@@ -1,4 +1,4 @@
-// Villa Ossola - audio interamente sintetizzato con Web Audio
+// Villafosca - audio interamente sintetizzato con Web Audio
 const R=Math.random;
 let ac=null,master,noise,growl,deep,tickOn=false;
 export const audioOn=()=>!!ac;
