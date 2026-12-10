@@ -164,7 +164,7 @@ lib:{name:'Biblioteca',
     D(4.4,3,'atr',-5,3,-PI/2),
     {x:0,z:0,r:1.6,fn:()=>G.read('diario3')},
     {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');
-      G.ask("Sul tavolino, un volume in pelle scura senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salso non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
+      G.ask("Sul tavolino, un volume in pelle scura senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salmastro non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
     {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
     {x:0,z:-4.4,r:1.8,on:()=>RIS.lib.state==='sleep',t:"Una pozza d'acqua nera. Dal soffitto non gocciola niente."},
     Object.assign({},this.oil,{fn:()=>G.takeOil('oilL',()=>setTimeout(()=>RIS.lib.wake(),1200))})];}},
@@ -394,7 +394,7 @@ san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
     const bm=add(r,new THREE.Mesh(new THREE.CylinderGeometry(.4,1.3,8,16,1,true),new THREE.MeshBasicMaterial({color:0xbcd0e0,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})));bm.position.set(0,4,-7.4);
     box(2.4,3,.3,Mt.carving,0,1.5,9.05,0);
     r.oil=flask('oilT',-1.5,7.6);
-    // Colui che giace nel salso
+    // Colui che giace nel salmastro
     const E=r.ent=add(r,new THREE.Group());E.position.set(0,-5,-1);const em=M({color:0x0a120e,roughness:.15,metalness:.2});
     const bd=new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),em);bd.scale.set(1,1.3,1);E.add(bd);
     const eyeM=new THREE.MeshBasicMaterial({color:0xb8d8a8,fog:false});r.eyes=[];
