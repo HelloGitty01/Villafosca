@@ -115,7 +115,8 @@ let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
-$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();room.enter(room,true,t);snapshot();});
+$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
+  say("Valli di Malacqua, 14 novembre 1924. Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
 $('cont').addEventListener('click',()=>{startAudio();$('intro').style.display='none';restore(saved);});
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());

@@ -27,13 +27,25 @@ export const ROOMS={
 // ======================= PROLOGO: IL GIARDINO =======================
 est:{name:'Giardino',fog:.04,amb:{wolves:1},
   build(r){flat(30,40,Mt.grass,0,2,0);flat(2.4,22,Mt.gravel,0,3,.01);
-    // facciata della villa
-    box(26,10,.6,Mt.facade,0,5,-10.3);box(27,.6,1.2,Mt.stone,0,10.2,-10.2,1);
-    for(const x of[-9,-5,5,9])for(const y of[2.4,6.4]){box(1.3,2,.1,Mt.black,x,y,-9.98,0);box(1.6,.15,.3,Mt.stone,x,y-1.1,-9.9,1);
-      for(const sx of[-1,1])box(.6,2.1,.06,Mt.wood,x+sx*1,y,-9.92,1);}
-    r.lit=box(1.3,2,.05,new THREE.MeshBasicMaterial({color:0xffb060}),-5,6.4,-9.93,0);r.litL=light(0xffa050,6,10,-5,6.4,-9.2);
+    // la villa: corpo principale con tetto a padiglione e torretta a destra con loggia illuminata
+    const roofM=M({color:0x4e352a,roughness:.9}),glowM=new THREE.MeshBasicMaterial({color:0xffb860});
+    box(18,9,10,Mt.facade,-2,4.5,-15);box(18.6,.45,10.6,Mt.stone,-2,9.1,-15,1);box(18.2,.3,.25,Mt.stone,-2,4.7,-9.9,1);
+    const roof=add(r,new THREE.Mesh(new THREE.ConeGeometry(1,1,4),roofM));roof.rotation.y=Math.PI/4;roof.scale.set(18.6/Math.SQRT2*1.02,3,10.6/Math.SQRT2*1.02);roof.position.set(-2,10.8,-15);roof.castShadow=true;
+    for(const [x,z] of[[-8,-13],[2.5,-17],[-4,-17.5]]){box(.8,2.6,.8,Mt.brick,x,11.4,z);box(1,.2,1,Mt.stone,x,12.75,z,1);}
+    const win=(x,y,z,lit)=>{box(1.3,2.1,.1,lit?glowM:Mt.black,x,y,z,0);box(1.6,.15,.3,Mt.stone,x,y-1.12,z+.1,1);box(1.6,.2,.25,Mt.stone,x,y+1.15,z+.05,1);for(const sx of[-1,1])box(.6,2.1,.06,Mt.wood,x+sx*1,y,z+.06,1);};
+    for(const x of[-9.5,-6,3.8])for(const y of[2.4,6.4])win(x,y,-9.98);
+    win(0,6.4,-9.98);box(3.4,.2,1.3,Mt.stone,0,5.25,-9.35,1);for(let x=-1.5;x<=1.51;x+=.3)cyl(.05,.06,.8,Mt.stone,x,5.75,-8.8,false,6);box(3.4,.12,.15,Mt.stone,0,6.2,-8.8,1);
+    for(const [x,y,w,h] of[[-7.8,1.2,1.4,.9],[2.2,7.8,1.1,.7],[-11,7.5,.9,1.2],[5.6,3.4,.8,.6]]){const pt=add(r,new THREE.Mesh(new THREE.PlaneGeometry(w,h),Mt.brick));pt.position.set(x,y,-9.99);}
+    box(4.5,15,4.5,Mt.facade,9.25,7.5,-12.25);box(4.9,.35,4.9,Mt.stone,9.25,9.4,-12.25,1);box(4.9,.4,4.9,Mt.stone,9.25,15.1,-12.25,1);
+    win(9.25,2.4,-9.98);win(9.25,6.4,-9.98);
+    const ocu=add(r,new THREE.Mesh(new THREE.TorusGeometry(.45,.1,8,20),Mt.stone));ocu.position.set(9.25,10.6,-9.95);box(.75,.75,.05,Mt.black,9.25,10.6,-10.0,0);
+    r.lit=[];for(const dx of[-1.2,0,1.2]){const m=box(.75,1.5,.1,glowM,9.25+dx,13.2,-9.98,0);const a=add(r,new THREE.Mesh(new THREE.CircleGeometry(.375,16,0,Math.PI),glowM));a.position.set(9.25+dx,13.95,-9.97);r.lit.push(m,a);
+      box(.15,2,.2,Mt.stone,9.25+dx+.48,13.3,-9.92,1);}
+    const troof=add(r,new THREE.Mesh(new THREE.ConeGeometry(3.5,2.4,4),roofM));troof.rotation.y=Math.PI/4;troof.position.set(9.25,16.5,-12.25);troof.castShadow=true;
+    cyl(.04,.04,1,Mt.iron,9.25,18.1,-12.25,false,6);
+    r.litL=light(0xffa050,9,14,9.25,13.2,-9.2);
     for(let i=0;i<3;i++)box(4.4-i*.6,.2,1.6-i*.4,Mt.stone,0,.1+i*.2,-8.9-i*.2,3);
-    for(const x of[-1.8,1.8])cyl(.25,.3,4,Mt.stone,x,2.6,-9.2);box(4.6,.5,1,Mt.stone,0,4.8,-9.5,1);
+    for(const x of[-1.8,1.8])cyl(.25,.3,4.8,Mt.stone,x,2.9,-9.2);
     door(0,-9.98,0,1.8,3.1);light(0x8090a0,3,8,0,4,-8);
     // cancello alle spalle
     for(const x of[-4,4])box(.7,3,.7,Mt.stone,x*.5+Math.sign(x)*.6,1.5,14.6);
@@ -54,12 +66,12 @@ est:{name:'Giardino',fog:.04,amb:{wolves:1},
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,1.4));moon.position.set(-8,14,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
     Object.assign(moon.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:50});moon.shadow.bias=-.0015;},
   enter(r,first){if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
-  update(r,dt,t){if(S.flags.litOff&&r.lit.visible){r.lit.visible=false;r.litL.intensity=0;}},
+  update(r,dt,t){if(S.flags.litOff&&r.litL.intensity){r.lit.forEach(m=>m.visible=false);r.litL.intensity=0;}else if(!S.flags.litOff)r.litL.intensity=8+Math.sin(t*7)*.6+Math.random()*.5;},
   shots:[{in:(x,z)=>z>6,p:[2.5,3.8,16.5],t:[0,1.2,2]},{in:(x,z)=>z>-2,p:[-6.5,3.2,8],t:[1.5,1,-4]},{in:()=>true,p:[6.5,3,.5],t:[-.8,2,-9.5]}],
   get hs(){return[
     {x:0,z:13.6,r:1.2,t:"Il cancello si è richiuso. Il vetturino è già sparito nella nebbia, senza aspettare la mancia."},
     {x:0,z:3.8,r:1.1,t:"Una fontana senza acqua. La dea fluviale al centro ha il volto consumato, come da secoli di pioggia. O di lacrime."},
-    {x:-4.5,z:-7.5,r:2,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;G.scare(1.2);sfx.thud();G.say("Al primo piano c'è una finestra illuminata. Una sagoma passa davanti alla luce, si ferma, si volta verso di te. Poi la luce si spegne.");}},
+    {x:7.5,z:-7.6,r:2.2,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;G.scare(1.2);sfx.thud();G.say("In cima alla torretta la loggia è illuminata. Una sagoma passa davanti alle arcate, si ferma, si volta verso di te. Poi la luce si spegne.");}},
     {x:-7,z:9,r:1.6,t:"Un salice morto. Sui rami pendono nastri sbiaditi, legati con cura, uno accanto all'altro."},
     D(0,-8.2,'atr',0,5,0,{r:1.4,label:'Entra',open:"Il portone è socchiuso. Dall'interno arriva odore di cera e di acqua stagnante."})];}},
 

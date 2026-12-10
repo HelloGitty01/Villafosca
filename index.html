@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Villafosca</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta name="claude:search" content="Survival horror in 3D con telecamere fisse in stile anni '90, ambientato in una villa sperduta nelle valli nel 1924. Si esplorano un giardino e dieci stanze in tre atti con una lanterna, si risolvono enigmi, si combattono creature con un attizzatoio e olio infuocato. Comandi da tastiera o touch, nebbia, grana da pellicola e audio sintetizzato.">
 <style>
 /* VOICE: horror silenzioso. IDEA: survival horror a telecamere fisse. PICTURE: la scena 3D a tutto schermo.
@@ -34,6 +37,13 @@ canvas{display:block;touch-action:none}
 .ov button:disabled{opacity:.35;cursor:default}
 .ov button{margin:18px 8px 0;font:16px Georgia,serif;color:#ddd0ad;background:transparent;border:1px solid #ddd0ad;padding:12px 30px;cursor:pointer;min-height:44px}
 #dead,#end,#cont{display:none}
+#intro{justify-content:flex-end;background:#0b0f0f url(img/loading.jpg) center 35%/cover no-repeat}
+@media (max-aspect-ratio:1/1){#intro{background-size:100% auto;background-position:center 28%}}
+#intro::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0) 45%,rgba(0,0,0,.82) 78%,rgba(0,0,0,.95));pointer-events:none}
+#intro>*{position:relative}#intro>:last-child{margin-bottom:2vh!important}#intro{padding-bottom:3vh}
+#intro .story{max-width:620px;font-size:15px;opacity:.85;margin:0 0 4px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.logo{width:min(440px,78vw);height:auto;margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -46,15 +56,13 @@ canvas{display:block;touch-action:none}
 <div id="stick"><div id="knob"></div></div>
 <button id="hit" class="btn2">Colpisci</button><button id="oilB" class="btn2">Olio</button>
 <div class="ov" id="intro">
-  <h1>Villafosca</h1>
-  <p class="k">Valli di Malacqua · 14 novembre 1924</p>
-  <p>Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.</p>
-  <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, E o Spazio per chiudere i messaggi, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p>
+  <h1 class="vh">Villafosca, solo nella nebbia</h1>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
   <p class="k" id="ld"></p>
+  <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, E o Spazio per chiudere i messaggi, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
-<div class="ov" id="dead"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
-<div class="ov" id="end"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral.</p><button id="again">Ricomincia</button></div>
+<div class="ov" id="dead"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
+<div class="ov" id="end"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral.</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
