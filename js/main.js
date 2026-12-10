@@ -177,7 +177,7 @@ $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);
 $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
-const SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
+const pbtnEl=$('pbtn'),SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;const P=H.g.position;
   // movimento "tank"
   let fwd=0,turn=0,run=keys.has('ShiftLeft')||keys.has('ShiftRight');
@@ -268,6 +268,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);oilB.classList.toggle('ctx',threat&&alive&&dist<8&&S.oil>0);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
   fxUpdate(paused?0:dt);
+  {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
   if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}
   const u=film.uniforms;u.uHurt.value=Math.max(S.hp<2?.22:S.hp<3?.08:0,u.uHurt.value-dt*.8);u.uScare.value=scared?1:Math.max(0,u.uScare.value-.02);
