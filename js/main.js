@@ -146,8 +146,8 @@ $('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$(
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
-$('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();S.items.busta=1;updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
-  say("Valli di Malacqua, 14 novembre 1924. Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
+$('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
+  say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
 $('cont').addEventListener('click',()=>{startAudio();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
 try{if(sessionStorage.getItem('vfNew')){sessionStorage.removeItem('vfNew');const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);$('go').click();}},200);}}catch(e){}
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
