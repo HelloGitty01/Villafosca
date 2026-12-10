@@ -16,11 +16,11 @@ export const G={};
 export const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=2.1;
 document.body.prepend(renderer.domElement);
 export const scene=new THREE.Scene();
-const FOG=0x141a16;scene.background=new THREE.Color(FOG);scene.fog=new THREE.FogExp2(FOG,.038);
-scene.add(new THREE.HemisphereLight(0x3a4658,0x14100c,.9));
+const FOG=0x141a16;scene.background=new THREE.Color(FOG);scene.fog=new THREE.FogExp2(FOG,.026);
+scene.add(new THREE.HemisphereLight(0x4a5668,0x1c1610,1.7));
 export const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,80);
 
 export const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
@@ -30,7 +30,7 @@ export const film=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0
   fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime,uScare,uHurt,uFade;uniform vec2 uRes;varying vec2 vUv;
   void main(){vec2 uv=vUv;vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.299,.587,.114));
   c=mix(c,vec3(l*1.06,l*.97,l*.76),.45);c*=vec3(.97,1.,.9);
-  vec2 d=uv-.5;float vg=smoothstep(.85,.22,length(d*vec2(1.15,1.)));c*=mix(.32,1.,vg);
+  vec2 d=uv-.5;float vg=smoothstep(.85,.22,length(d*vec2(1.15,1.)));c*=mix(.5,1.,vg);
   c=mix(c,vec3(l*1.3+.08,l*.25,l*.2),uHurt*(1.-vg*.6));
   float n=fract(sin(dot(floor(uv*uRes)+fract(uTime)*97.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*(.075+uScare*.08);
   c*=.97+.03*sin(uTime*23.)-uScare*.15;c*=1.-uFade;gl_FragColor=vec4(c,1.);}`});

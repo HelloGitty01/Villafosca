@@ -25,7 +25,7 @@ export const RIS={
 
 export const ROOMS={
 // ======================= PROLOGO: IL GIARDINO =======================
-est:{name:'Giardino',fog:.055,amb:{wolves:1},
+est:{name:'Giardino',fog:.04,amb:{wolves:1},
   build(r){flat(30,40,Mt.grass,0,2,0);flat(2.4,22,Mt.gravel,0,3,.01);
     // facciata della villa
     box(26,10,.6,Mt.facade,0,5,-10.3);box(27,.6,1.2,Mt.stone,0,10.2,-10.2,1);
@@ -133,8 +133,8 @@ lib:{name:'Biblioteca',
   get hs(){return[
     D(4.4,3,'atr',-5,3,-PI/2),
     {x:0,z:0,r:1.6,t:"Il diario del conte, 3 novembre. «Lo scavo nelle valli di Malacqua ha restituito la stele. Non avrei dovuto tradurne l'ultima riga. Da allora, di notte, l'acqua sale dai pavimenti, e qualcosa sale con lei. Ho tracciato il segno sulla soglia dello studio: quelle cose non lo varcano.»"},
-    {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');S.flags.book=1;
-      G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salso non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},
+    {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');
+      G.ask("Sul tavolino, un volume in pelle scura senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salso non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
     {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
     {x:0,z:-4.4,r:1.8,on:()=>RIS.lib.state==='sleep',t:"Una pozza d'acqua nera. Dal soffitto non gocciola niente."},
     Object.assign({},this.oil,{fn:()=>G.takeOil('oilL',()=>setTimeout(()=>RIS.lib.wake(),1200))})];}},
@@ -151,7 +151,7 @@ stu:{name:'Studio',safe:1,
     D(-2,3.4,'atr',4.5,-5,PI),
     {x:-2,z:2.9,r:.8,t:'Un cerchio di segni tracciati col gesso. E con qualcosa di più scuro.'},
     {x:1.5,z:-2,r:1.4,t:"Ultima pagina, senza data. «Chi legge sappia che la cosa nella biblioteca è soltanto la prima. Le altre aspettano sotto, nelle cantine allagate, e sotto le cantine c'è Lui. Ho chiuso la botola. Non apritela.»"},
-    D(-1.5,-2,'can',0,-4.6,PI,{r:1.1,label:'Scendi',open:"Sollevi la botola. Sale odore di palude e un suono lento, come di qualcuno che respira sott'acqua. Una scala di legno scende nel buio."}),
+    D(-1.5,-2,'can',0,-4.6,PI,{r:1.1,label:'Scendi',ask:1,open:"Sollevi la botola. Sale odore di palude e un suono lento, come di qualcuno che respira sott'acqua. Una scala di legno scende nel buio."}),
     this.oil];}},
 
 sal:{name:'Sala da pranzo',
@@ -268,7 +268,7 @@ gal:{name:'Galleria allagata',water:.55,amb:{drip:1},slow:()=>S.flags.drained?1:
     {x:1.8,z:0,r:1.3,on:()=>!S.flags.drained,fn:()=>{if(!S.items.crank)return G.say('Una paratoia di ferro, con un perno quadrato. Manca la manovella.');
       S.flags.drained=1;sfx.rumble();G.say("Infili la manovella nel perno e giri. La paratoia si alza con un lamento di ferro, e l'acqua comincia a defluire verso il basso.",()=>setTimeout(()=>RIS.gal2.wake(),1500));}},
     {x:-1.8,z:7,r:1.1,on:()=>!S.flags.oilG,fn:()=>G.takeOil('oilG')},
-    D(0,14.3,'san',0,8,0,{r:1.4,req:()=>S.flags.drained,lock:"Una porta di pietra coperta di segni etruschi, sommersa per metà. L'acqua la tiene chiusa.",open:"Ora che l'acqua è scesa, la porta di pietra cede a una spinta. Dall'altra parte, il buio respira."})];}},
+    D(0,14.3,'san',0,8,0,{r:1.4,ask:1,label:'Entra',req:()=>S.flags.drained,lock:"Una porta di pietra coperta di segni etruschi, sommersa per metà. L'acqua la tiene chiusa.",open:"Ora che l'acqua è scesa, la porta di pietra cede a una spinta. Dall'altra parte, il buio respira."})];}},
 
 // ======================= ATTO 3 =======================
 san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
@@ -301,12 +301,10 @@ san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
   get hs(){return[
     D(0,8.5,'gal',0,13.8,PI,{r:1,label:'Torna indietro'}),
     {x:0,z:4,r:1.2,t:"Sotto la superficie qualcosa di enorme si gira lentamente verso di te. Gli occhi sono troppi per contarli."},
-    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>{if(S.oil>=30)G.say("La stele è la stessa del diario. Ricordi le parole del conte: l'ultima riga va bruciata, non letta. Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
-      else G.say("La stele va bruciata, ma nella lanterna resta appena un velo d'olio. Lo versi sulla pietra: una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},
+    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>G.ask("Sull'altare c'è la stele del diario. L'ultima riga, ricordi, va bruciata, non letta.",[{l:"Versa l'olio e brucia la stele",f:()=>{if(S.oil>=30)G.say("Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
+      else G.say("La stele va bruciata, ma nella lanterna resta appena un velo d'olio. Lo versi sulla pietra: una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},{l:'Non ancora'}])},
     this.oil];}}};
 
 function clock(){if(S.flags.clock)return G.say("Lo sportello del pendolo è aperto. Dentro non c'è più niente.");
-  if(!S.flags.clockSeen){S.flags.clockSeen=1;return G.say('La pendola è ferma sulle tre. La lancetta delle ore si può spostare a mano.');}
-  S.clockH=S.clockH%12+1;drawClock(S.clockH);sfx.clank();
-  if(S.clockH===7){S.flags.clock=1;G.give('kStudio');G.say("Sposti la lancetta sulle sette. Un clic secco: lo sportello del pendolo si apre. Dentro, appesa a un chiodo, c'è una chiave con l'etichetta «Studio».");}
-  else G.say(`Sposti la lancetta delle ore. Ora la pendola segna ${ORE[S.clockH]}.`);}
+  G.ask(`La pendola è ferma: segna ${ORE[S.clockH]}. La lancetta delle ore si può spostare a mano.`,[{l:'Sposta la lancetta avanti',f:()=>{S.clockH=S.clockH%12+1;drawClock(S.clockH);sfx.clank();
+    if(S.clockH===7){S.flags.clock=1;G.give('kStudio');G.say("Sposti la lancetta sulle sette. Un clic secco: lo sportello del pendolo si apre. Dentro, appesa a un chiodo, c'è una chiave con l'etichetta «Studio».");}else clock();}},{l:'Lascia stare'}]);}
