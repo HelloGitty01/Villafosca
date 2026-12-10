@@ -133,7 +133,7 @@ atr:{name:'Atrio',amb:{tick:1},
   ground(x,z,y){if(Math.abs(x)<1.85&&z<-.9&&z>-4)return Math.min(3,-(z+.9)*.97);return y>1.5&&z<=-3.9?3:0;},
   route(C,P){const up=P.y>1.5;if((C.y>1.5)===up)return null;const onRamp=Math.abs(C.x)<1.85&&C.z<-.6&&C.z>-4.2;
     return up?(onRamp?[0,-4.8]:[0,-.7]):(onRamp?[0,-.3]:[0,-4.4]);},
-  enter(r,first){if(first)setTimeout(()=>{sfx.thud();G.say("Alle tue spalle il portone si chiude con un colpo sordo. Quando provi a riaprirlo, non si muove.");},600);},
+  enter(r,first){if(first)setTimeout(()=>{sfx.slam();G.say("Alle tue spalle il portone si chiude con un colpo sordo. Quando provi a riaprirlo, non si muove.");},600);},
   update(r,dt,t,c){r.pend.rotation.z=Math.sin(t*PI)*.22;
     if(t>r.next&&!c.paused&&!c.threat&&!S.flags.kStudio){r.fig.visible=true;r.figEnd=t+1.6;r.next=t+35+R()*25;G.scare(1.6);sfx.thud();}
     if(r.fig.visible&&t>r.figEnd)r.fig.visible=false;},

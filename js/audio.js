@@ -1,4 +1,4 @@
-// Villafosca - audio interamente sintetizzato con Web Audio
+// Villafosca - audio: sintesi Web Audio + campioni (versi dei Risaliti, porta, presenze, tema)
 const R=Math.random;
 let ac=null,master,noise,growl,deep,tickOn=false;
 export const audioOn=()=>!!ac;
@@ -6,6 +6,7 @@ export function startAudio(){if(ac)return;try{ac=new(window.AudioContext||window
   master=ac.createGain();master.gain.value=.6;master.connect(ac.destination);
   [[55,.08],[55.6,.08],[82.5,.025]].forEach(([f,v])=>{const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=v;o.connect(g).connect(master);o.start();});
   noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+  loadSamples();
   // vento
   const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;
   const wg=ac.createGain();wg.gain.value=.16;const lfo=ac.createOscillator();lfo.frequency.value=.06;const lg=ac.createGain();lg.gain.value=260;lfo.connect(lg).connect(lp.frequency);
@@ -84,3 +85,30 @@ function howl(vol,pan){const t=ac.currentTime,base=330+R()*90,dur=2.6+R()*1.4;
   f.connect(g);}
 export function setGrowl(v){if(ac)growl.gain.setTargetAtTime(v,ac.currentTime,.15);}
 export function setDeep(v){if(ac)deep.gain.setTargetAtTime(v,ac.currentTime,1);}
+
+// ---------- campioni registrati ----------
+// percorso nel repository, poi copia caricata come asset dell'artifact
+const BLOB={ris_attack:'bdd09e5f75b35f40cef2a8a7a7c9f041',ris_defeated:'f8a615526965e5434ce0d0d23d05748d',ris_eating:'66777c84ab21552ba46d2580cf68a0bb',
+  ris_idle:'7c81a76885659a3660d4e2e72a41c5fb',ris_sniffing:'0ce5e32c5e7877b7e034085bd5dbcfcf',door_slam:'2f1272b950771039e8de4550312f1cd1',ghost:'7ceb0e4d60587d3cec9b01a5145ec89d',
+  main_theme:'aeb8d5c9e31ec55758e43819027df4bb'};
+const BUF={};
+async function loadOne(k){for(const u of['audio/'+k+'.mp3','/_blob/'+BLOB[k]]){try{const r=await fetch(u);if(!r.ok)continue;BUF[k]=await ac.decodeAudioData(await r.arrayBuffer());return;}catch(e){}}}
+function loadSamples(){for(const k in BLOB)if(k!=='main_theme')loadOne(k);}
+function play(k,vol=1,pan=0,rate=1,delay=0){if(!ac||!BUF[k])return false;const t=ac.currentTime+delay,s=ac.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;
+  const g=ac.createGain();g.gain.value=vol;let n=s.connect(g);if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));n=n.connect(p);}n.connect(master);s.start(t);return true;}
+// versi dei Risaliti: i campioni si alternano e a volte si sovrappongono, con intonazione variata
+const IDLE=['ris_idle','ris_sniffing','ris_eating'];let lastV='';
+const pickV=l=>{let k;do k=l[Math.floor(R()*l.length)];while(l.length>1&&k===lastV);return lastV=k;};
+export function risVoice(kind,dist=3,pan=0){const vol=Math.max(.06,Math.min(1,1.4-dist/10))*(kind==='attack'?1:.8),r=()=>.78+R()*.3;
+  if(kind==='attack'){play('ris_attack',vol,pan,r());if(R()<.5)play(pickV(IDLE),vol*.45,pan*.7,r()*.9,.15);return;}
+  if(kind==='defeated'){play('ris_defeated',vol,pan,r());return;}
+  play(pickV(IDLE),vol,pan,r());if(R()<.35)play(pickV([...IDLE,'ris_attack']),vol*.5,-pan*.4,r()*.85,.25+R()*.6);}
+// presenza: un respiro lontano quando il protagonista è solo
+export function ghost(){play('ghost',.55,(R()*2-1)*.5,.92+R()*.12);}
+// porta pesante che si chiude e non si riapre
+sfx.slam=()=>{if(!play('door_slam',1))boom(70,28,.9,1.6);};
+// ---------- tema principale (menu e sigla), fuori dal contesto audio così suona anche col gioco sospeso ----------
+let theme=null,themeFade=null;
+export function themePlay(){if(!theme){theme=new Audio('audio/main_theme.mp3');theme.loop=true;theme.onerror=()=>{if(BLOB.main_theme&&!theme.src.includes('_blob')){theme.src='/_blob/'+BLOB.main_theme;theme.play().catch(()=>{});}};}
+  clearInterval(themeFade);theme.volume=.75;const p=theme.play();return p?p.then(()=>true).catch(()=>false):Promise.resolve(true);}
+export function themeStop(){if(!theme||theme.paused)return;clearInterval(themeFade);themeFade=setInterval(()=>{theme.volume=Math.max(0,theme.volume-.05);if(theme.volume<=0){clearInterval(themeFade);theme.pause();}},80);}

@@ -25,3 +25,12 @@ Modelli 3D da Sketchfab, con licenza Sketchfab Standard:
 
 - «Businessman Character [Ankit] Rigged» di ankitanimationstudio - https://sketchfab.com/3d-models/businessman-character-ankit-rigged-99d48204e75d4c63b432f37b73bddc9f (texture ridotte e convertite in WebP)
 - «Polyart Zombies with Animations Free Pack» di Denys Almaral - https://sketchfab.com/3d-models/polyart-zombies-with-animations-free-pack-d9bcfdd88f5348549bc947226af7c314
+
+Suoni (cartella `audio/`, convertiti in MP3; nell'artifact sono caricati come asset AAC):
+
+- versi dei Risaliti: pacchetto di effetti zombie (attacco, sconfitta, fiuto, attesa, pasto), alternati e sovrapposti con intonazione variata
+- `door_slam`: porte pesanti che si chiudono senza riaprirsi (il portone della villa)
+- `ghost`: presenze d'atmosfera quando il protagonista è solo
+- `main_theme`: tema del menu, della sigla e dei titoli di coda
+
+Il resto dell'audio (vento, ululati, cigolii, musica della paura) è sintetizzato in tempo reale con Web Audio.

@@ -1,6 +1,6 @@
 // Villafosca - il perito (protagonista) e i Risaliti
 import {THREE,V,R,M,Mt,scene,limb,move,G} from './core.js';
-import {sfx} from './audio.js';
+import {sfx,risVoice} from './audio.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 const mesh=(geo,m,parent,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;};
@@ -47,8 +47,8 @@ export class Risalito{
     this.mixer=new THREE.AnimationMixer(obj);this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
-  stun(t){this.state='stun';this.stunEnd=t+3;}
-  ignite(){this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
+  stun(t){if(this.state!=='stun')risVoice('defeated',2,0);this.state='stun';this.stunEnd=t+3;}
+  ignite(){if(this.state!=='burn')setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
   save(){return{room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'gone':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
   load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;}
   update(dt,t,c){const g=this.g;

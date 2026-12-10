@@ -1,6 +1,6 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
-import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate} from './audio.js';
+import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS} from './rooms.js';
 {
@@ -56,7 +56,7 @@ Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
     if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con R puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
     else say('Altro olio per la lanterna.',cb);},
   damage(n){if(!alive)return;S.hp-=n;film.uniforms.uHurt.value=1;sfx.hurt();if(S.hp<=0){alive=false;deadT=t;}},
-  hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
+  hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;risVoice('attack',0,0);const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
   heal(){S.hp=3;},
   scare(d){scareEnd=t+d;},
   card(a,b){const c=$('card');c.innerHTML='';const s=document.createElement('small');s.textContent=a;const h=document.createElement('div');h.textContent=b;c.append(s,h);
@@ -64,7 +64,7 @@ Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   ending(k){paused=true;try{localStorage.removeItem(KEY);}catch(e){}
     $('endT').textContent=k==='good'?"L'alba":"L'acqua";
     $('endP').textContent=k==='good'?"All'alba la nebbia si alza sulle valli. Della villa resta un rudere fumante, e la palude torna a tacere. Per ora.":"L'acqua sale fino alla lanterna, poi oltre. D'inverno, nelle valli di Malacqua, i pescatori sentono ancora qualcuno respirare sotto il ghiaccio.";
-    $('end').style.display='flex';}});
+    $('end').style.display='flex';themePlay();}});
 
 // ---------- porte e cambi di stanza ----------
 const colsAt=y=>room.colsFor?room.colsFor(y):room.cols;
@@ -104,9 +104,9 @@ function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<1
 const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='flex'&&$('end').style.display!=='flex';
 // Esc: torna al menu salvando la partita; dal menu Esc riprende
 function toMenu(){const intro=$('intro');
-  if(intro.style.display==='none'&&alive){if(userPause)togglePause();$('note').style.display='none';snapshot();saved=lastSnap;$('cont').style.display='inline-block';paused=true;hold(true);intro.style.display='flex';keys.clear();}
-  else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);restore(lastSnap);}}
-let inMenu=false;
+  if(intro.style.display==='none'&&alive){if(userPause)togglePause();$('note').style.display='none';snapshot();saved=lastSnap;$('cont').style.display='inline-block';paused=true;hold(true);intro.style.display='flex';keys.clear();themePlay();}
+  else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);themeStop();restore(lastSnap);}}
+let inMenu=false,nextGhost=0;
 function togglePause(){const ov=['intro','dead','end'].some(id=>$(id).style.display&&$(id).style.display!=='none');if(ov&&!userPause)return;
   if($('intro').style.display!=='none'&&!userPause)return;
   userPause=!userPause;if(userPause){prePause=paused;paused=true;}else paused=prePause;$('pause').style.display=userPause?'flex':'none';hold(userPause);keys.clear();}
@@ -142,13 +142,17 @@ const ptrEnd=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;};cv.addEventLi
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;lookYaw-=(e.clientX-dragX)*.005;lookPitch+=(e.clientY-dragY)*.004;dragX=e.clientX;dragY=e.clientY;});
 const dragEnd=e=>{if(e.pointerId===dragId){dragId=null;lookEnd=t+2.5;}};cv.addEventListener('pointerup',dragEnd);cv.addEventListener('pointercancel',dragEnd);
 let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+// tema del menu: parte subito se il browser lo consente, altrimenti al primo tocco o tasto
+const menuUp=()=>$('intro').style.display!=='none';
+themePlay().then(ok=>{if(ok)return;const kick=e=>{if(e.target&&e.target.id==='go')return;if(menuUp())themePlay();removeEventListener('pointerdown',kick,true);removeEventListener('keydown',kick,true);};
+  addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);});
 $('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$('nclose').addEventListener('click',closeNote);
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
-$('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
+$('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();themeStop();nextGhost=t+40+R()*40;S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
   say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
-$('cont').addEventListener('click',()=>{startAudio();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
+$('cont').addEventListener('click',()=>{startAudio();themeStop();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
 try{if(sessionStorage.getItem('vfNew')){sessionStorage.removeItem('vfNew');const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);$('go').click();}},200);}}catch(e){}
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());
@@ -215,7 +219,14 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   // Risaliti
   let dist=99;threat=false;
   for(const c of CR){const d=c.update(dt,t,{cur,P,colsFor:colsAt,ground:room.ground&&room.ground.bind(room),route:room.route&&room.route.bind(room),paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
-  setGrowl(threat?Math.max(0,1-dist/9)*.55:0);
+  setGrowl(threat?Math.max(0,1-dist/9)*.3:0);
+  // versi dei Risaliti, posizionati a destra o a sinistra rispetto alla camera
+  if(!paused&&alive)for(const c of CR){if(c.room!==cur||!(c.active||c.state==='rise'))continue;const C=c.g.position,d=Math.hypot(C.x-P.x,C.z-P.z);
+    if(!c.nextV){c.nextV=t+.4+R()*1.5;continue;}
+    if(t>c.nextV&&d<16){tv.set(C.x-cam.position.x,0,C.z-cam.position.z).normalize();const e=cam.matrixWorld.elements,rl=Math.hypot(e[0],e[2])||1,rx=e[0]/rl,rz=e[2]/rl;
+      risVoice('idle',d,tv.x*rx+tv.z*rz);c.nextV=t+(d<4?1.6:2.6)+R()*(d<4?2:4.5);}}
+  // presenze: quando il protagonista è solo, ogni tanto un respiro nel buio
+  if(!threat&&!paused&&alive&&t>nextGhost){if(nextGhost)ghost();nextGhost=t+55+R()*70;}
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
   // morte, effetti
