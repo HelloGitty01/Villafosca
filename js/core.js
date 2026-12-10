@@ -132,8 +132,13 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0){const g=new THREE.Group();g.positi
 export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
   box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);}
-export function frame(x,y,z,rot,tex,w=.95,h=1.25){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
-  const f=new THREE.Mesh(new THREE.BoxGeometry(w+.15,h+.15,.06),Mt.brass);g.add(f);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M({map:tex,roughness:.7}));p.position.z=.04;g.add(p);return g;}
+// quadri dipinti (ritratti di famiglia e la villa), assegnati a turno alle cornici che usano il ritratto generico
+const TL=new THREE.TextureLoader(),QUADRI=['ottavio','villa','leopoldo','ettore'].map(n=>{const t=TL.load('img/quadri/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;});let qn=0;
+const gilt=M({color:0x6a5428,metalness:.75,roughness:.45});
+export function frame(x,y,z,rot,tex,w=.95,h=1.25){if(tex===T.portrait)tex=QUADRI[qn++%QUADRI.length];const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(w+.22,h+.22,.06),gilt);g.add(f);
+  for(const [bw,bh,bx,by] of[[w+.22,.05,0,(h+.17)/2],[w+.22,.05,0,-(h+.17)/2],[.05,h+.22,(w+.17)/2,0],[.05,h+.22,-(w+.17)/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),gilt);b.position.set(bx,by,.02);g.add(b);}
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M({map:tex,roughness:.55}));p.position.z=.04;g.add(p);return g;}
 // oggetti raccoglibili: visibili finché la flag non è impostata
 export const PICKS={};
 export function pick(id,obj){PICKS[id]=obj;return obj;}
