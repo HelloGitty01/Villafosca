@@ -1,6 +1,6 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
-import {startAudio,resume,sfx,setGrowl,setDeep} from './audio.js';
+import {startAudio,resume,sfx,setGrowl,setDeep,setMusic,musicUpdate} from './audio.js';
 import {H,CR} from './actors.js';
 import {ROOMS} from './rooms.js';
 {
@@ -166,6 +166,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   let dist=99;threat=false;
   for(const c of CR){const d=c.update(dt,t,{cur,P,cols:room.cols,paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
   setGrowl(threat?Math.max(0,1-dist/9)*.55:0);
+  setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
   // morte, effetti
   if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}

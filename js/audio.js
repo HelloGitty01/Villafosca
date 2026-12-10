@@ -16,7 +16,26 @@ export function startAudio(){if(ac)return;try{ac=new(window.AudioContext||window
   growl=ac.createGain();growl.gain.value=0;gs.connect(bp).connect(am).connect(growl).connect(master);gs.start();amo.start();
   // pulsazione profonda del santuario
   const o=ac.createOscillator();o.frequency.value=31;const po=ac.createOscillator();po.frequency.value=.4;const pg=ac.createGain();pg.gain.value=.5;
-  const pm=ac.createGain();pm.gain.value=.5;po.connect(pg).connect(pm.gain);deep=ac.createGain();deep.gain.value=0;o.connect(pm).connect(deep).connect(master);o.start();po.start();}
+  const pm=ac.createGain();pm.gain.value=.5;po.connect(pg).connect(pm.gain);deep=ac.createGain();deep.gain.value=0;o.connect(pm).connect(deep).connect(master);o.start();po.start();
+  // musica della paura: un accordo di archi dissonante, sempre acceso ma a volume zero
+  music=ac.createGain();music.gain.value=0;music.connect(master);
+  const pf=ac.createBiquadFilter();pf.type='lowpass';pf.frequency.value=650;pf.Q.value=3;pf.connect(music);
+  const pl=ac.createOscillator();pl.frequency.value=.09;const plg=ac.createGain();plg.gain.value=350;pl.connect(plg).connect(pf.frequency);pl.start();
+  [110,116.54,155.56,233.08,246.94].forEach((f,i)=>{for(const d of[-4,4]){const v=ac.createOscillator();v.type='sawtooth';v.frequency.value=f;v.detune.value=d;
+    const tr=ac.createGain();tr.gain.value=.022;const tl=ac.createOscillator();tl.frequency.value=3+i*.7;const tg=ac.createGain();tg.gain.value=.01;tl.connect(tg).connect(tr.gain);
+    v.connect(tr).connect(pf);v.start();tl.start();}});}
+let music=null,musicLvl=0,nextPulse=0,nextShriek=0,pulseN=0;
+// livello 0..1: sale quando compaiono i Risaliti, scende piano quando spariscono
+export function setMusic(lvl){if(!ac||Math.abs(lvl-musicLvl)<.01)return;const up=lvl>musicLvl;musicLvl=lvl;music.gain.setTargetAtTime(lvl*.9,ac.currentTime,up?.6:2.2);}
+export function musicUpdate(){if(!ac||musicLvl<.05)return;const t=ac.currentTime;
+  if(t>nextPulse){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=pulseN++%4===3?58.27:55;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35*musicLvl,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(master);o.start(t);o.stop(t+.35);
+    nextPulse=t+(musicLvl>.8?.34:.46);}
+  if(t>nextShriek){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain(),d=2+R()*2;o.type='sawtooth';
+    const f0=900+R()*500;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*(R()<.5?.94:1.06),t+d);
+    const vb=ac.createOscillator();vb.frequency.value=6;const vg=ac.createGain();vg.gain.value=f0*.008;vb.connect(vg).connect(o.frequency);
+    f.type='bandpass';f.frequency.value=f0*1.5;f.Q.value=2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05*musicLvl,t+.8);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(f).connect(g).connect(master);o.start(t);vb.start(t);o.stop(t+d+.1);vb.stop(t+d+.1);nextShriek=t+3+R()*5;}}
 export function resume(){if(ac&&ac.state==='suspended')ac.resume();}
 export function burst(freq,q,vol,dur,type='bandpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
   const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,R()*3,dur+.05);}

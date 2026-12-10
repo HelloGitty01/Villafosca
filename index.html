@@ -27,7 +27,8 @@ canvas{display:block;touch-action:none}
 #act{right:26px;bottom:40px;width:86px;height:86px}#act.on{background:rgba(120,100,60,.45)}
 .btn2{width:70px;height:70px}#hit{right:30px;bottom:60px;width:84px;height:84px}#oilB{right:130px;bottom:50px}
 .touch #stick,.touch #act,.touch .btn2.have{display:block}.touch #hint,.touch #msg{bottom:230px}
-.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.88);padding:24px;box-sizing:border-box}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;background:rgba(0,0,0,.88);padding:24px;box-sizing:border-box}
+.ov>:first-child{margin-top:auto!important}.ov>:last-child{margin-bottom:auto!important}
 .ov h1{font-weight:normal;font-size:clamp(28px,6vw,44px);letter-spacing:.06em;margin:0 0 6px}
 .ov p{max-width:560px;font-size:16px;line-height:1.6;margin:10px 0}.ov .k{font-size:13px;opacity:.6}
 .ov button{margin:18px 8px 0;font:16px Georgia,serif;color:#ddd0ad;background:transparent;border:1px solid #ddd0ad;padding:12px 30px;cursor:pointer;min-height:44px}
