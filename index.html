@@ -31,6 +31,7 @@ canvas{display:block;touch-action:none}
 .ov>:first-child{margin-top:auto!important}.ov>:last-child{margin-bottom:auto!important}
 .ov h1{font-weight:normal;font-size:clamp(28px,6vw,44px);letter-spacing:.06em;margin:0 0 6px}
 .ov p{max-width:560px;font-size:16px;line-height:1.6;margin:10px 0}.ov .k{font-size:13px;opacity:.6}
+.ov button:disabled{opacity:.35;cursor:default}
 .ov button{margin:18px 8px 0;font:16px Georgia,serif;color:#ddd0ad;background:transparent;border:1px solid #ddd0ad;padding:12px 30px;cursor:pointer;min-height:44px}
 #dead,#end,#cont{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -48,11 +49,12 @@ canvas{display:block;touch-action:none}
   <h1>Villafosca</h1>
   <p class="k">Valli di Malacqua · 14 novembre 1924</p>
   <p>Il notaio di Sanguinera mi ha mandato a inventariare la biblioteca del conte Fosca, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.</p>
-  <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, E o Spazio per chiudere i messaggi, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale. Meglio con le cuffie.</p>
+  <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, E o Spazio per chiudere i messaggi, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
+  <p class="k" id="ld"></p>
 </div>
 <div class="ov" id="dead"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
-<div class="ov" id="end"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><button id="again">Ricomincia</button></div>
+<div class="ov" id="end"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Portrait of a Young Man in a Coat» di meayanamirey, «Polyart Zombies with Animations» di Denys Almaral.</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Villafosca - il perito (protagonista) e i Risaliti
 import {THREE,V,R,M,Mt,scene,limb,move,G} from './core.js';
 import {sfx} from './audio.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 const mesh=(geo,m,parent,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;};
 
 // ---------- il perito ----------
@@ -38,21 +40,29 @@ export class Risalito{
     this.flame.castShadow=false;this.flame.visible=false;this.fl=new THREE.PointLight(0xff7a2a,0,7,2);this.fl.position.y=1.2;g.add(this.fl);
     CR.push(this);}
   get active(){return this.state==='hunt'||this.state==='stun';}
+  // sostituisce il corpo procedurale con un modello animato
+  setModel(obj,clip){for(const ch of[...this.g.children])if(ch!==this.flame&&ch!==this.fl)ch.visible=false;
+    const w=this.model=new THREE.Group();w.add(obj);w.rotation.y=Math.PI;this.g.add(w);this.mats=[];
+    obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.color.multiply(new THREE.Color(.62,.78,.68));n.material.roughness=.35;this.mats.push(n.material);}});
+    this.mixer=new THREE.AnimationMixer(obj);this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}
+  glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
   stun(t){this.state='stun';this.stunEnd=t+3;}
   ignite(){this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
   save(){return{room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'gone':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
-  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.mat.emissiveIntensity=0;this.flame.visible=false;this.fl.intensity=0;}
+  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;}
   update(dt,t,c){const g=this.g;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
     g.visible=this.room===c.cur&&this.state!=='sleep'&&this.state!=='gone';if(!g.visible)return 99;
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     this.tor.rotation.x=this.state==='stun'?-.95:-.45;
+    if(this.mixer){const ts={rise:.5,hunt:.9+.5*Math.abs(Math.sin(t*2.7)),stun:.12,burn:.25}[this.state]||1;this.mixer.update(c.paused?0:dt*ts);
+      this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
     else if(this.state==='stun'){if(t>this.stunEnd)this.state='hunt';}
-    else if(this.state==='burn'){this.burnT+=dt;this.mat.emissive.setHex(0xff5010);this.mat.emissiveIntensity=1+Math.sin(t*30)*.5;
+    else if(this.state==='burn'){this.burnT+=dt;this.glow(0xff5010,1+Math.sin(t*30)*.5);
       C.y=-this.burnT*.5;g.scale.y=g.scale.x*Math.max(.2,1-this.burnT*.3);this.flame.visible=true;this.flame.scale.set(1,1+.2*Math.sin(t*17),1);this.fl.intensity=4+Math.sin(t*23)*1.5;
       if(this.burnT>2.6){this.state='gone';g.visible=false;this.fl.intensity=0;}}
     else if(this.state==='hunt'&&c.alive){const dx=P.x-C.x,dz=P.z-C.z,l=dist||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
@@ -60,3 +70,23 @@ export class Risalito{
       let da=Math.atan2(-dx,-dz)-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*5);
       if(dist<.85)G.hurt(this,dist);}
     return dist;}}
+
+// ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
+const ZOMBIES=['rig_CharRoot009','rig_CharRoot007','rig_CharRoot005','rig_CharRoot008','rig_CharRoot006'];
+export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[1751520,7194056];
+  const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
+  // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
+  const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
+  const man=get(['models/perito.glb','/_blob/782763d0ecd21373831d915dd5a5fb10'],prog(0)).then(g=>{
+    const m=g.scene;m.scale.setScalar(.92);m.rotation.y=Math.PI;m.position.y=.92;m.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+    for(const ch of H.body.children)if(ch.isMesh)ch.visible=false;H.legL.visible=H.legR.visible=false;H.armL.children[0].visible=false;
+    H.body.add(m);H.lantern.position.set(.36,.86,-.06);H.armL.position.set(-.34,.98,0);H.poker.position.set(0,-.05,0);H.model=m;});
+  const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
+    const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];
+    CR.forEach((c,i)=>{const rig=src.getObjectByName(ZOMBIES[i%ZOMBIES.length]);if(!rig)return;
+      const k=skClone(rig),wrap=new THREE.Group();wrap.applyMatrix4(rig.parent.matrixWorld);wrap.add(k);
+      const p=rig.getWorldPosition(new THREE.Vector3());wrap.position.x-=p.x;wrap.position.z-=p.z;wrap.position.y-=p.y;
+      const names=new Set();k.traverse(n=>names.add(n.name));
+      const cl=new THREE.AnimationClip('cammina',clip.duration,clip.tracks.filter(tr=>names.has(tr.name.slice(0,tr.name.lastIndexOf('.')))));
+      const holder=new THREE.Group();holder.add(wrap);c.setModel(holder,cl);});});
+  return Promise.all([man,zom]);}

@@ -1,7 +1,7 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
 import {startAudio,resume,sfx,setGrowl,setDeep,setMusic,musicUpdate} from './audio.js';
-import {H,CR} from './actors.js';
+import {H,CR,loadModels} from './actors.js';
 import {ROOMS} from './rooms.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
@@ -10,14 +10,15 @@ addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:tru
 Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch')});
 
 // ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
-for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;}
+for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
+  r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
 const ITEMS={poker:'Attizzatoio',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',crank:'Manovella'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
-let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
+let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
 room.group.visible=true;H.g.position.set(0,0,12.6);heading=0;scene.fog.density=room.fog||.026;
 
 // ---------- interfaccia ----------
@@ -99,18 +100,28 @@ stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercanc
 for(const [b,f] of[[hitB,strike],[oilB,throwOil]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
 msg.addEventListener('pointerdown',e=>{e.preventDefault();closeMsg();});
 const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{if(dragId!==null)return;dragId=e.pointerId;dragX=e.clientX;dragY=e.clientY;cv.setPointerCapture(dragId);});
+const ptrs=new Map();let pinch=0;
+const zoomBy=f=>{zoom=Math.max(.4,Math.min(1.7,zoom*f));lookEnd=t+2.5;};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(e.deltaY*.0012));},{passive:false});
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);dragId=null;}
+  else if(dragId===null){dragId=e.pointerId;dragX=e.clientX;dragY=e.clientY;}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomBy(pinch/d);pinch=d;}});
+const ptrEnd=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;};cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;lookYaw-=(e.clientX-dragX)*.005;lookPitch+=(e.clientY-dragY)*.004;dragX=e.clientX;dragY=e.clientY;});
 const dragEnd=e=>{if(e.pointerId===dragId){dragId=null;lookEnd=t+2.5;}};cv.addEventListener('pointerup',dragEnd);cv.addEventListener('pointercancel',dragEnd);
 let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
-if(saved)$('cont').style.display='inline-block';
+$('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
+loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
+  .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
 $('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();room.enter(room,true,t);snapshot();});
 $('cont').addEventListener('click',()=>{startAudio();$('intro').style.display='none';restore(saved);});
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
-const clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3();
+const clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;const P=H.g.position;
   // movimento "tank"
   let fwd=0,turn=0,run=keys.has('ShiftLeft')||keys.has('ShiftRight');
@@ -133,14 +144,17 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   const lk=keys.has('KeyJ')-keys.has('KeyL'),lp=keys.has('KeyI')-keys.has('KeyK');
   if(lk||lp){lookYaw+=lk*1.2*dt;lookPitch+=lp*.8*dt;lookEnd=t+2.5;}
   if(dragId!==null)lookEnd=t+2.5;
-  if(t>lookEnd){lookYaw*=1-Math.min(1,dt*1.5);lookPitch*=1-Math.min(1,dt*1.5);}
+  const zk=(keys.has('Equal')||keys.has('NumpadAdd')||keys.has('KeyU'))-(keys.has('Minus')||keys.has('NumpadSubtract')||keys.has('KeyO'));if(zk)zoomBy(Math.exp(-zk*dt*1.2));
+  if(t>lookEnd){const k=1-Math.min(1,dt*1.5);lookYaw*=k;lookPitch*=k;zoom=1+(zoom-1)*k;}
   lookYaw=Math.max(-1,Math.min(1,lookYaw));lookPitch=Math.max(-.35,Math.min(.45,lookPitch));
   const s=room.shots.find(q=>q.in(P.x,P.z));
-  if(s!==lastShot){lastShot=s;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+1.2*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;}
+  if(s!==lastShot){lastShot=s;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+1.2*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
   camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+1.2*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*1.8));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
-  cam.position.set(camT.x+Math.sin(az)*Math.cos(el)*rad+Math.sin(t*.21)*.12,camT.y+Math.sin(el)*rad+Math.sin(t*.17)*.06,camT.z+Math.cos(az)*Math.cos(el)*rad);cam.lookAt(camT);
+  let cd=rad*zoom;const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
+  if(Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
+  cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06),camT.z+dir.z*cd);cam.lookAt(camT);
   // lanterna e luci
   const scared=t<scareEnd;
   const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);
