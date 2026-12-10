@@ -25,6 +25,7 @@ Modelli 3D da Sketchfab, con licenza Sketchfab Standard:
 
 - «Businessman Character [Ankit] Rigged» di ankitanimationstudio - https://sketchfab.com/3d-models/businessman-character-ankit-rigged-99d48204e75d4c63b432f37b73bddc9f (texture ridotte e convertite in WebP)
 - «Polyart Zombies with Animations Free Pack» di Denys Almaral - https://sketchfab.com/3d-models/polyart-zombies-with-animations-free-pack-d9bcfdd88f5348549bc947226af7c314
+- Alberi del parco (gli stessi di Guido, texture convertite in WebP): «Tree 3d model linden tree» di High Quality Work (Varleyhal), «Cypress tree» di ElectroNick, «Poplar tree» di Georgeous (intice184)
 
 Suoni (cartella `audio/`, convertiti in MP3; nell'artifact sono caricati come asset AAC):
 

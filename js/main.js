@@ -3,6 +3,7 @@ import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock}
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS} from './rooms.js';
+import {loadVeg} from './veg.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
@@ -19,7 +20,7 @@ const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasic
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
 let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
-room.group.visible=true;H.g.position.set(0,0,12.6);heading=0;scene.fog.density=room.fog||.026;
+room.group.visible=true;H.g.position.set(0,0,35.4);heading=0;scene.fog.density=room.fog||.026;if(room.fogC){scene.fog.color.setHex(room.fogC);scene.background.setHex(room.fogC);}
 
 // ---------- interfaccia ----------
 const msg=$('msg'),hitB=$('hit'),oilB=$('oilB');
@@ -75,7 +76,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;scene.fog.density=room.fog||.026;setDeep(room.amb&&room.amb.deep?.6:0);}
+function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -148,7 +149,8 @@ themePlay().then(ok=>{if(ok)return;const kick=e=>{if(e.target&&e.target.id==='go
   addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);});
 $('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$('nclose').addEventListener('click',closeNote);
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
-loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e))
+Promise.all([loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e)),
+  loadVeg().then(()=>ROOMS.est.plantTrees(ROOMS.est))])
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
 $('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();themeStop();nextGhost=t+40+R()*40;S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
   say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
@@ -186,8 +188,8 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   const zk=(keys.has('Equal')||keys.has('NumpadAdd')||keys.has('KeyU'))-(keys.has('Minus')||keys.has('NumpadSubtract')||keys.has('KeyO'));if(zk)zoomBy(Math.exp(-zk*dt*1.2));
   if(t>lookEnd){const k=1-Math.min(1,dt*1.5);lookYaw*=k;lookPitch*=k;zoom=1+(zoom-1)*k;}
   lookYaw=Math.max(-1,Math.min(1,lookYaw));lookPitch=Math.max(-.35,Math.min(.45,lookPitch));
-  const s=room.shots.find(q=>q.in(P.x,P.z));
-  if(s!==lastShot){lastShot=s;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
+  const s0=room.shots.find(q=>q.in(P.x,P.z)),s={p:s0.p.call?s0.p(P):s0.p,t:s0.t.call?s0.t(P):s0.t};
+  if(s0!==lastShot){lastShot=s0;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
   camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*1.8));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;

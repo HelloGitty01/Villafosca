@@ -111,9 +111,9 @@ export function limb(a,b,r,m,parent){const d=b.clone().sub(a),c=new THREE.Mesh(n
 export function flat(w,d,m,x,z,y=.005){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);p.rotation.x=-Math.PI/2;p.position.set(x,y,z);p.receiveShadow=true;return add(p);}
 export function cyl(r1,r2,h,m,x,y,z,col=true,seg=12){const c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);c.position.set(x,y,z);c.castShadow=true;c.receiveShadow=true;add(c);if(col&&y-h/2<1.8)RM.cols.push({o:[x,z,Math.max(r1,r2)]});return c;}
 export function light(color,int,dist,x,y,z){const l=new THREE.PointLight(color,int,dist,2);l.position.set(x,y,z);return add(l);}
-export function candle(x,y,z,big=1){cyl(.025,.025,.22,Mt.wax,x,y+.11,z,false,8);
-  const f=add(new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xffc070})));f.scale.y=2;f.position.set(x,y+.25,z);
-  const l=light(0xff9a40,1.5*big,6,x+.05,y+.32,z);RM.flick.push({f,l,b:1.5*big});}
+// candela spenta da anni: un mozzicone colato; la luce fioca che resta è quella fredda della notte che entra dalle finestre
+export function candle(x,y,z,big=1){const h=.06+((x*31+z*17)&3)*.03;cyl(.025,.03,h,Mt.wax,x,y+h/2,z,false,8);cyl(.002,.002,.03,Mt.black,x,y+h+.015,z,false,4);
+  light(0x6a7890,1.3*big,6,x+.05,y+1.2,z);}
 export function table(x,z,w,d,h=.8,m=Mt.wood){box(w,.06,d,m,x,h,z,1);for(const sx of[-1,1])for(const sz of[-1,1])box(.06,h,.06,m,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),1);RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);}
 export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.05,.45),Mt.wood);s.position.y=.48;const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.6,.05),Mt.wood);b.position.set(0,.8,.2);
