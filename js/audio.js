@@ -40,6 +40,21 @@ export const sfx={
   fire:()=>{boom(80,40,.6,.8);burst(800,.5,.6,1.5,'lowpass');},
   ignite:()=>{boom(90,40,.9,1.4);burst(900,.5,.7,2,'lowpass');},
   rumble:()=>{boom(45,30,.9,4);burst(200,.5,.7,4,'lowpass');},
-  pick:()=>burst(3000,6,.25,.12)};
+  pick:()=>burst(3000,6,.25,.12),
+  howl:()=>{if(!ac)return;const n=1+(R()<.6?1:0)+(R()<.3?1:0);for(let w=0;w<n;w++)setTimeout(()=>howl(.5+R()*.5,R()<.5?-1:1),w*(700+R()*900));}};
+// ululato di lupo lontano: glissando con vibrato, filtrato e con eco
+function howl(vol,pan){const t=ac.currentTime,base=330+R()*90,dur=2.6+R()*1.4;
+  const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.9;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09*vol,t+.5);g.gain.setValueAtTime(.09*vol,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  const dl=ac.createDelay(1);dl.delayTime.value=.27;const fb=ac.createGain();fb.gain.value=.42;dl.connect(fb).connect(dl);
+  const p=ac.createStereoPanner?ac.createStereoPanner():null;
+  const out=p?(p.pan.value=pan*.6,p):g;if(p)g.connect(p);
+  out.connect(master);out.connect(dl);dl.connect(lp);lp.connect(master);
+  for(const det of[0,6]){const o=ac.createOscillator();o.type='triangle';o.frequency.setValueAtTime(base+det,t);o.frequency.exponentialRampToValueAtTime(base*1.75+det,t+.7);
+    o.frequency.setValueAtTime(base*1.75+det,t+dur*.6);o.frequency.exponentialRampToValueAtTime(base*1.15,t+dur);
+    const v=ac.createOscillator();v.frequency.value=5+R();const vg=ac.createGain();vg.gain.value=9;v.connect(vg).connect(o.frequency);
+    o.connect(f);v.start(t);o.start(t);o.stop(t+dur+.1);v.stop(t+dur+.1);}
+  f.connect(g);}
 export function setGrowl(v){if(ac)growl.gain.setTargetAtTime(v,ac.currentTime,.15);}
 export function setDeep(v){if(ac)deep.gain.setTargetAtTime(v,ac.currentTime,1);}

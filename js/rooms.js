@@ -24,6 +24,45 @@ export const RIS={
   san2:new Risalito('san',4.6,-3,{noFollow:1,speed:1.6})};
 
 export const ROOMS={
+// ======================= PROLOGO: IL GIARDINO =======================
+est:{name:'Giardino',fog:.055,amb:{wolves:1},
+  build(r){flat(30,40,Mt.grass,0,2,0);flat(2.4,22,Mt.gravel,0,3,.01);
+    // facciata della villa
+    box(26,10,.6,Mt.facade,0,5,-10.3);box(27,.6,1.2,Mt.stone,0,10.2,-10.2,1);
+    for(const x of[-9,-5,5,9])for(const y of[2.4,6.4]){box(1.3,2,.1,Mt.black,x,y,-9.98,0);box(1.6,.15,.3,Mt.stone,x,y-1.1,-9.9,1);
+      for(const sx of[-1,1])box(.6,2.1,.06,Mt.wood,x+sx*1,y,-9.92,1);}
+    r.lit=box(1.3,2,.05,new THREE.MeshBasicMaterial({color:0xffb060}),-5,6.4,-9.93,0);r.litL=light(0xffa050,6,10,-5,6.4,-9.2);
+    for(let i=0;i<3;i++)box(4.4-i*.6,.2,1.6-i*.4,Mt.stone,0,.1+i*.2,-8.9-i*.2,3);
+    for(const x of[-1.8,1.8])cyl(.25,.3,4,Mt.stone,x,2.6,-9.2);box(4.6,.5,1,Mt.stone,0,4.8,-9.5,1);
+    door(0,-9.98,0,1.8,3.1);light(0x8090a0,3,8,0,4,-8);
+    // cancello alle spalle
+    for(const x of[-4,4])box(.7,3,.7,Mt.stone,x*.5+Math.sign(x)*.6,1.5,14.6);
+    for(let x=-1.6;x<=1.61;x+=.2)limb(V(x,0,14.6),V(x,2.6+Math.cos(x*2)*.2,14.6),.025,Mt.iron);box(3.4,.06,.06,Mt.iron,0,2.2,14.6,1);
+    // siepi incolte, alberi morti, fontana
+    for(const sx of[-1,1]){box(1.2,1.8,7,Mt.hedge,sx*4.2,.9,9);box(1.2,2.2,6,Mt.hedge,sx*4.6,1.1,-1.5);box(5,2,1.2,Mt.hedge,sx*9,1,4);box(1.2,2.4,30,Mt.hedge,sx*12.6,1.2,2);}
+    box(26,2,1.2,Mt.hedge,0,1,16);
+    for(const [x,z,s] of[[-7,9,1],[7.5,7,1.2],[-8,-4,1.4],[9,-6,1],[-3,13,.8]]){cyl(.18*s,.3*s,4*s,Mt.bark,x,2*s,z,true,7);
+      for(let k=0;k<5;k++){const a=k*1.3+x,y=(2+k*.5)*s;limb(V(x,y,z),V(x+Math.cos(a)*1.6*s,y+.9*s,z+Math.sin(a)*1.6*s),.06*s,Mt.bark);}}
+    cyl(1.5,1.6,.6,Mt.stone,0,.3,2);flat(2.6,2.6,new THREE.MeshBasicMaterial({color:0x050806}),0,2,.58).geometry=new THREE.CircleGeometry(1.35,24);
+    cyl(.25,.35,1.4,Mt.stone,0,1.3,2,false);const st=add(r,new THREE.Mesh(new THREE.CapsuleGeometry(.28,.9,4,8),Mt.stone));st.position.set(0,2.6,2);st.rotation.z=.15;st.castShadow=true;
+    const hd=add(r,new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),Mt.stone));hd.position.set(.12,3.35,2);
+    // erba alta
+    const tuft=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.7,4),M({color:0x2a3418,roughness:1}),500),mt=new THREE.Matrix4();let n=0;
+    while(n<500){const x=R()*24-12,z=R()*26-11;if(Math.abs(x)<1.5||Math.hypot(x,z-2)<1.8)continue;const sc=.6+R()*1.2;mt.makeRotationZ((R()-.5)*.5);mt.scale(V(sc,sc,sc));mt.setPosition(x,.3*sc,z);tuft.setMatrixAt(n++,mt);}
+    add(r,tuft);
+    r.cols.push([-12,12,-10,-9.6],[-12,12,14.3,15]);
+    const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,1.4));moon.position.set(-8,14,10);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
+    Object.assign(moon.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:50});moon.shadow.bias=-.0015;},
+  enter(r,first){if(first){G.card('Atto primo','Villa Ossola');setTimeout(sfx.howl,3500);}},
+  update(r,dt,t){if(S.flags.litOff&&r.lit.visible){r.lit.visible=false;r.litL.intensity=0;}},
+  shots:[{in:(x,z)=>z>6,p:[2.5,3.8,16.5],t:[0,1.2,2]},{in:(x,z)=>z>-2,p:[-6.5,3.2,8],t:[1.5,1,-4]},{in:()=>true,p:[6.5,3,.5],t:[-.8,2,-9.5]}],
+  get hs(){return[
+    {x:0,z:13.6,r:1.2,t:"Il cancello si è richiuso. Il vetturino è già sparito nella nebbia, senza aspettare la mancia."},
+    {x:0,z:3.8,r:1.1,t:"Una fontana senza acqua. La dea fluviale al centro ha il volto consumato, come da secoli di pioggia. O di lacrime."},
+    {x:-4.5,z:-7.5,r:2,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;G.scare(1.2);sfx.thud();G.say("Al primo piano c'è una finestra illuminata. Una sagoma passa davanti alla luce, si ferma, si volta verso di te. Poi la luce si spegne.");}},
+    {x:-7,z:9,r:1.6,t:"Un salice morto. Sui rami pendono nastri sbiaditi, legati con cura, uno accanto all'altro."},
+    D(0,-8.2,'atr',0,5,0,{r:1.4,label:'Entra',open:"Il portone è socchiuso. Dall'interno arriva odore di cera e di acqua stagnante."})];}},
+
 // ======================= ATTO 1 =======================
 atr:{name:'Atrio',amb:{tick:1},
   build(r){
@@ -64,6 +103,7 @@ atr:{name:'Atrio',amb:{tick:1},
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([[6,4.8,z0],[6,4.8,z1],[6,1.2,z1],[6,1.2,z0],P(4.8,z0),P(4.8,z1),P(1.2,z1),P(1.2,z0)].flat(),3));
       geo.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);add(r,new THREE.Mesh(geo,bm));});
     r.fig=shade(r);r.fig.position.set(.15,3,-5.75);r.next=25;},
+  enter(r,first){if(first)setTimeout(()=>{sfx.thud();G.say("Alle tue spalle il portone si chiude con un colpo sordo. Quando provi a riaprirlo, non si muove.");},600);},
   update(r,dt,t,c){r.pend.rotation.z=Math.sin(t*PI)*.22;
     if(t>r.next&&!c.paused&&!c.threat&&!S.flags.kStudio){r.fig.visible=true;r.figEnd=t+1.6;r.next=t+35+R()*25;G.scare(1.6);sfx.thud();}
     if(r.fig.visible&&t>r.figEnd)r.fig.visible=false;},

@@ -16,9 +16,9 @@ const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.Mes
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
-let cur='atr',room=ROOMS.atr,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
-let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,threat=false;
-room.group.visible=true;H.g.position.set(-1.6,0,2.7);
+let cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
+let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,look=0,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
+room.group.visible=true;H.g.position.set(0,0,12.6);heading=0;scene.fog.density=room.fog||.038;
 
 // ---------- interfaccia ----------
 const hint=$('hint'),msg=$('msg'),actB=$('act'),hitB=$('hit'),oilB=$('oilB');
@@ -52,7 +52,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req()))return say(
   const k='o_'+cur+'_'+h.x+'_'+h.z;if(h.open&&!S.flags[k]){S.flags[k]=1;return say(h.open,()=>go(h.door));}go(h.door);}
 function go(d){paused=true;sfx.creak();fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true);fadeTo=0;setTimeout(()=>{if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;setDeep(room.amb&&room.amb.deep?.6:0);}
+function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;scene.fog.density=room.fog||.038;setDeep(room.amb&&room.amb.deep?.6:0);}
 function enter(id,x,z,h,viaDoor){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,0,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -89,9 +89,13 @@ const stickEnd=e=>{if(e.pointerId!==sid)return;sid=null;jx=jy=0;knob.style.trans
 stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
 for(const [b,f] of[[actB,action],[hitB,strike],[oilB,throwOil]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
 msg.addEventListener('pointerdown',e=>{e.preventDefault();closeMsg();});
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{if(dragId!==null)return;dragId=e.pointerId;dragX=e.clientX;dragY=e.clientY;cv.setPointerCapture(dragId);});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;lookYaw-=(e.clientX-dragX)*.006;lookPitch-=(e.clientY-dragY)*.005;dragX=e.clientX;dragY=e.clientY;});
+const dragEnd=e=>{if(e.pointerId===dragId){dragId=null;lookEnd=t+.15;}};cv.addEventListener('pointerup',dragEnd);cv.addEventListener('pointercancel',dragEnd);
 let saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
 if(saved)$('cont').style.display='inline-block';
-$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_atr=1;snapshot();});
+$('go').addEventListener('click',()=>{startAudio();$('intro').style.display='none';paused=false;S.flags.v_est=1;room.enter(room,true,t);snapshot();});
 $('cont').addEventListener('click',()=>{startAudio();$('intro').style.display='none';restore(saved);});
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());
@@ -117,7 +121,15 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
     if(!hitDone&&ap>.55){hitDone=true;const c=target(1.6,.35);if(c){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;c.stun(t);sfx.hit();move(C,dx/d*1.2,dz/d*1.2,.35,room.cols);}}}
   else H.armL.rotation.x=-Math.sin(phase)*sw*.8;
   // inquadratura fissa
-  const s=room.shots.find(q=>q.in(P.x,P.z));cam.position.set(s.p[0]+Math.sin(t*.31)*.04,s.p[1]+Math.sin(t*.23)*.03,s.p[2]);cam.lookAt(tv.set(s.t[0],s.t[1],s.t[2]));
+  const lk=keys.has('KeyJ')-keys.has('KeyL'),lp=keys.has('KeyI')-keys.has('KeyK');
+  if(lk||lp){lookYaw+=lk*1.8*dt;lookPitch+=lp*1.2*dt;lookEnd=t+.4;}
+  look=(dragId!==null||keys.has('KeyQ')||t<lookEnd)&&alive?Math.min(1,look+dt*6):Math.max(0,look-dt*4);
+  if(!look&&dragId===null){lookYaw=0;lookPitch=0;}
+  lookPitch=Math.max(-.9,Math.min(.7,lookPitch));lookYaw=Math.max(-2.6,Math.min(2.6,lookYaw));
+  if(look>.5){const a=heading+lookYaw,cp=Math.cos(lookPitch);cam.position.set(P.x-Math.sin(heading)*.28,1.86+H.body.position.y,P.z-Math.cos(heading)*.28);
+    cam.lookAt(tv.set(cam.position.x-Math.sin(a)*cp,cam.position.y+Math.sin(lookPitch),cam.position.z-Math.cos(a)*cp));}
+  else{const s=room.shots.find(q=>q.in(P.x,P.z));cam.position.set(s.p[0]+Math.sin(t*.31)*.04,s.p[1]+Math.sin(t*.23)*.03,s.p[2]);cam.lookAt(tv.set(s.t[0],s.t[1],s.t[2]));}
+  $('look').style.opacity=look>.5?.8:0;
   // lanterna e luci
   const scared=t<scareEnd;
   const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);
@@ -129,6 +141,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   // suoni d'ambiente
   if(t>nextTick){if(room.amb&&room.amb.tick)sfx.tick(tickN++%2);nextTick=Math.ceil(t);}
   if(room.amb&&room.amb.drip&&t>nextDrip){sfx.drip();nextDrip=t+1.2+R()*4;}
+  if(room.amb&&room.amb.wolves&&t>nextHowl){sfx.howl();nextHowl=t+14+R()*16;}
   // olio lanciato e fiamme
   if(proj&&!paused){proj.k+=dt/.45;const k=Math.min(1,proj.k);
     projM.position.set(proj.sx+(proj.tx-proj.sx)*k,1.1+Math.sin(k*Math.PI)*.8-k,proj.sz+(proj.tz-proj.sz)*k);

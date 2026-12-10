@@ -76,6 +76,11 @@ export const T={
     g.fillStyle='rgba(70,15,10,.7)';g.beginPath();g.arc(128,128,14,0,7);g.fill();}),
   carving:tex(256,512,(g,w,h)=>{stoneDraw('#3e3e34','rgba(0,0,0,.3)')(g,w,h);g.strokeStyle='rgba(10,10,6,.8)';g.lineWidth=4;
     for(let y=40;y<h-20;y+=46){let x=30;while(x<w-30){const k=R()*4|0;g.beginPath();if(k==0){g.moveTo(x,y);g.lineTo(x+10,y+28);g.lineTo(x+20,y);}else if(k==1){g.arc(x+10,y+14,10,0,7);}else if(k==2){g.moveTo(x,y);g.lineTo(x,y+28);g.moveTo(x,y+8);g.lineTo(x+16,y+2);}else{g.moveTo(x+16,y);g.lineTo(x,y+14);g.lineTo(x+16,y+28);}g.stroke();x+=30;}}}),
+  grass:tex(256,256,(g,w,h)=>{g.fillStyle='#1e2416';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=R();g.fillStyle=v<.5?`rgba(60,70,35,${R()*.5})`:v<.8?`rgba(40,30,20,${R()*.5})`:`rgba(90,95,60,${R()*.3})`;g.fillRect(R()*w,R()*h,1+R()*2,2+R()*5);}stains(g,w,h,10,'rgba(10,8,5,.5)');},[10,12]),
+  gravel:tex(256,256,(g,w,h)=>{g.fillStyle='#4a463c';g.fillRect(0,0,w,h);for(let i=0;i<4000;i++){const v=60+R()*80|0;g.fillStyle=`rgba(${v},${v-5},${v-15},.6)`;g.beginPath();g.arc(R()*w,R()*h,1+R()*2.5,0,7);g.fill();}stains(g,w,h,8,'rgba(20,25,10,.5)');},[1,8]),
+  facade:tex(256,256,(g,w,h)=>{g.fillStyle='#6a6050';g.fillRect(0,0,w,h);stains(g,w,h,25,'rgba(30,35,20,.45)');for(let i=0;i<40;i++){g.strokeStyle=`rgba(0,0,0,${R()*.3})`;g.beginPath();let x=R()*w,y=R()*h;g.moveTo(x,y);for(let k=0;k<4;k++){x+=R()*20-10;y+=R()*25;g.lineTo(x,y);}g.stroke();}
+    const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(20,30,10,.5)');g.fillStyle=gr;g.fillRect(0,0,w,h);dirt(g,w,h,3000,.3);},[5,2]),
+  hedge:tex(128,128,(g,w,h)=>{g.fillStyle='#141c10';g.fillRect(0,0,w,h);for(let i=0;i<1500;i++){g.fillStyle=`rgba(${30+R()*40|0},${45+R()*45|0},${20+R()*25|0},${R()*.7})`;g.beginPath();g.ellipse(R()*w,R()*h,2+R()*3,1+R()*2,R()*3,0,7);g.fill();}},[3,1]),
   water:tex(256,256,(g,w,h)=>{g.fillStyle='#0a100c';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.strokeStyle=`rgba(120,150,130,${R()*.08})`;g.beginPath();g.ellipse(R()*w,R()*h,10+R()*40,3+R()*8,0,0,7);g.stroke();}},[4,4])};
 // quadrante della pendola, ridisegnabile
 const clockC=canvas(128,128);T.clock=mk(clockC);
@@ -91,6 +96,7 @@ export const Mt={floor:M({map:T.marble,roughness:.28}),paper:M({map:T.paper,roug
   dark:M({color:0x15100c,roughness:.7}),brass:M({color:0x8a6a30,metalness:.8,roughness:.35}),iron:M({color:0x2a2826,metalness:.7,roughness:.45}),
   plaster:M({color:0x4a4a40,roughness:1}),books:M({map:T.books,roughness:.9}),cloth:M({color:0xb8b0a0,roughness:1}),wax:M({color:0xd8cfb8}),
   black:new THREE.MeshBasicMaterial({color:0x050605}),carving:M({map:T.carving,roughness:.95}),
+  grass:M({map:T.grass,roughness:1}),gravel:M({map:T.gravel,roughness:1}),facade:M({map:T.facade,roughness:.95}),hedge:M({map:T.hedge,roughness:1}),bark:M({color:0x1e1812,roughness:1}),
   water:M({map:T.water,color:0x9ab0a0,roughness:.18,metalness:.3,transparent:true,opacity:.88})};
 
 // ---------- costruzione stanze ----------

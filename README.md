@@ -16,5 +16,5 @@ Three.js viene caricato da CDN; texture e audio sono generati via codice.
 
 ## Comandi
 
-Tastiera: frecce o WASD, Maiusc per correre, E/Spazio per esaminare, F per colpire, R per lanciare olio.
-Touch: joystick a sinistra, pulsanti a destra.
+Tastiera: frecce o WASD, Maiusc per correre, E/Spazio per esaminare, F per colpire, R per lanciare olio, trascina col mouse (o Q, I J K L) per guardarti intorno.
+Touch: joystick a sinistra, pulsanti a destra, trascina sullo schermo per guardarti intorno.

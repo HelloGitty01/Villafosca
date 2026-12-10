@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Villa Ossola</title>
-<meta name="claude:search" content="Survival horror in 3D con telecamere fisse in stile anni '90, ambientato in una villa del delta del Po nel 1924. Si esplorano dieci stanze in tre atti con una lanterna, si risolvono enigmi, si combattono creature con un attizzatoio e olio infuocato. Comandi da tastiera o touch, nebbia, grana da pellicola e audio sintetizzato.">
+<meta name="claude:search" content="Survival horror in 3D con telecamere fisse in stile anni '90, ambientato in una villa del delta del Po nel 1924. Si esplorano un giardino e dieci stanze in tre atti con una lanterna, si risolvono enigmi, si combattono creature con un attizzatoio e olio infuocato. Comandi da tastiera o touch, nebbia, grana da pellicola e audio sintetizzato.">
 <style>
 /* VOICE: horror silenzioso. IDEA: survival horror a telecamere fisse. PICTURE: la scena 3D a tutto schermo.
    COLOUR and TYPE: seppia e verde palude, Georgia. LAYOUT: canvas pieno, testi e comandi sovrapposti. */
@@ -14,6 +14,7 @@ canvas{display:block;touch-action:none}
 #hud{top:14px;left:16px;font-size:14px;opacity:.8}#inv{margin-bottom:8px;min-height:1px}
 #oilbar{width:110px;height:6px;border:1px solid rgba(207,195,162,.5);margin-top:5px}#oil{display:block;height:100%;width:70%;background:#d9a24a}
 #hint{bottom:40px;left:0;right:0;text-align:center;font-size:15px;opacity:0;transition:opacity .3s}
+#look{top:14px;right:16px;font-size:13px;opacity:0;transition:opacity .3s}
 #card{top:32%;left:0;right:0;text-align:center;opacity:0;transition:opacity 1.4s}#card.show{opacity:1}
 #card small{display:block;font-size:14px;letter-spacing:.3em;opacity:.7;margin-bottom:8px}#card div{font-size:clamp(26px,6vw,40px)}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:36px;width:min(560px,88vw);box-sizing:border-box;background:rgba(8,10,8,.86);border:1px solid rgba(207,195,162,.3);padding:16px 20px;font-size:16px;line-height:1.55;display:none}
@@ -37,14 +38,15 @@ canvas{display:block;touch-action:none}
 <div class="ui" id="hud"><div id="inv"></div><div>Olio della lanterna</div><div id="oilbar"><i id="oil"></i></div></div>
 <div class="ui" id="hint"></div>
 <div class="ui" id="card"></div>
+<div class="ui" id="look">Sguardo libero</div>
 <div id="msg"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="act">Esamina</button><button id="hit" class="btn2">Colpisci</button><button id="oilB" class="btn2">Olio</button>
 <div class="ov" id="intro">
   <h1>Villa Ossola</h1>
   <p class="k">Delta del Po · 14 novembre 1924</p>
-  <p>Il notaio di Ferrara mi ha mandato a inventariare la biblioteca del conte Ossola, trovato annegato nella sua peschiera. Quando sono arrivato la servitù se n'era già andata. Poi la nebbia si è chiusa sulla strada.</p>
-  <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, E o Spazio per esaminare e aprire, F per colpire, R per lanciare olio.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra. Meglio con le cuffie.</p>
+  <p>Il notaio di Ferrara mi ha mandato a inventariare la biblioteca del conte Ossola, trovato annegato nella sua peschiera. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.</p>
+  <p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, E o Spazio per esaminare e aprire, F per colpire, R per lanciare olio. Per guardarti intorno trascina col mouse, tieni premuto Q, oppure usa I J K L.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per guardarti intorno. Meglio con le cuffie.</p>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
 </div>
 <div class="ov" id="dead"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
