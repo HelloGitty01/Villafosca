@@ -65,10 +65,10 @@ export class Risalito{
     else if(this.state==='burn'){this.burnT+=dt;this.glow(0xff5010,1+Math.sin(t*30)*.5);
       C.y=-this.burnT*.5;g.scale.y=g.scale.x*Math.max(.2,1-this.burnT*.3);this.flame.visible=true;this.flame.scale.set(1,1+.2*Math.sin(t*17),1);this.fl.intensity=4+Math.sin(t*23)*1.5;
       if(this.burnT>2.6){this.state='gone';g.visible=false;this.fl.intensity=0;}}
-    else if(this.state==='hunt'&&c.alive){const dx=P.x-C.x,dz=P.z-C.z,l=dist||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
-      if(dist>.7)move(C,dx/l*v,dz/l*v,.35,c.cols);
+    else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
+      if(rt||dist>.7)move(C,dx/l*v,dz/l*v,.35,c.colsFor(C.y));if(c.ground)C.y=c.ground(C.x,C.z,C.y);
       let da=Math.atan2(-dx,-dz)-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*5);
-      if(dist<.85)G.hurt(this,dist);}
+      if(dist<.85&&Math.abs(C.y-P.y)<1)G.hurt(this,dist);}
     return dist;}}
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------

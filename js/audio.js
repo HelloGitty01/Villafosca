@@ -37,6 +37,7 @@ export function musicUpdate(){if(!ac||musicLvl<.05)return;const t=ac.currentTime
     f.type='bandpass';f.frequency.value=f0*1.5;f.Q.value=2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05*musicLvl,t+.8);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(f).connect(g).connect(master);o.start(t);vb.start(t);o.stop(t+d+.1);vb.stop(t+d+.1);nextShriek=t+3+R()*5;}}
 export function resume(){if(ac&&ac.state==='suspended')ac.resume();}
+export function hold(on){if(!ac)return;if(on)ac.suspend();else ac.resume();}
 export function burst(freq,q,vol,dur,type='bandpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
   const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,R()*3,dur+.05);}
 export function boom(f0,f1,vol,dur){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6);
@@ -50,8 +51,11 @@ export const sfx={
   splash:()=>{burst(700,.7,.9,1.4,'lowpass');setTimeout(()=>burst(400,.7,.6,1.2,'lowpass'),300);},
   drip:()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();const f=900+R()*900;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.2,t+.08);
     g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.15);},
-  creak:()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(95,t);o.frequency.linearRampToValueAtTime(70,t+1.2);
-    f.type='bandpass';f.frequency.value=900;f.Q.value=6;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+1.3);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+1.4);},
+  creak:()=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain(),lf=ac.createOscillator(),lg=ac.createGain();o.type='sawtooth';
+    o.frequency.setValueAtTime(70+R()*30,t);o.frequency.linearRampToValueAtTime(140+R()*40,t+.7);o.frequency.linearRampToValueAtTime(85,t+1.6);lf.frequency.value=9+R()*6;lg.gain.value=18;lf.connect(lg).connect(o.frequency);
+    f.type='bandpass';f.frequency.value=1100;f.Q.value=7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.26,t+.15);g.gain.setValueAtTime(.2,t+1.2);g.gain.exponentialRampToValueAtTime(.001,t+1.8);
+    o.connect(f).connect(g).connect(master);o.start(t);lf.start(t);o.stop(t+1.9);lf.stop(t+1.9);burst(180,1,.25,.5,'lowpass');},
+  rattle:()=>{for(let i=0;i<3;i++)setTimeout(()=>burst(2400+R()*600,5,.3,.06),i*110);},
   clank:()=>burst(1800,3,.35,.15),
   hit:()=>{boom(120,60,.7,.4);burst(1500,2,.7,.2);},
   hurt:()=>{boom(70,28,.8,1.6);burst(300,1,.8,.4,'lowpass');},

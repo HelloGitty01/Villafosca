@@ -29,7 +29,8 @@ canvas{display:block;touch-action:none}
 #knob{position:absolute;left:44px;top:44px;width:42px;height:42px;border-radius:50%;background:rgba(207,195,162,.4)}
 #act{right:26px;bottom:40px;width:86px;height:86px}#act.on{background:rgba(120,100,60,.45)}
 .btn2{width:70px;height:70px}#hit{right:30px;bottom:60px;width:84px;height:84px}#oilB{right:130px;bottom:50px}
-.touch #stick,.touch #act,.touch .btn2.have{display:block}.touch #hint,.touch #msg{bottom:230px}
+.touch #stick,.touch #act,.touch .btn2.have{display:block}
+#pbtn{display:none;position:fixed;top:calc(9vh + 8px);right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(207,195,162,.35);background:rgba(0,0,0,.35);color:#ddd0ad;font:600 14px Georgia,serif}.touch #pbtn{display:block}.touch #hint,.touch #msg{bottom:230px}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;text-align:center;background:rgba(0,0,0,.88);padding:24px;box-sizing:border-box}
 .ov>:first-child{margin-top:auto!important}.ov>:last-child{margin-bottom:auto!important}
 .ov h1{font-weight:normal;font-size:clamp(28px,6vw,44px);letter-spacing:.06em;margin:0 0 6px}
@@ -59,8 +60,10 @@ canvas{display:block;touch-action:none}
   <h1 class="vh">Villafosca, solo nella nebbia</h1>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button></div>
   <p class="k" id="ld"></p>
-  <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, E o Spazio per chiudere i messaggi, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
+  <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, i messaggi si chiudono appena ti muovi (o con E o Spazio), P per la pausa, F per colpire, R per lanciare olio. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a sinistra (spingi fino al bordo per correre), pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
+<div class="ov" id="pause" style="display:none"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button></div>
+<button id="pbtn" aria-label="Pausa">II</button>
 <div class="ov" id="dead"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
 <div class="ov" id="end"><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral.</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>

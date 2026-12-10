@@ -5,7 +5,7 @@ import {sfx} from './audio.js';
 const PI=Math.PI;
 const add=(r,o)=>{r.group.add(o);return o;};
 // porta che porta in un'altra stanza: arrivo in (x,z) con direzione h (0 = verso -z, PI = verso +z, PI/2 = verso -x, -PI/2 = verso +x)
-const D=(x,z,to,ax,az,ah,o={})=>Object.assign({x,z,r:1.2,door:{to,x:ax,z:az,h:ah}},o);
+const D=(x,z,to,ax,az,ah,o={})=>Object.assign({x,z,r:1.2,door:{to,x:ax,z:az,h:ah,y:o.ay||0}},o);
 const ORE=['','l\'una','le due','le tre','le quattro','le cinque','le sei','le sette','le otto','le nove','le dieci','le undici','le dodici'];
 function shade(r,parent){const m=new THREE.MeshBasicMaterial({color:0,fog:false}),g=new THREE.Group();g.visible=false;(parent||r.group).add(g);
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,1.9,10),m);b.position.y=.95;g.add(b);
@@ -88,8 +88,8 @@ atr:{name:'Atrio',amb:{tick:1},
     door(-5.98,3,PI/2);door(4.5,-5.98,0);door(5.98,-4.8,-PI/2);door(0,5.98,PI,2,3);
     // scalone e ballatoio
     for(let i=0;i<12;i++){const h=(i+1)*.25,z=-1-i*.25-.125;box(3.6,h,.25,Mt.wood,0,h/2,z,1);box(1.9,.02,.25,M({color:0x4a1012}),0,h+.01,z,0);}
-    r.cols.push([-1.95,1.95,-4.05,-.85]);box(12,.3,2,Mt.wood,0,2.85,-5,1);
-    box(1.6,2.6,.05,new THREE.MeshBasicMaterial({color:0x0e130f}),0,4.3,-5.99,0);
+    box(12,.3,2,Mt.wood,0,2.85,-5,1);
+    door(0,-5.98,0,1.3,2.4,3);
     for(let x=-5.8;x<=5.8;x+=.3){if(Math.abs(x)<1.85)continue;limb(V(x,3,-4.05),V(x,3.9,-4.05),.025,Mt.wood);}
     box(4.2,.08,.1,Mt.wood,-3.9,3.95,-4.05,1);box(4.2,.08,.1,Mt.wood,3.9,3.95,-4.05,1);
     [-1.85,1.85].forEach(x=>{limb(V(x,1.1,-.9),V(x,3.95,-4.05),.04,Mt.wood);for(let i=0;i<12;i+=2){const z=-1.1-i*.25,y=(i+1)*.25;limb(V(x,y,z),V(x,y+.95,z),.02,Mt.wood);}
@@ -114,7 +114,15 @@ atr:{name:'Atrio',amb:{tick:1},
     [-2,2].forEach(zc=>{const z0=zc-.8,z1=zc+.8,P=(y,z)=>{const s=y/10;return[6-14*s,0,z-3*s];};
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([[6,4.8,z0],[6,4.8,z1],[6,1.2,z1],[6,1.2,z0],P(4.8,z0),P(4.8,z1),P(1.2,z1),P(1.2,z0)].flat(),3));
       geo.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);add(r,new THREE.Mesh(geo,bm));});
-    r.fig=shade(r);r.fig.position.set(.15,3,-5.75);r.next=25;},
+    r.fig=shade(r);r.fig.position.set(.15,3,-5.75);r.next=25;
+    // scalone: rampa percorribile, ringhiere laterali, ballatoio a quota 3
+    const rails=[[-2.05,-1.85,-4.05,-.85],[1.85,2.05,-4.05,-.85]];
+    r.low=r.cols.concat(rails,[[-1.95,1.95,-4.2,-3.95]]);
+    r.up=rails.concat([[-6.4,6.4,-6.4,-6],[-6.4,-6,-6.4,-3],[6,6.4,-6.4,-3],[-6.1,-1.85,-4.2,-3.95],[1.85,6.1,-4.2,-3.95]]);},
+  colsFor(y){return y>1.5?this.up:this.low;},
+  ground(x,z,y){if(Math.abs(x)<1.85&&z<-.9&&z>-4)return Math.min(3,-(z+.9)*.97);return y>1.5&&z<=-3.9?3:0;},
+  route(C,P){const up=P.y>1.5;if((C.y>1.5)===up)return null;const onRamp=Math.abs(C.x)<1.85&&C.z<-.6&&C.z>-4.2;
+    return up?(onRamp?[0,-4.8]:[0,-.7]):(onRamp?[0,-.3]:[0,-4.4]);},
   enter(r,first){if(first)setTimeout(()=>{sfx.thud();G.say("Alle tue spalle il portone si chiude con un colpo sordo. Quando provi a riaprirlo, non si muove.");},600);},
   update(r,dt,t,c){r.pend.rotation.z=Math.sin(t*PI)*.22;
     if(t>r.next&&!c.paused&&!c.threat&&!S.flags.kStudio){r.fig.visible=true;r.figEnd=t+1.6;r.next=t+35+R()*25;G.scare(1.6);sfx.thud();}
@@ -126,7 +134,7 @@ atr:{name:'Atrio',amb:{tick:1},
     {x:-4.3,z:-3.2,r:1.1,fn:clock},
     {x:5.4,z:-2,r:1.2,t:'Fuori, solo nebbia. Non si vede nemmeno il cancello.'},
     {x:5.4,z:2,r:1.3,t:"Il vetro è appannato. Dall'esterno, qualcuno ci ha passato sopra una mano."},
-    D(0,-.45,'bal',0,1,0,{label:'Sali'}),
+    D(0,-5.45,'bal',0,1,0,{lvl:1,r:1}),
     D(-5.4,3,'lib',4.2,3,PI/2),
     D(5.4,-4.8,'sal',-4.2,0,-PI/2),
     D(4.5,-5.4,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
@@ -218,7 +226,7 @@ bal:{name:'Ballatoio',
   update(r,dt,t){if(r.fig.visible&&t>r.figEnd)r.fig.visible=false;},
   shots:[{in:(x)=>x<0,p:[5.6,3,1.7],t:[-2.5,1,-1]},{in:()=>true,p:[-5.6,3,1.7],t:[2.5,1,-1]}],
   get hs(){return[
-    D(0,1.4,'atr',0,.3,PI,{r:1,label:'Scendi'}),
+    D(0,1.4,'atr',0,-4.6,PI,{r:1,ay:3}),
     D(-3,-1.4,'cam',0,3.2,0,{r:1.1,need:'kCamera',lock:'Chiusa a chiave.'}),
     {x:3,z:-1.4,r:1.1,t:"Chiusa. Dall'altra parte qualcuno canticchia una ninna nanna. Poi smette."},
     {x:0,z:-1.4,r:.9,t:'Una fila di antenati Fosca. Tutti con la stessa espressione: come chi trattiene il fiato.'}];}},
