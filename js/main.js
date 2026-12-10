@@ -140,6 +140,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   if(ap>=0&&ap<1){H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
     if(!hitDone&&ap>.55){hitDone=true;const c=target(1.6,.35);if(c){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;c.stun(t);sfx.hit();move(C,dx/d*1.2,dz/d*1.2,.35,room.cols);}}}
   else H.armL.rotation.x=-Math.sin(phase)*sw*.8;
+  if(H.rig)H.rig(dt,phase,Math.abs(spd)/1.6,ap>=0&&ap<1?ap:-1);
   // inquadratura fissa
   const lk=keys.has('KeyJ')-keys.has('KeyL'),lp=keys.has('KeyI')-keys.has('KeyK');
   if(lk||lp){lookYaw+=lk*1.2*dt;lookPitch+=lp*.8*dt;lookEnd=t+2.5;}

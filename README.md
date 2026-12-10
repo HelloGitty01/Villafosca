@@ -23,5 +23,5 @@ Touch: joystick a sinistra, pulsanti a destra, trascina sullo schermo per ruotar
 
 Modelli 3D da Sketchfab, con licenza Sketchfab Standard:
 
-- «Portrait of a Young Man in a Coat» di meayanamirey - https://sketchfab.com/3d-models/portrait-of-a-young-man-in-a-coat-a01c419de69e43b18bb1865370f5c5e1
+- «Businessman Character [Ankit] Rigged» di ankitanimationstudio - https://sketchfab.com/3d-models/businessman-character-ankit-rigged-99d48204e75d4c63b432f37b73bddc9f (texture ridotte e convertite in WebP)
 - «Polyart Zombies with Animations Free Pack» di Denys Almaral - https://sketchfab.com/3d-models/polyart-zombies-with-animations-free-pack-d9bcfdd88f5348549bc947226af7c314

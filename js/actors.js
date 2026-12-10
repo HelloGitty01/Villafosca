@@ -73,14 +73,40 @@ export class Risalito{
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
 const ZOMBIES=['rig_CharRoot009','rig_CharRoot007','rig_CharRoot005','rig_CharRoot008','rig_CharRoot006'];
-export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[1751520,7194056];
+export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[3214024,7194056];
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
-  const man=get(['models/perito.glb','/_blob/782763d0ecd21373831d915dd5a5fb10'],prog(0)).then(g=>{
-    const m=g.scene;m.scale.setScalar(.92);m.rotation.y=Math.PI;m.position.y=.92;m.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  const man=get(['models/perito.glb','/_blob/7e8b504a1333adf64f8435436a6eb1c5'],prog(0)).then(g=>{
+    const m=g.scene;m.rotation.y=Math.PI;m.scale.setScalar(.97);
+    // abiti in toni d'epoca: niente occhiali, completo marrone scuro, scarpe nere
+    m.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;const nm=n.material.name||'';
+      if(/glasses/i.test(nm))n.visible=false;
+      if(/look/i.test(nm)){n.material=n.material.clone();n.material.color.setRGB(.5,.42,.34);n.material.roughness=.95;}
+      if(/shoes/i.test(nm)){n.material=n.material.clone();n.material.color.setRGB(.2,.16,.13);}});
     for(const ch of H.body.children)if(ch.isMesh)ch.visible=false;H.legL.visible=H.legR.visible=false;H.armL.children[0].visible=false;
-    H.body.add(m);H.lantern.position.set(.36,.86,-.06);H.armL.position.set(-.34,.98,0);H.poker.position.set(0,-.05,0);H.model=m;});
+    H.body.add(m);H.model=m;m.updateMatrixWorld(true);
+    const B={};m.traverse(n=>{if(n.isBone)B[n.name.replace(/_\d+$/,'')]=n;});
+    const mixer=new THREE.AnimationMixer(m);if(g.animations[0])mixer.clipAction(g.animations[0]).play();
+    // cappello a tesa larga, attaccato alla testa
+    const hat=new THREE.Group(),felt=M({color:0x221a14,roughness:.9});
+    const br=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.015,20),felt),cr=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.12,20),felt),bd=new THREE.Mesh(new THREE.CylinderGeometry(.122,.122,.03,20),Mt.dark);
+    cr.position.y=.065;bd.position.y=.025;for(const o of[br,cr,bd]){o.castShadow=true;hat.add(o);}
+    const hp=B.Head.getWorldPosition(new THREE.Vector3());hat.position.set(hp.x,H.g.position.y+1.77,hp.z+.01);scene.add(hat);B.Head.attach(hat);
+    // lanterna nella destra, attizzatoio nella sinistra
+    B.RightHand.add(H.lantern);B.LeftHand.add(H.poker);
+    const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=new THREE.Vector3(),ax=new THREE.Vector3(),hq=new THREE.Quaternion();
+    function rot(b,a){if(!b||!a)return;b.parent.getWorldQuaternion(q);ax.set(1,0,0).applyQuaternion(H.g.quaternion).applyQuaternion(q.invert());b.quaternion.premultiply(q2.setFromAxisAngle(ax,a));}
+    function hang(o,hand,off,extra){hand.getWorldQuaternion(q);hand.getWorldScale(v);H.g.getWorldQuaternion(hq);if(extra)hq.multiply(q2.setFromAxisAngle(ax.set(1,0,0),extra));
+      o.quaternion.copy(q).invert().multiply(hq);o.position.copy(off).applyQuaternion(q.clone().invert()).divide(v);}
+    const offL=new THREE.Vector3(0,-.1,-.02),offP=new THREE.Vector3(0,-.02,0);
+    // camminata e colpo procedurali sopra l'animazione di attesa
+    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const s=Math.sin(ph),k=Math.min(amp,1.6);
+      rot(B.LeftUpLeg,.55*k*s);rot(B.RightUpLeg,-.55*k*s);
+      rot(B.LeftLeg,-.9*k*Math.max(0,Math.sin(ph+1.3)));rot(B.RightLeg,-.9*k*Math.max(0,Math.sin(ph+1.3+Math.PI)));
+      rot(B.Spine1,.08*k);rot(B.RightArm,.25+.08*k*s);rot(B.RightForeArm,.35);
+      if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));else rot(B.LeftArm,-.45*k*s);
+      hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
   const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];
     CR.forEach((c,i)=>{const rig=src.getObjectByName(ZOMBIES[i%ZOMBIES.length]);if(!rig)return;
