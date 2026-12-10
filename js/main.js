@@ -1,9 +1,10 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock} from './core.js';
-import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop} from './audio.js';
+import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume} from './audio.js';
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS} from './rooms.js';
 import {loadVeg} from './veg.js';
+import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
@@ -76,7 +77,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);}
+function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -107,7 +108,18 @@ const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='f
 function toMenu(){const intro=$('intro');
   if(intro.style.display==='none'&&alive){if(userPause)togglePause();$('note').style.display='none';snapshot();saved=lastSnap;$('cont').style.display='inline-block';paused=true;hold(true);intro.style.display='flex';keys.clear();themePlay();}
   else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);themeStop();restore(lastSnap);}}
-let inMenu=false,nextGhost=0;
+let inMenu=false,nextGhost=0,stickF=null;
+// ---------- opzioni: visuale, volume, nome della stanza ----------
+const OPT={cam:'cine',vol:60,rn:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
+const saveOpt=()=>{try{localStorage.setItem('vfOpt',JSON.stringify(OPT));}catch(e){}};
+function syncOpt(){document.querySelectorAll('#opt [data-cam]').forEach(b=>b.classList.toggle('sel',b.dataset.cam===OPT.cam));
+  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
+document.querySelectorAll('#opt [data-cam]').forEach(b=>b.onclick=()=>{OPT.cam=b.dataset.cam;lastShot=null;saveOpt();syncOpt();});
+document.querySelectorAll('#opt [data-rn]').forEach(b=>b.onclick=()=>{OPT.rn=+b.dataset.rn;saveOpt();syncOpt();});
+$('vol').oninput=()=>{OPT.vol=+$('vol').value;saveOpt();setVolume(OPT.vol/100);};
+$('optB').onclick=$('optP').onclick=()=>{syncOpt();$('opt').style.display='flex';};$('optX').onclick=()=>{$('opt').style.display='none';};
+syncOpt();
+let rnT=0;function roomName(){if(!OPT.rn||!room.name)return;const e=$('rname');e.textContent=room.name;e.classList.add('show');clearTimeout(rnT);rnT=setTimeout(()=>e.classList.remove('show'),2600);}
 function togglePause(){const ov=['intro','dead','end'].some(id=>$(id).style.display&&$(id).style.display!=='none');if(ov&&!userPause)return;
   if($('intro').style.display!=='none'&&!userPause)return;
   userPause=!userPause;if(userPause){prePause=paused;paused=true;}else paused=prePause;$('pause').style.display=userPause?'flex':'none';hold(userPause);keys.clear();}
@@ -116,6 +128,7 @@ addEventListener('blur',()=>{if(!userPause&&$('intro').style.display==='none'&&a
 const keys=new Set();let jx=0,jy=0,sid=null;
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
+  if(e.code==='KeyV'&&!e.repeat&&inGame()){OPT.cam=OPT.cam==='cine'?'spalle':'cine';lastShot=null;saveOpt();syncOpt();return;}
   if(e.code==='Escape'&&!e.repeat){toMenu();return;}
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
@@ -153,22 +166,28 @@ Promise.all([loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Ma
   loadVeg().then(()=>ROOMS.est.plantTrees(ROOMS.est))])
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
 $('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();themeStop();nextGhost=t+40+R()*40;S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
-  say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>room.enter(room,true,t));});
+  say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>{room.enter(room,true,t);roomName();});});
 $('cont').addEventListener('click',()=>{startAudio();themeStop();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
 try{if(sessionStorage.getItem('vfNew')){sessionStorage.removeItem('vfNew');const w=setInterval(()=>{if(!$('go').disabled){clearInterval(w);$('go').click();}},200);}}catch(e){}
 $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);else location.reload();});
 $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
-const clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
+const SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;const P=H.g.position;
   // movimento "tank"
   let fwd=0,turn=0,run=keys.has('ShiftLeft')||keys.has('ShiftRight');
   if(keys.has('ArrowUp')||keys.has('KeyW'))fwd=1;if(keys.has('ArrowDown')||keys.has('KeyS'))fwd=-1;
   if(keys.has('ArrowLeft')||keys.has('KeyA'))turn=1;if(keys.has('ArrowRight')||keys.has('KeyD'))turn=-1;
-  if(Math.abs(jy)>.2)fwd=-jy;if(Math.abs(jx)>.2)turn=-jx;if(Math.hypot(jx,jy)>.9&&jy<-.5)run=true;
+  // joystick touch: spingi verso l'alto e il perito va avanti sullo schermo, a destra va a destra;
+  // il riferimento della camera resta quello di quando hai toccato, così un cambio d'inquadratura non inverte la direzione
+  const jm=Math.hypot(jx,jy);let jh=null;
+  if(jm>.2){if(!stickF){const fx=camT.x-cam.position.x,fz=camT.z-cam.position.z,l=Math.hypot(fx,fz)||1;stickF=[fx/l,fz/l];}
+    const [fx,fz]=stickF,dx=fx*-jy+-fz*jx,dz=fz*-jy+fx*jx;jh=Math.atan2(-dx,-dz);fwd=Math.min(1,jm);if(jm>.9)run=true;}
+  else if(sid===null)stickF=null;
   if(msgOpen()&&!choices&&!userPause){const mv=fwd||turn;if(!mv)msgArmed=true;else if(msgArmed)closeMsg();}
   let spd=0;
+  if(jh!==null&&!paused&&alive){let d=jh-heading;d=Math.atan2(Math.sin(d),Math.cos(d));heading+=Math.sign(d)*Math.min(Math.abs(d),9*dt);if(Math.abs(d)>1.2)fwd*=.15;}
   if(!paused&&alive){heading+=turn*2.4*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
   H.g.rotation.y=heading;
@@ -188,13 +207,16 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   const zk=(keys.has('Equal')||keys.has('NumpadAdd')||keys.has('KeyU'))-(keys.has('Minus')||keys.has('NumpadSubtract')||keys.has('KeyO'));if(zk)zoomBy(Math.exp(-zk*dt*1.2));
   if(t>lookEnd){const k=1-Math.min(1,dt*1.5);lookYaw*=k;lookPitch*=k;zoom=1+(zoom-1)*k;}
   lookYaw=Math.max(-1,Math.min(1,lookYaw));lookPitch=Math.max(-.35,Math.min(.45,lookPitch));
-  const s0=room.shots.find(q=>q.in(P.x,P.z)),s={p:s0.p.call?s0.p(P):s0.p,t:s0.t.call?s0.t(P):s0.t};
+  let s0=room.shots.find(q=>q.in(P.x,P.z)),s={p:s0.p.call?s0.p(P):s0.p,t:s0.t.call?s0.t(P):s0.t};
+  // visuale dalle spalle: dietro al perito, un po' a destra; il bersaglio è scritto in modo che, mescolato col perito come nelle inquadrature fisse, cada poco davanti a lui
+  if(OPT.cam==='spalle'){s0=SHOULDER;const sx=-Math.sin(heading),sz=-Math.cos(heading),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
+    s={p:[P.x-sx*2.5-sz*.45,P.y+2.05,P.z-sz*2.5+sx*.45],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}
   if(s0!==lastShot){lastShot=s0;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
-  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*1.8));
+  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER?7:1.8)));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
   let cd=rad*zoom;const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
-  if(Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
+  if(s0===SHOULDER||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
   cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06),camT.z+dir.z*cd);cam.lookAt(camT);
   // lanterna e luci
   const scared=t<scareEnd;
@@ -214,9 +236,12 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
     projM.position.set(proj.sx+(proj.tx-proj.sx)*k,1.1+Math.sin(k*Math.PI)*.8-k,proj.sz+(proj.tz-proj.sz)*k);
     if(k>=1){projM.visible=false;fire={x:proj.tx,z:proj.tz,end:t+4};proj=null;sfx.fire();}}
   if(fire){const life=fire.end-t;
-    if(life<=0){fire=null;fireM.visible=false;fireL.intensity=0;}
-    else{const k=Math.min(1,life);fireM.visible=true;fireM.position.set(fire.x,.45+(room.water||0),fire.z);fireM.scale.set(1.2*k,(1+.3*Math.sin(t*17))*k,1.2*k);
-      fireL.position.set(fire.x,.8,fire.z);fireL.intensity=(3+Math.sin(t*23))*k;
+    if(life<=0){fire=null;fireL.intensity=0;}
+    else{const k=Math.min(1,life),y0=(room.water||0)+(room.ground?room.ground(fire.x,fire.z,P.y):0);
+      if(!fire.sc&&!room.water){fire.sc=scorch(1.8);fire.sc.position.set(fire.x,y0+.02,fire.z);room.group.add(fire.sc);fire.sc.material.opacity=0;}
+      if(fire.sc)fire.sc.material.opacity=Math.min(.9,fire.sc.material.opacity+dt*.4);
+      if(!paused)burn(fire.x,y0+.02,fire.z,.55*Math.min(1,k+.3),.35*k,k,dt);
+      fireL.position.set(fire.x,y0+.7,fire.z);fireL.intensity=(4+Math.sin(t*23)+R()*.6)*k;
       for(const c of CR)if(c.room===cur&&c.active&&Math.hypot(c.g.position.x-fire.x,c.g.position.z-fire.z)<1.1)c.ignite();}}
   // Risaliti
   let dist=99;threat=false;
@@ -230,7 +255,9 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
   // presenze: quando il protagonista è solo, ogni tanto un respiro nel buio
   if(!threat&&!paused&&alive&&t>nextGhost){if(nextGhost)ghost();nextGhost=t+55+R()*70;}
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
+  hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);oilB.classList.toggle('ctx',threat&&alive&&dist<8&&S.oil>0);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
+  fxUpdate(paused?0:dt);
   // morte, effetti
   if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}
   const u=film.uniforms;u.uHurt.value=Math.max(S.hp<2?.22:S.hp<3?.08:0,u.uHurt.value-dt*.8);u.uScare.value=scared?1:Math.max(0,u.uScare.value-.02);
@@ -240,4 +267,11 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;con
       if(d<h.r&&d<best&&!fired.has(h)&&!(h.on&&!h.on())&&(h.lvl||0)===(P.y>1.5?1:0)){best=d;hit=h;}}
     if(hit){fired.add(hit);trigger(hit);}}
   u.uTime.value=t;composer.render();});
+// ---------- app installabile: icona sul telefono, schermo intero, funziona anche offline ----------
+{const ib=$('inst');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)ib.style.display='inline-block';});
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios&&!standalone&&!/claude/.test(location.hostname))ib.style.display='inline-block';
+  ib.onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice;}catch(e){}dp=null;ib.style.display='none';}else if(ios)alert('Per installare Villafosca: tocca il pulsante Condividi di Safari (il quadrato con la freccia) e scegli «Aggiungi alla schermata Home».');};
+  addEventListener('appinstalled',()=>{ib.style.display='none';});}
 }

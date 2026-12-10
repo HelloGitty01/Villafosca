@@ -19,6 +19,12 @@ Three.js viene caricato da CDN; texture e audio sono generati via codice.
 Tastiera: frecce o WASD, Maiusc per correre, ci si avvicina alle cose per esaminarle, E/Spazio chiude i messaggi, F per colpire, R per lanciare olio, trascina col mouse (o I J K L) per ruotare la visuale, rotella (o + e −) per lo zoom.
 Touch: joystick a sinistra, pulsanti a destra, trascina sullo schermo per ruotare la visuale, due dita per lo zoom.
 
+## App, opzioni e controlli touch
+
+Installabile come app (manifest e service worker; su iPhone: Condividi → Aggiungi alla schermata Home), funziona anche offline dopo il primo avvio.
+Opzioni: visuale cinematografica o dalle spalle (tasto V), volume, nome della stanza all'ingresso.
+Touch: joystick a destra relativo allo schermo (spingi in su e il perito va avanti), Colpisci e Olio a sinistra quando servono.
+
 ## Crediti
 
 Modelli 3D da Sketchfab, con licenza Sketchfab Standard:

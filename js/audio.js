@@ -1,9 +1,9 @@
 // Villafosca - audio: sintesi Web Audio + campioni (versi dei Risaliti, porta, presenze, tema)
 const R=Math.random;
-let ac=null,master,noise,growl,deep,tickOn=false;
+let VOL=1,ac=null,master,noise,growl,deep,tickOn=false;
 export const audioOn=()=>!!ac;
 export function startAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
-  master=ac.createGain();master.gain.value=.6;master.connect(ac.destination);
+  master=ac.createGain();master.gain.value=.6*VOL;master.connect(ac.destination);
   [[55,.08],[55.6,.08],[82.5,.025]].forEach(([f,v])=>{const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=v;o.connect(g).connect(master);o.start();});
   noise=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
   loadSamples();
@@ -110,5 +110,6 @@ sfx.slam=()=>{if(!play('door_slam',1))boom(70,28,.9,1.6);};
 // ---------- tema principale (menu e sigla), fuori dal contesto audio così suona anche col gioco sospeso ----------
 let theme=null,themeFade=null;
 export function themePlay(){if(!theme){theme=new Audio('audio/main_theme.mp3');theme.loop=true;theme.onerror=()=>{if(BLOB.main_theme&&!theme.src.includes('_blob')){theme.src='/_blob/'+BLOB.main_theme;theme.play().catch(()=>{});}};}
-  clearInterval(themeFade);theme.volume=.75;const p=theme.play();return p?p.then(()=>true).catch(()=>false):Promise.resolve(true);}
+  clearInterval(themeFade);theme.volume=.75*VOL;const p=theme.play();return p?p.then(()=>true).catch(()=>false):Promise.resolve(true);}
 export function themeStop(){if(!theme||theme.paused)return;clearInterval(themeFade);themeFade=setInterval(()=>{theme.volume=Math.max(0,theme.volume-.05);if(theme.volume<=0){clearInterval(themeFade);theme.pause();}},80);}
+export function setVolume(v){VOL=v;if(ac)master.gain.setTargetAtTime(.6*v,ac.currentTime,.05);if(theme&&!theme.paused)theme.volume=.75*v;}
