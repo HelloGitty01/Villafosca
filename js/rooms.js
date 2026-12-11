@@ -419,7 +419,7 @@ bal:{name:'Ballatoio',
   shots:[{in:(x)=>x<0,p:[5.6,3,1.7],t:[-2.5,1,-1]},{in:()=>true,p:[-5.6,3,1.7],t:[2.5,1,-1]}],
   get hs(){return[
     D(0,1.4,'atr',0,-4.6,PI,{r:1,ay:3}),
-    D(-3,-1.4,'cam',0,3.2,0,{r:1.1,need:'kCamera',lock:'Chiusa a chiave.'}),
+    D(-3,-1.4,'cam',0,3.2,0,{r:1.1,need:'kCamera',lock:"Chiusa a chiave. Sulla targhetta d'ottone: «Camera padronale». Le chiavi di una casa così stavano tutte appese da qualche parte, al piano di sotto: in cucina, forse."}),
     {x:3,z:-1.4,r:1.1,t:"Chiusa. Dall'altra parte qualcuno canticchia una ninna nanna. Poi smette."},
     {x:0,z:-1.4,r:.9,t:'Una fila di antenati Fosca. Tutti con la stessa espressione: come chi trattiene il fiato.'}];}},
 
@@ -528,12 +528,12 @@ function books(r,x,z,n=5){for(let i=0;i<n;i++){const b=add(r,new THREE.Mesh(new 
 function fallenChair(r,x,z,ry){const g=chair(x,z,ry);g.rotation.z=PI/2*.98;g.position.y=.26;return g;}
 function shards(r,x,z){const m=M({color:0xe0dccf,roughness:.4});for(let i=0;i<7;i++){const b=add(r,new THREE.Mesh(new THREE.CircleGeometry(.03+R()*.05,3+(i%3)),m));b.rotation.set(-PI/2,0,R()*6);b.position.set(x+(R()-.5)*.6,.014,z+(R()-.5)*.6);}}
 const EXTRA={
-  atr:r=>{for(const [x,z,a] of[[-6,-6,PI/4],[6,-6,-PI/4],[6,6,-3*PI/4],[-6,6,3*PI/4]])cobweb(x+Math.sign(-x)*.45,7.4,z+Math.sign(-z)*.45,a,1.4);shroud(-4.9,1.2,.6,1.6,.95);rubble(3.2,1.4,9,.5);papers(r,1.5,3,4,.6);fallenChair(r,3.8,3.2,.7);},
+  atr:r=>{for(const [x,z,a] of[[-6,-6,PI/4],[6,-6,-PI/4],[6,6,-3*PI/4],[-6,6,3*PI/4]])cobweb(x+Math.sign(-x)*.45,7.4,z+Math.sign(-z)*.45,a,1.4);rubble(3.2,1.4,9,.5);papers(r,1.5,3,4,.6);fallenChair(r,3.8,3.2,.7);},
   lib:r=>{books(r,-4,2,7);books(r,-2,-5,5);papers(r,.6,1.6,8,.9);fallenChair(r,1.9,1.4,2.1);rubble(3.6,-4,6,.4);},
-  sal:r=>{shroud(3.6,-3.4,1.3,.5,1.5);shards(r,-1.2,1.9);fallenChair(r,-3.6,2.7,.4);},
+  sal:r=>{shards(r,-1.2,1.9);fallenChair(r,-3.6,2.7,.4);},
   stu:r=>{papers(r,-.8,.8,9,.9);books(r,2.6,2.6,4);},
-  bil:r=>{shroud(2.3,-1.9,.9,.9,.95);rubble(-2.4,2,6,.4);},
-  cam:r=>{shroud(-2.6,2.4,.9,.9,.95);papers(r,2.4,1.6,3,.4);shards(r,1.8,-1.2);},
+  bil:r=>{rubble(-2.4,2,6,.4);},
+  cam:r=>{papers(r,2.4,1.6,3,.4);shards(r,1.8,-1.2);},
   cuc:r=>{shards(r,1.6,1.8);rubble(-3,-3,5,.3);},
   cap:r=>{papers(r,1.2,3.6,3,.5);}};
 for(const k in EXTRA){const ob=ROOMS[k].build;ROOMS[k].build=r=>{ob(r);EXTRA[k](r);};}
