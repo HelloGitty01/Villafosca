@@ -86,7 +86,7 @@ export class Risalito{
   // risveglio: non compare dal nulla. Dall'acqua o da una pozza risale; altrimenti esce dalla porta più vicina, che si apre;
   // se non ci sono porte vicine, sfonda il pavimento (o la terra) e lascia una buca
   wake(){if(this.state!=='sleep')return;const info=G.roomInfo?G.roomInfo(this.room):{};
-    if(!this.pool&&!(info.water>.05)){let best=null,bd=7.5;for(const d of info.doors||[]){const dd=Math.hypot(d.x-this.hx,d.z-this.hz);if(dd<bd){bd=dd;best=d;}}
+    if(!this.fromPool&&!(info.water>.05)){let best=null,bd=7.5;for(const d of info.doors||[]){const dd=Math.hypot(d.x-this.hx,d.z-this.hz);if(dd<bd){bd=dd;best=d;}}
       if(best&&best.n){const n=best.n;this.state='emerge';this.emT=0;this.emFrom=[best.x+n[0]*.25,best.z+n[1]*.25];this.emTo=[best.x+n[0]*1.6,best.z+n[1]*1.6];
         this.g.position.set(this.emFrom[0],0,this.emFrom[1]);this.g.rotation.y=Math.atan2(-n[0],-n[1]);G.openDoor&&G.openDoor(best);sfx.creak();setTimeout(sfx.thud,400);return;}
       hole(this.room,this.hx,this.hz,info.out);}

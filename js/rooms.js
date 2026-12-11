@@ -581,4 +581,4 @@ const EXTRA={
   cuc:r=>{shards(r,1.6,1.8);rubble(-3,-3,5,.3);},
   cap:r=>{papers(r,1.2,3.6,3,.5);}};
 for(const k in EXTRA){const ob=ROOMS[k].build;ROOMS[k].build=r=>{ob(r);EXTRA[k](r);};}
-RIS.lib.pool=1; // la biblioteca: risale dalla pozza nera
+RIS.lib.fromPool=1; // la biblioteca: risale dalla pozza nera
