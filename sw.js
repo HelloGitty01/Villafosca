@@ -1,6 +1,6 @@
 // Villafosca: service worker. Il gioco si installa come app; i file arrivano dalla rete quando c'è,
 // altrimenti dalla copia salvata, così parte anche offline. Librerie e font dai CDN restano in cache.
-const V = 'villafosca-b38';
+const V = 'villafosca-b39';
 const CORE = ['./', './index.html', './manifest.webmanifest', './img/icon-192.png', './img/icon-512.png', './img/favicon-32.png', './img/logo.webp', './img/loading.jpg'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

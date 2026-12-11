@@ -72,7 +72,7 @@ export class Risalito{
       if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;this.A.rise.timeScale=-2.3;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
     else{this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}}
   // animazioni registrate dei Risaliti (Universal Animation Library 2, CC0): passaggio morbido da una all'altra
-  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(n.timeScale<0)n.time=Math.min(6,n.getClip().duration);if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
+  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(n.timeScale<0)n.time=Math.min(this.riseT0||6,n.getClip().duration);if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
   // carbonizzazione: b da 0 (intatto) a 1 (carbone)
   char(b){(this.mats||[this.mat]).forEach((m,i)=>{m.color.copy(this.base[i]).lerp(CHAR,b);m.roughness=.35+.65*b;m.metalness=.15*(1-b);});}
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
@@ -124,8 +124,8 @@ export class Risalito{
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
 let ANIM=null;
-export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[5059132,3443228];
-  const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
+export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot=[5059132,3443228,6384292];
+  const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1]+done[2])/(tot[0]+tot[1]+tot[2]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
   const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/e3f1a8c28354d9d10bcd6bf88c8c7573']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
@@ -188,10 +188,15 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
         swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
         L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}};});
   // i Risaliti: un solo modello animato (camminata, attese, tre attacchi, colpito, due morti, ruggito, corsa), con piccole differenze di statura
-  const zom=get(['models/risalito.glb','/_blob/2b7bda2ffc479466b8f2e724a6dd97fd'],prog(1)).then(g=>{const by=n=>g.animations.find(a=>a.name===n);
-    CR.forEach((c,i)=>{const k=skClone(g.scene);
-      // la risalita usa una copia della caduta: la stessa clip darebbe la stessa azione, e la morte verrebbe riprodotta al contrario
-      const set={idle:by(i%2?'idle1':'idle2'),walk:by('walk'),atk:by(['atk1','atk2','atk3'][i%3]),rise:by('death1')&&by('death1').clone(),hit:by('hit'),death1:by('death1'),death2:by('death2'),run:by('run'),roar:by('roar')};
+  // i Risaliti: due corpi animati. Quasi tutti uomini annegati; alcuni sono diventati altro, a quattro zampe, con il collo lungo e una faccia d'uomo
+  const zom=Promise.all([get(['models/risalito.glb','/_blob/2b7bda2ffc479466b8f2e724a6dd97fd'],prog(1)),get(['models/lupo.glb','/_blob/7ebb3b67e32faa9a7f248071ad221539'],prog(2)).catch(()=>null)]).then(([g,w])=>{
+    const by=(G0,n)=>G0.animations.find(a=>a.name===n);let plain=0;
+    CR.forEach((c,i)=>{const beast=w&&!c.beh&&!c.noBurn&&!c.noKill&&(plain++%3===2);let set,k,sc;
+      if(beast){k=skClone(w.scene);const d=by(w,'death');
+        set={idle:by(w,i%2?'idle':'idle2'),walk:by(w,'walk'),atk:by(w,i%2?'atk1':'atk2'),rise:d&&d.clone(),hit:by(w,'hit2'),death1:d};sc=1.12+(i*37%9)/100;c.riseT0=2.6;c.beast=1;}
+      else{k=skClone(g.scene);
+        // la risalita usa una copia della caduta: la stessa clip darebbe la stessa azione, e la morte verrebbe riprodotta al contrario
+        set={idle:by(g,i%2?'idle1':'idle2'),walk:by(g,'walk'),atk:by(g,['atk1','atk2','atk3'][i%3]),rise:by(g,'death1')&&by(g,'death1').clone(),hit:by(g,'hit'),death1:by(g,'death1'),death2:by(g,'death2'),run:by(g,'run'),roar:by(g,'roar')};sc=.93+(i*37%13)/100;}
       for(const n in set)if(!set[n])delete set[n];
-      const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(.93+(i*37%13)/100);c.setModel(holder,null,set);});});
+      const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(sc);c.setModel(holder,null,set);});});
   return Promise.all([man,zom]);}
