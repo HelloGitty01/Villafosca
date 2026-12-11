@@ -103,6 +103,8 @@ const hemi=scene.children.find(o=>o.isHemisphereLight);
 // i Risaliti escono dalle porte della stanza in cui si svegliano
 G.roomInfo=id=>{const r=ROOMS[id];return r?{doors:r.doors,water:r.water||0,out:!!(r.outdoor||id==='est'||/^(val|ter|pom|cim|dar|sln|cas)$/.test(id))}:{};};
 G.openDoor=d=>{d.anim={t0:t};};
+// la prima volta che la spada colpisce Leopoldo, il perito capisce che non lo potrà abbattere
+G.leoHit=()=>{if(S.flags.leoHitMsg)return;S.flags.leoHitMsg=1;setTimeout(()=>G.say("La lama lo apre, e lui non cade. È Leopoldo: la Fonte lo tiene in piedi. La spada può fermarlo per qualche istante, il tempo di scappare. Non di più."),700);};
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
 function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;

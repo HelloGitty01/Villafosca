@@ -97,7 +97,7 @@ export class Risalito{
     if(!dead)return;if(!this.pool){this.pool=new THREE.Mesh(poolGeo,bloodMat());this.pool.renderOrder=1;this.g.add(this.pool);}
     this.pool.visible=true;this.pool.position.set(0,.014,(R()-.5)*.4);this.pool.rotation.y=R()*6.3;this.poolMax=1.6+R()*.9;this.poolS=instant?this.poolMax:.15;this.pool.scale.setScalar(this.poolS/this.g.scale.x);}
   // colpito di spada: perde forza secondo il colpo; a zero crolla e non si rialza più
-  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,2.5);return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);this.bleed(0);return false;}
+  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,this.leo?4:2.5);this.bleed(0);if(this.leo&&G.leoHit)G.leoHit();return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);this.bleed(0);return false;}
     this.state='slain';this.slainT=0;this.follow=null;risVoice('defeated',2,0);
     if(this.A){const ks=['death1','death2'].filter(k=>this.A[k]);this.deathK=ks[(R()*ks.length)|0];if(this.deathK)this.A[this.deathK].timeScale=1.1+R()*.6;}
     this.g.rotation.y+=(R()-.5)*1.4;this.bleed(1);return true;}
@@ -214,5 +214,9 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
         // la risalita usa una copia della caduta: la stessa clip darebbe la stessa azione, e la morte verrebbe riprodotta al contrario
         set={idle:by(g,i%2?'idle1':'idle2'),walk:by(g,'walk'),atk:by(g,['atk1','atk2','atk3'][i%3]),rise:by(g,'death1')&&by(g,'death1').clone(),hit:by(g,'hit'),death1:by(g,'death1'),death2:by(g,'death2'),run:by(g,'run'),roar:by(g,'roar')};sc=.93+(i*37%13)/100;}
       for(const n in set)if(!set[n])delete set[n];
-      const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(sc);c.setModel(holder,null,set);});});
+      if(c.leo)sc=1.1;
+      const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(sc);
+      // Leopoldo si riconosce: più alto degli altri e più scuro, quasi nero, come chi è stato nell'acqua più a lungo
+      if(c.leo)k.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.multiplyScalar(.45);n.material.color.b*=1.25;}});
+      c.setModel(holder,null,set);});});
   return Promise.all([man,zom]);}
