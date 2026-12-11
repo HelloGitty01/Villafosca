@@ -84,11 +84,13 @@ export class Risalito{
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
 const ZOMBIES=['rig_CharRoot009','rig_CharRoot007','rig_CharRoot005','rig_CharRoot008','rig_CharRoot006'];
+let ANIM=null;
 export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[3214024,7194056];
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
-  const man=get(['models/perito.glb','/_blob/7e8b504a1333adf64f8435436a6eb1c5'],prog(0)).then(g=>{
+  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/cb93b670df6d564225d55ddcb3193ced']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
+  const man=Promise.all([get(['models/perito.glb','/_blob/7e8b504a1333adf64f8435436a6eb1c5'],prog(0)),anim]).then(([g])=>{
     const m=g.scene;m.rotation.y=Math.PI;m.scale.setScalar(.97);
     // abiti in toni d'epoca: niente occhiali, completo marrone scuro, scarpe nere
     m.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;const nm=n.material.name||'';
@@ -107,26 +109,29 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     function hang(o,hand,off,extra){hand.getWorldQuaternion(q);hand.getWorldScale(v);H.g.getWorldQuaternion(hq);if(extra)hq.multiply(q2.setFromAxisAngle(ax.set(1,0,0),extra));
       o.quaternion.copy(q).invert().multiply(hq);o.position.copy(off).applyQuaternion(q.clone().invert()).divide(v);}
     const offL=new THREE.Vector3(0,-.1,-.02),offP=new THREE.Vector3(0,-.02,0);
-    // camminata procedurale sopra l'animazione di attesa, costruita sulle curve reali del passo umano
-    // (angoli di anca, ginocchio e caviglia lungo il ciclo, dalla biomeccanica del cammino), interpolate in modo continuo
-    const G=(keys)=>u=>{const n=keys.length,x=((u%1)+1)%1*n,i=Math.floor(x),f=x-i,p0=keys[(i-1+n)%n],p1=keys[i],p2=keys[(i+1)%n],p3=keys[(i+2)%n];
-      return(.5*((2*p1)+(-p0+p2)*f+(2*p0-5*p1+4*p2-p3)*f*f+(-p0+3*p1-3*p2+p3)*f*f*f))*Math.PI/180;};
-    //            0%  10%  20%  30%  40%  50%  60%  70%  80%  90%   (0% = appoggio del tallone)
-    const HIP=G([ 24,  20,  11,   3,  -5, -10,  -6,   9,  21,  26]);
-    const KNEE=G([ 4,  17,  14,   7,   5,  10,  36,  58,  42,  12]);
-    const ANK=G([  0,  -6,   2,   6,   9,   3, -14,  -6,   3,   1]);
-    let K=0,KR=0;
-    H.rig=(dt,ph,amp,atk)=>{mixer.update(dt);const back=amp<0;K+=(Math.min(Math.abs(amp),1.8)-K)*Math.min(1,dt*5);const k=Math.min(K,1),run=Math.max(0,K-1);
-      const u=(back?-ph:ph)/(2*Math.PI);
-      const leg=(up,knee,foot,v)=>{rot(up,HIP(v)*k*(1+.35*run));rot(knee,-KNEE(v)*k*(1+.5*run));rot(foot,ANK(v)*k);};
-      leg(B.LeftUpLeg,B.LeftLeg,B.LeftFoot,u);leg(B.RightUpLeg,B.RightLeg,B.RightFoot,u+.5);
-      // bacino: ruota col passo e si inclina verso la gamba in volo; il busto compensa e la testa resta stabile
-      const c=Math.cos(2*Math.PI*u),s2=Math.sin(2*Math.PI*u);
-      rot(B.Hips,.07*k*c,AY);rot(B.Hips,-.045*k*s2,AZ);rot(B.Spine,.05*k+.08*run);rot(B.Spine1,-.09*k*c,AY);rot(B.Spine2,.03*k*s2,AZ);
-      if(B.Neck)rot(B.Neck,.04*k*c,AY);if(B.Head)rot(B.Head,-.03*k-.05*run,AX);
-      // braccia: oscillano in opposizione alle gambe, con il gomito che si piega un poco in avanti
-      rot(B.RightArm,.2+.05*k*c);rot(B.RightForeArm,.38+.04*k*Math.max(0,c));
-      if(atk>=0){rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));}else{rot(B.LeftArm,-.26*k*c*(1+run));rot(B.LeftForeArm,.18+.22*k*(.5-.5*c));}
+    // animazioni registrate (Universal Animation Library di Quaternius, CC0), adattate allo scheletro del perito:
+    // attesa, camminata, corsa leggera e corsa si mescolano secondo la velocità; la camminata va a ritroso quando arretra
+    const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);A[k]=mixer.clipAction(c);}
+    const loco=A.idle&&A.walk&&A.jog;mixer.stopAllAction();
+    if(loco){for(const k of['idle','walk','jog'])A[k].play();A.idle.setEffectiveWeight(1);A.walk.setEffectiveWeight(0);A.jog.setEffectiveWeight(0);}
+    else if(g.animations[0])mixer.clipAction(g.animations[0]).play();
+    for(const k of['hit','pick'])if(A[k]){A[k].setLoop(THREE.LoopOnce);A[k].clampWhenFinished=false;}
+    if(A.death){A.death.setLoop(THREE.LoopOnce);A.death.clampWhenFinished=true;}
+    let W=[1,0,0];
+    H.play=(k,w=1)=>{const a=A[k];if(!a)return;a.reset();a.setEffectiveWeight(w);a.play();};
+    H.die=()=>{if(!A.death)return;for(const k of['idle','walk','jog'])A[k]&&A[k].fadeOut(.3);A.death.reset().fadeIn(.2).play();};
+    H.revive=()=>{if(!loco)return;A.death&&A.death.stop();for(const k of['idle','walk','jog']){A[k].stop();A[k].play();}W=[1,0,0];};
+    H.rig=(dt,ph,amp,atk)=>{
+      if(loco&&!(A.death&&A.death.isRunning())){const v=Math.abs(amp)*1.6,dir=amp<0?-1:1;
+        // pesi: fermo → attesa; fino a 1.6 m/s camminata; oltre, verso la corsa leggera
+        const tw=v<.05?[1,0,0]:v<=1.7?[Math.max(0,1-v/.6),Math.min(1,v/.6),0]:[0,Math.max(0,1-(v-1.7)/1),Math.min(1,(v-1.7)/1)];
+        for(let i=0;i<3;i++)W[i]+=(tw[i]-W[i])*Math.min(1,dt*8);
+        A.idle.setEffectiveWeight(W[0]);A.walk.setEffectiveWeight(W[1]);A.jog.setEffectiveWeight(W[2]);
+        A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}
+      mixer.update(dt);
+      // la destra regge la lanterna un po' avanti, senza farla dondolare troppo; la sinistra colpisce con l'attizzatoio
+      rot(B.RightArm,.22);rot(B.RightForeArm,.25);
+      if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));
       hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
   const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];

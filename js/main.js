@@ -60,7 +60,7 @@ Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
     if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con R puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
     else say('Altro olio per la lanterna.',cb);},
   damage(n){if(!alive)return;S.hp-=n;film.uniforms.uHurt.value=1;sfx.hurt();if(S.hp<=0){alive=false;deadT=t;}},
-  hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;risVoice('attack',0,0);const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
+  hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;risVoice('attack',0,0);if(H.play&&S.hp>1)H.play('hit',.8);const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
   heal(){S.hp=3;},
   scare(d){scareEnd=t+d;},
   card(a,b){const c=$('card');c.innerHTML='';const s=document.createElement('small');s.textContent=a;const h=document.createElement('div');h.textContent=b;c.append(s,h);
@@ -89,7 +89,7 @@ function snapshot(){const P=H.g.position;
   try{localStorage.setItem(KEY,lastSnap);}catch(e){}}
 function restore(js){const d=JSON.parse(js);Object.assign(S,{flags:{...d.S.flags},items:{...d.S.items},docs:[...(d.S.docs||[])],oil:d.S.oil,hp:d.S.hp,clockH:d.S.clockH});
   drawClock(S.clockH);CR.forEach((c,i)=>c.load(d.cr[i]));show(d.cur);H.g.position.set(d.x,d.y||0,d.z);heading=d.h;
-  alive=true;H.g.rotation.z=0;inv=t+1.5;film.uniforms.uHurt.value=0;refreshPicks();updHud();$('dead').style.display='none';paused=false;armAll();}
+  alive=true;H.g.rotation.z=0;if(H.dead){H.dead=0;H.revive&&H.revive();}inv=t+1.5;film.uniforms.uHurt.value=0;refreshPicks();updHud();$('dead').style.display='none';paused=false;armAll();}
 
 // ---------- azioni ----------
 const fwdV=()=>[-Math.sin(heading),-Math.cos(heading)];
@@ -228,7 +228,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
-  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?-.024*Math.cos(2*phase)*Math.min(Math.abs(spd)/1.6,1.4):Math.abs(Math.cos(phase))*.06*sw;
+  H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?0:Math.abs(Math.cos(phase))*.06*sw;
   if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08?sfx.wade:sfx.step)();}
   // attizzatoio
   const ap=(t-atkT)/.35;
@@ -301,7 +301,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   fxUpdate(paused?0:dt);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
-  if(!alive){H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>1.2)$('dead').style.display='flex';}
+  if(!alive){if(H.die){if(!H.dead){H.dead=1;H.die();}}else H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>(H.die?2.2:1.2))$('dead').style.display='flex';}
   const u=film.uniforms;u.uHurt.value=Math.max(S.hp<2?.22:S.hp<3?.08:0,u.uHurt.value-dt*.8);u.uScare.value=scared?1:Math.max(0,u.uScare.value-.02);
   u.uFade.value+=(fadeTo-u.uFade.value)*Math.min(1,dt*10);
   // cosa si può esaminare
