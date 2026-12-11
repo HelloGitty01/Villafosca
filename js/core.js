@@ -208,11 +208,8 @@ export function makeSword(){const g=new THREE.Group();
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.016,.018,.17,8),leather);g.add(grip);
   const pom=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),Mt.brass);pom.position.y=-.1;g.add(pom);
   return g;}
-export function flask(id,x,z,y=0){const g=new THREE.Group();g.position.set(x,y,z);add(g);
-  const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.22,10),new THREE.MeshStandardMaterial({color:0x6a4010,roughness:.15,metalness:.1,emissive:0x2a1400}));b.position.y=.11;b.castShadow=true;g.add(b);
-  const n=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.08,8),M({color:0x8a7050}));n.position.y=.26;g.add(n);
-  const l=new THREE.PointLight(0xffb060,.25,1.2,2);l.position.y=.35;g.add(l);pick(id,g);
-  return{x,z,r:1.1,on:()=>!S.flags[id],fn:()=>G.takeOil(id)};}
+// le fiasche d'olio non ci sono più (niente lanterna): resta un punto inerte, così le stanze che lo citano non cambiano
+export function flask(id,x,z,y=0){return{x,z,r:0,on:()=>false,fn:()=>{}};}
 
 // ---------- collisioni ----------
 // ostacoli: [x0,x1,z0,z1] rettangolo, {o:[x,z,r]} cerchio, {i:[x,z,R]} confine circolare interno

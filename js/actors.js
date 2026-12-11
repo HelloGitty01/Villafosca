@@ -21,9 +21,28 @@ export const H={};
   const L=H.lantern=new THREE.Group();L.position.set(.34,1.13,-.24);b.add(L);
   const lf=new THREE.Mesh(new THREE.BoxGeometry(.13,.02,.13),Mt.dark);L.add(lf);const lb=lf.clone();lb.position.y=-.2;L.add(lb);
   H.glass=new THREE.Mesh(new THREE.BoxGeometry(.1,.18,.1),new THREE.MeshStandardMaterial({color:0,emissive:0xffa64d,emissiveIntensity:4}));H.glass.position.y=-.1;L.add(H.glass);
-  const l=H.lamp=new THREE.PointLight(0xffa860,14,16,2);l.position.set(0,-.1,-.12);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.004;l.shadow.normalBias=.03;l.shadow.camera.near=.12;L.add(l);
+  const l=H.lamp=new THREE.PointLight(0xffa860,14,16,2);l.position.set(0,-.1,-.12);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.004;l.shadow.normalBias=.03;l.shadow.camera.near=.12;
   // la spada (l'oggetto si chiama ancora poker nel salvataggio, per compatibilità con le partite già iniziate)
   H.poker=new THREE.Group();H.poker.add(makeSword());H.poker.position.set(-.05,-.6,.05);H.poker.rotation.x=Math.PI;H.poker.visible=false;H.armL.add(H.poker);}
+
+// ---------- sangue dei Risaliti: verde nerastro, denso, lucido come l'acqua della Fonte ----------
+const BLOOD=new THREE.Color(0x13210e);
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);
+  const rg=(x,y,r,a)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.7,`rgba(255,255,255,${a})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();};
+  rg(128,128,70,1);for(let i=0;i<14;i++){const a=i/14*6.283+Math.sin(i*7)*.4,d=40+((i*53)%40);rg(128+Math.cos(a)*d,128+Math.sin(a)*d,18+((i*31)%26),1);}
+  for(let i=0;i<10;i++){const a=i*1.9,d=95+((i*17)%25);rg(128+Math.cos(a)*d,128+Math.sin(a)*d,5+((i*13)%7),1);}
+  const t=new THREE.CanvasTexture(c);return t;})();
+const poolGeo=new THREE.PlaneGeometry(1,1);poolGeo.rotateX(-Math.PI/2);
+const bloodMat=()=>new THREE.MeshStandardMaterial({color:BLOOD,roughness:.12,metalness:.15,alphaMap:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+const DROPS=[],SPLATS=[],dropGeo=new THREE.SphereGeometry(.025,6,4),dropMat=new THREE.MeshStandardMaterial({color:BLOOD,roughness:.2});
+function spray(room,x,y,z,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(dropGeo,dropMat);m.position.set(x,y,z);scene.add(m);
+  DROPS.push({m,room,vx:(R()-.5)*2.2,vy:R()*1.6+.3,vz:(R()-.5)*2.2,y0:0});}}
+export function bloodTick(dt,cur){
+  for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],p=d.m.position;d.vy-=9.8*dt;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;d.m.visible=d.room===cur;
+    if(p.y<=.02){scene.remove(d.m);DROPS.splice(i,1);
+      const sp=new THREE.Mesh(poolGeo,bloodMat());sp.position.set(p.x,.012+SPLATS.length%7*.0007,p.z);sp.rotation.y=R()*6.3;sp.scale.setScalar(.12+R()*.22);sp.renderOrder=1;scene.add(sp);SPLATS.push({m:sp,room:d.room});
+      if(SPLATS.length>120){const o=SPLATS.shift();scene.remove(o.m);}}}
+  for(const s of SPLATS)s.m.visible=s.room===cur;}
 
 // ---------- i Risaliti ----------
 export const CR=[];
@@ -47,9 +66,9 @@ export class Risalito{
     const w=this.model=new THREE.Group();w.add(obj);w.rotation.y=Math.PI;this.g.add(w);this.mats=[];
     obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.color.multiply(new THREE.Color(.62,.78,.68));n.material.roughness=.35;this.mats.push(n.material);}});this.base=this.mats.map(m=>m.color.clone());
     this.mixer=new THREE.AnimationMixer(obj);
-    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit','death'])if(this.A[k]){this.A[k].setLoop(THREE.LoopOnce);this.A[k].clampWhenFinished=true;}
+    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit','death1','death2'])if(this.A[k]){this.A[k].setLoop(THREE.LoopOnce);this.A[k].clampWhenFinished=true;}
       // attacco e colpo subito accelerati per stare nei tempi del gioco; la risalita è la caduta a terra vista al contrario: da sdraiato si rimette in piedi
-      if(this.A.atk)this.A.atk.timeScale=set.atk.duration/1.5;if(this.A.hit)this.A.hit.timeScale=set.hit.duration/1.1;if(this.A.death)this.A.death.timeScale=1.4;
+      if(this.A.atk)this.A.atk.timeScale=set.atk.duration/1.5;if(this.A.hit)this.A.hit.timeScale=set.hit.duration/1.1;
       if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;this.A.rise.timeScale=-2.3;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
     else{this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}}
   // animazioni registrate dei Risaliti (Universal Animation Library 2, CC0): passaggio morbido da una all'altra
@@ -60,22 +79,28 @@ export class Risalito{
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
   stun(t,d=3){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+d;}
+  // sangue: schizzi a ogni colpo; quando muore, una pozza che si allarga piano sotto il corpo
+  bleed(dead,instant){const C=this.g.position;if(!instant)spray(this.room,C.x,C.y+1.1,C.z,dead?14:7);
+    if(!dead)return;if(!this.pool){this.pool=new THREE.Mesh(poolGeo,bloodMat());this.pool.renderOrder=1;this.g.add(this.pool);}
+    this.pool.visible=true;this.pool.position.set(0,.014,(R()-.5)*.4);this.pool.rotation.y=R()*6.3;this.poolMax=1.6+R()*.9;this.poolS=instant?this.poolMax:.15;this.pool.scale.setScalar(this.poolS/this.g.scale.x);}
   // colpito di spada: perde forza secondo il colpo; a zero crolla e non si rialza più
-  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,2.5);return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);return false;}
-    this.state='slain';this.slainT=0;this.follow=null;risVoice('defeated',2,0);return true;}
+  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,2.5);return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);this.bleed(0);return false;}
+    this.state='slain';this.slainT=0;this.follow=null;risVoice('defeated',2,0);
+    if(this.A){const ks=['death1','death2'].filter(k=>this.A[k]);this.deathK=ks[(R()*ks.length)|0];if(this.deathK)this.A[this.deathK].timeScale=1.1+R()*.6;}
+    this.g.rotation.y+=(R()-.5)*1.4;this.bleed(1);return true;}
   ignite(){if(this.state==='ash'||this.state==='burn')return;if(this.noBurn){this.state='stun';this.stunEnd=(this.lastT||0)+6;this.hitT=(this.lastT||0)+1;return;}setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
-  save(){return{hp:this.hp,room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
-  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null,hp:s.hp??3});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
-    if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;if(s.state==='slain'&&this.A.death){this.to('death',0);this.A.death.time=this.A.death.getClip().duration;this.mixer.update(0);}else this.to(s.state==='ash'?'idle':'walk',0);}
-    const a=s.state==='ash';this.char(a?1:0);this.pose(a||(s.state==='slain'&&!(this.A&&this.A.death))?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
+  save(){return{hp:this.hp,dk:this.deathK,room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
+  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null,hp:s.hp??3});if(this.pool)this.pool.visible=false;this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
+    if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;if(s.state==='slain'&&(this.A.death1||this.A.death2)){this.deathK=s.dk||(this.A.death1?'death1':'death2');this.to(this.deathK,0);this.A[this.deathK].time=this.A[this.deathK].getClip().duration;this.mixer.update(0);this.bleed(1,true);}else this.to(s.state==='ash'?'idle':'walk',0);}
+    const a=s.state==='ash';this.char(a?1:0);this.pose(a||(s.state==='slain'&&!this.A)?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
   update(dt,t,c){const g=this.g;this.lastT=t;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
     g.visible=this.room===c.cur&&this.state!=='sleep'&&this.state!=='gone';if(!g.visible)return 99;
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.A.death?'death':'hit'):this.curA;this.to(k);}
-    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.A&&this.A.death?(this.slainT<8?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
+    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
+    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.deathK?(this.slainT<9?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
@@ -87,7 +112,7 @@ export class Risalito{
       burn(C.x,C.y+.05,C.z,.3+.35*f,1.75*(1-f*.8),1-b*.35,dt);this.fl.intensity=(5.5-2*b)*(.8+.2*Math.sin(t*23)+.1*R());this.fl.position.y=1.2-.8*f;
       this.sc.visible=true;this.sc.material.opacity=.95*b;
       if(this.burnT>3.6){this.state='ash';this.ashT=0;}}
-    else if(this.state==='slain'){this.slainT+=dt;const f=Math.min(1,Math.max(0,(this.slainT-.25)/.7));if(!(this.A&&this.A.death))this.pose(f*f*(3-2*f));if(this.slainT<.9)g.rotation.y+=Math.sin(t*7)*dt*.6;return 99;}
+    else if(this.state==='slain'){this.slainT+=dt;if(this.pool&&this.poolS<this.poolMax){this.poolS=Math.min(this.poolMax,this.poolS+dt*(.5-.04*this.slainT>0?.5-.04*this.slainT:.08));this.pool.scale.setScalar(this.poolS/this.g.scale.x);}if(this.slainT<4&&R()<dt*3){const C=this.g.position;spray(this.room,C.x+(R()-.5)*.6,.5,C.z+(R()-.5)*.6,1);}const f=Math.min(1,Math.max(0,(this.slainT-.25)/.7));if(!this.deathK)this.pose(f*f*(3-2*f));if(this.slainT<.9)g.rotation.y+=Math.sin(t*7)*dt*.6;return 99;}
     else if(this.state==='ash'){this.ashT+=dt;const k=Math.max(0,1-this.ashT/28);this.glow(0x5a1000,.18*k*(.7+.3*Math.sin(t*2.3+this.hx)));
       if(k>0)smolder(C.x,C.y+.3,C.z,k,dt);this.fl.intensity=1.4*k*k;return 99;}
     else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
@@ -114,7 +139,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     const mixer=new THREE.AnimationMixer(m);if(g.animations[0])mixer.clipAction(g.animations[0]).play();
     // la spada nella destra, come nelle mosse registrate; la lanterna passa nella sinistra
     // la lanterna non è incollata alla mano: pende sotto il pugno, sempre dritta, e oscilla un poco quando si cammina
-    H.g.add(H.lantern);H.lantern.scale.setScalar(1);
+    H.lantern.visible=false; // niente lanterna: il perito ha le mani libere
     {// impugnatura nel pugno: la lama esce dal lato del pollice, lungo la linea delle nocche (dal mignolo all'indice)
       const hand=B.RightHand,ip=new THREE.Vector3(),pp=new THREE.Vector3(),mp=new THREE.Vector3();hand.add(H.poker);H.poker.position.set(0,0,0);H.poker.rotation.set(0,0,0);
       const loc=b=>{const w=b.getWorldPosition(new THREE.Vector3());return hand.worldToLocal(w);};
@@ -158,14 +183,15 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
         A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}
       mixer.update(dt);
       // la sinistra regge la lanterna un po' avanti, senza farla dondolare troppo; la destra tiene la spada bassa, la punta verso terra
-      if(!sw){rot(B.LeftArm,.22);rot(B.LeftForeArm,.25);if(H.poker.visible)rot(B.RightHand,.9,AZ);}
+      if(!sw&&H.poker.visible)rot(B.RightHand,.9,AZ);
       {B.LeftHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
         swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
         L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}};});
   // i Risaliti: un solo modello animato (camminata, attese, tre attacchi, colpito, due morti, ruggito, corsa), con piccole differenze di statura
   const zom=get(['models/risalito.glb','/_blob/2b7bda2ffc479466b8f2e724a6dd97fd'],prog(1)).then(g=>{const by=n=>g.animations.find(a=>a.name===n);
     CR.forEach((c,i)=>{const k=skClone(g.scene);
-      const set={idle:by(i%2?'idle1':'idle2'),walk:by('walk'),atk:by(['atk1','atk2','atk3'][i%3]),rise:by('death1'),hit:by('hit'),death:by(i%2?'death2':'death1'),run:by('run'),roar:by('roar')};
+      // la risalita usa una copia della caduta: la stessa clip darebbe la stessa azione, e la morte verrebbe riprodotta al contrario
+      const set={idle:by(i%2?'idle1':'idle2'),walk:by('walk'),atk:by(['atk1','atk2','atk3'][i%3]),rise:by('death1')&&by('death1').clone(),hit:by('hit'),death1:by('death1'),death2:by('death2'),run:by('run'),roar:by('roar')};
       for(const n in set)if(!set[n])delete set[n];
       const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(.93+(i*37%13)/100);c.setModel(holder,null,set);});});
   return Promise.all([man,zom]);}

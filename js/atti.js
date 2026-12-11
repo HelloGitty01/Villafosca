@@ -296,8 +296,8 @@ mk('ghi',{name:'Ghiacciaia',h:3.6,floor:Mt.stone,wall:Mt.stone,
   props(r){const im=M({color:0xb8d0d8,roughness:.1,metalness:.1,transparent:true,opacity:.7});for(const [x,z] of[[-1.2,-1.8],[1,-1.6],[1.4,1.2],[-1.3,1.6]])box(.9,1.2+R()*.6,.9,im,x,.7,z);},
   lights:[[0,0,2,0x8ab0c8]],
   enter(r,first){if(first)setTimeout(()=>RIS.ghi.wake(),3000);},
-  hs:()=>[{x:1,z:-.7,r:1,t:"Nei blocchi di ghiaccio della valle, tagliati un secolo fa, ci sono volti. Occhi aperti, bocche aperte. Il freddo qui ti succhia l'olio dalla lanterna."}],
-  extra:{update(r,dt){S.oil=Math.max(0,S.oil-dt*.25);}}});
+  hs:()=>[{x:1,z:-.7,r:1,t:"Nei blocchi di ghiaccio della valle, tagliati un secolo fa, ci sono volti. Occhi aperti, bocche aperte. Il freddo qui ti entra nelle ossa."}],
+  extra:{update(r,dt){}}});
 const UND={amb:{drip:1,deep:1},fog:.06};
 ROOMS.poz={name:"Pozzo di Ottavio",amb:UND.amb,
   build(r){rect(-2,2,-2,2,12,Mt.stone,Mt.brick,Mt.stone);for(let y=.5;y<12;y+=.45)limb(V(-.3,y,-1.85),V(.3,y,-1.85),.02,Mt.iron);for(const x of[-.3,.3])limb(V(x,0,-1.85),V(x,12,-1.85),.03,Mt.iron);light(0x5a7a68,3,14,0,3,0);},
@@ -311,7 +311,7 @@ ROOMS.vil={name:'Villaggio dei Salmastri',fog:.11,fogC:0x10241e,amb:UND.amb,slow
     light(0x3a8a6a,3,16,0,4,0);light(0x3a8a6a,3,16,0,4,-8);},
   shots:[{in:()=>true,p:P=>[P.x+2,3,P.z+6],t:P=>[P.x,1,P.z-5]}],
   enter(r,first){if(first)G.say("Il villaggio dei Salmastri, sommerso dal mare antico dentro la roccia. Tra i pali, figure immobili in piedi, rivolte tutte verso lo stesso punto. Quando passi, girano la testa insieme.");},
-  update(r,dt){S.oil=Math.max(0,S.oil-dt*.15);},
+  update(r,dt){},
   get hs(){return[D(0,10.5,'poz',0,-.6,PI,{r:1,label:'Risali'}),D(0,-10.5,'pal',0,4.6,0,{r:1.2,label:'Entra nella casa grande'})];}};
 ROOMS.pal={name:'Casa grande delle palafitte',amb:UND.amb,fog:.06,fogC:0x10241e,
   build(r){rect(-5,5,-5.5,5.5,5,Mt.boards,Mt.wood,Mt.wood);for(let x=-4;x<=4;x+=2)box(.2,4.5,.1,M({color:0xd8d4c8,roughness:.8}),x,2.3,-5.4,0);
@@ -338,8 +338,8 @@ extend('san',{meshes:false,drop:h=>(h.door&&h.door.to==='gal')||h.label==='La st
     else{G.damage(1);G.say("Leopoldo esce dall'acqua alle tue spalle e ti trascina verso la Fonte. Riesci a liberarti all'ultimo, ferito. Lui resta lì, a guardarti, ad aspettare.");}}},
   {x:0,z:-6.4,r:1.4,label:'La stele',on:()=>S.flags.inesFree,fn:()=>{const ch=[];
     if(goodReady())ch.push({l:'Leggi i nomi',f:()=>G.say("Leggi i nomi, uno per uno: Tonino; gli invitati del Ballo; i comici; le salinaie; gli sterratori; Ines, per ultima tra loro. Poi Ettore scrive il suo con il dito sull'acqua, e accanto quello del fratello, e si lascia andare nella Fonte prendendo Leopoldo per mano.",()=>G.ending('nomi'))});
-    ch.push({l:"Versa l'olio e brucia la stele",f:()=>{if(S.oil>=30)G.say("Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('alba'));
-      else G.say("Nella lanterna resta appena un velo d'olio. Una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('ospite'));}});
+    ch.push({l:"Cancella l'ultima riga con la spada",f:()=>{if(S.items.poker)G.say("Appoggi la punta della spada sull'ultima riga e la incidi, lettera per lettera, finché la pietra non dice più niente. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('alba'));
+      else G.say("Graffi la pietra con le unghie, ma la scritta resta. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('ospite'));}});
     ch.push({l:"Leggi l'ultima riga ad alta voce",f:()=>G.say("Leggi l'ultima riga. È un invito. La superficie della Fonte si apre come una porta, e una voce che è tutte le voci ti dice: benvenuto.",()=>G.ending('ospite'))});
     ch.push({l:'Non ancora'});
     G.ask(goodReady()?"La stele. Ora sai leggerla: in fondo c'è il modo di chiudere la Fonte, dire i nomi. Li hai tutti.":"La stele. Il manoscritto diceva come chiuderla: dire tutti i nomi. Te ne mancano.",ch);}}]});

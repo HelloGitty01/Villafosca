@@ -1,7 +1,7 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality} from './core.js';
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream} from './audio.js';
-import {H,CR,loadModels} from './actors.js';
+import {H,CR,loadModels,bloodTick} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
 import {actsTick} from './atti.js';
@@ -19,6 +19,7 @@ for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.g
 const ITEMS={busta:'Busta del notaio',poker:'Spada',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
+const dimL=new THREE.PointLight(0xa8aeb6,9,12,1.4);scene.add(dimL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
@@ -26,10 +27,10 @@ let atkT=-9,atkDur=.6,combo=0,mv=null,swDone=true,hitDone=true,proj=null,fire=nu
 room.group.visible=true;H.g.position.set(0,0,35.4);heading=0;scene.fog.density=room.fog||.026;if(room.fogC){scene.fog.color.setHex(room.fogC);scene.background.setHex(room.fogC);}
 
 // ---------- interfaccia ----------
-const msg=$('msg'),hitB=$('hit'),oilB=$('oilB');
+const msg=$('msg'),hitB=$('hit');
 const msgOpen=()=>msg.style.display==='block';
 function updHud(){$('inv').textContent=Object.keys(ITEMS).filter(k=>S.items[k]).map(k=>ITEMS[k]).join(' · ');
-  hitB.classList.toggle('have',!!S.items.poker);oilB.classList.toggle('have',!!S.flags.oilKnown);H.poker.visible=!!S.items.poker;}
+  hitB.classList.toggle('have',!!S.items.poker);H.poker.visible=!!S.items.poker;}
 function refreshPicks(){for(const id in PICKS)PICKS[id].visible=!S.flags[id];}
 let choices=null,chSel=0,msgArmed=false,userPause=false,prePause=false;
 function say(text,cb,ch){msgArmed=false;msg.className='';msg.innerHTML='';msg.append(text);choices=ch||null;
@@ -60,9 +61,7 @@ G.ask=(text,ch)=>say(text,null,ch);
 // ---------- funzioni usate dalle stanze ----------
 Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   give(id){S.items[id]=1;S.flags[id]=1;sfx.pick();refreshPicks();updHud();},
-  takeOil(id,cb){S.flags[id]=1;S.oil=Math.min(100,S.oil+40);sfx.pick();refreshPicks();
-    if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con Spazio (o R) puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
-    else say('Altro olio per la lanterna.',cb);},
+  takeOil(id,cb){S.flags[id]=1;if(cb)cb();},
   damage(n){if(!alive)return;S.hp-=n;film.uniforms.uHurt.value=1;sfx.hurt();if(S.hp<=0){alive=false;deadT=t;}},
   hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;risVoice('attack',0,0);if(H.play&&S.hp>1)H.play('hit',.8);const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
   heal(){S.hp=3;},
@@ -73,7 +72,7 @@ Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   ending(k){paused=true;try{localStorage.removeItem(KEY);}catch(e){}
     const E={nomi:["I nomi","I Risaliti si fermano e si sciolgono uno a uno, Ines per ultima. La Fonte si richiude nella roccia e non si riapre più. Settimane dopo, al Demanio arriva un inventario esatto di Villafosca, sedia per sedia. In fondo, fuori posto, una pagina sola: un elenco di nomi."],
       alba:["L'alba","All'alba la nebbia si alza sulle valli. Della villa resta un rudere fumante. La Fonte dorme, ma non è chiusa; dall'acqua, Ettore ti saluta con una mano. Per ora, la palude tace."],
-      ospite:["L'ospite","L'acqua sale fino alla lanterna, poi oltre. La Fonte è sazia per un altro anno. In primavera il Demanio manda un nuovo perito; il primo che incontra, nell'atrio, ha la tua faccia."]}[k]||["L'acqua","L'acqua sale fino alla lanterna, poi oltre."];
+      ospite:["L'ospite","L'acqua sale fino al petto, poi oltre. La Fonte è sazia per un altro anno. In primavera il Demanio manda un nuovo perito; il primo che incontra, nell'atrio, ha la tua faccia."]}[k]||["L'acqua","L'acqua sale fino al petto, poi oltre."];
     $('endT').textContent=E[0];$('endP').textContent=E[1];
     $('end').style.display='flex';themePlay();}});
 
@@ -86,7 +85,9 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+const hemi=scene.children.find(o=>o.isHemisphereLight);
+// penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
+function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?1.7:(room.hemi||6.5);for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -106,13 +107,9 @@ const fired=new Set();
 function armAll(){fired.clear();const P=H.g.position;for(const h of room.H)if(Math.hypot(P.x-h.x,P.z-h.z)<h.r+.4)fired.add(h);}
 function trigger(h){if(h.door)useDoor(h);else if(h.fn)h.fn();else say(h.t);}
 function markSel(){const bs=msg.querySelectorAll('.ch button');bs.forEach((b,i)=>b.classList.toggle('sel',!G.touch&&i===chSel));}
-// Spazio: l'azione del momento. Se se ne possono fare più d'una (colpire, lanciare l'olio) compare un menu, e la scena resta ferma finché non scegli
+// Spazio: chiude i messaggi o sceglie; altrimenti, se hai la spada, colpisce
 function action(){if(msgOpen()){if(choices)pickChoice(chSel);else closeMsg();return;}
-  if(paused||!alive||!inGame())return;const o=[];
-  if(S.items.poker)o.push({l:'Colpisci con la spada',f:strike});
-  if(S.flags.oilKnown)o.push({l:`Lancia olio acceso (nella lanterna: ${Math.round(S.oil)})`,f:throwOil});
-  if(!o.length)return;if(o.length===1)return o[0].f();
-  keys.clear();say('Che cosa fai?',null,[...o,{l:'Niente'}]);}
+  if(paused||!alive||!inGame())return;if(S.items.poker)strike();}
 // la spada: tre mosse in sequenza se si colpisce a tempo (fendente, rovescio, colpo pesante dall'alto)
 const MOVES=[{k:'swA',ts:1,hit:.5,dmg:1,kb:.3,p:1.1},{k:'swB',ts:1,hit:.5,dmg:1,kb:.45,p:.9},{k:'swC',ts:1.45,hit:.6,dmg:1.5,kb:.8,p:.75}];
 function strike(){if(paused||!alive||!S.items.poker)return;const e=t-atkT;if(e<atkDur*.7)return;
@@ -123,9 +120,6 @@ function swordHit(){const P=H.g.position,c=target(2.3,.3);if(!c)return;const C=c
   const ry=c.g.rotation.y;if((-Math.sin(ry))*(-dx/d)+(-Math.cos(ry))*(-dz/d)<-.2)dmg+=.75;
   if(c.state==='stun')dmg+=.25;dmg=Math.max(1,dmg);
   const dead=c.wound(t,dmg);sfx.slash();if(!dead)move(C,dx/d*mv.kb,dz/d*mv.kb,.35,colsAt(C.y));}
-function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<12)return say("La lanterna ha appena l'olio per restare accesa.");
-  S.oil-=Math.min(30,S.oil);const P=H.g.position,[fx,fz]=fwdV(),c=target(6,.6);
-  proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();if(H.play)H.play('throw',.9);}
 
 // ---------- input ----------
 const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='flex'&&$('end').style.display!=='flex';
@@ -173,7 +167,7 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
   if(choices&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)){if(!e.repeat){const n=choices.length,up=['ArrowUp','ArrowLeft','KeyW','KeyA'].includes(e.code);chSel=(chSel+(up?n-1:1))%n;markSel();}return;}
-  if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')strike();if(e.code==='KeyR')throwOil();}keys.add(e.code);});
+  if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')strike();}keys.add(e.code);});
 addEventListener('keyup',e=>keys.delete(e.code));
 const stick=$('stick'),knob=$('knob');
 function stickMove(e){const r=stick.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/50,dy=(e.clientY-r.top-r.height/2)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
@@ -182,7 +176,7 @@ stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture
 stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e);});
 const stickEnd=e=>{if(e.pointerId!==sid)return;sid=null;jx=jy=0;knob.style.transform='';};
 stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
-for(const [b,f] of[[hitB,strike],[oilB,throwOil]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
+for(const [b,f] of[[hitB,strike]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
 msg.addEventListener('pointerdown',e=>{e.preventDefault();closeMsg();});
 const cv=renderer.domElement;
 const ptrs=new Map();let pinch=0;
@@ -284,12 +278,9 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   if(s0===SHOULDER||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
   const br=(s0===SHOULDER||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br),camT.z+dir.z*cd);
   {const fv=s0===SHOULDER?(OPT.cm?62:56):50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);
-  // lanterna e luci
+  // luce: niente lanterna. Ogni stanza ha la sua penombra; attorno al perito resta solo il chiarore che serve a vedere dove si mette i piedi
   const scared=t<scareEnd;
-  const fl=.82+.1*Math.sin(t*7.3)+.06*Math.sin(t*17.1+1.3)+(R()<.02?-.25:0)-(scared?.35*R():0);
-  if(!paused&&alive)S.oil=Math.max(0,S.oil-dt*.2);const of=S.oil>0?.35+.65*Math.min(1,S.oil/35):.12;
-  H.lamp.intensity=24*fl*of;H.lamp.distance=10+12*of;H.glass.material.emissiveIntensity=2.4*fl*of;$('oil').style.width=S.oil+'%';
-  H.lantern.rotation.z=Math.sin(t*1.4)*.06+Math.sin(phase)*sw*.15;H.lantern.rotation.x=Math.sin(t*1.1)*.04;
+  dimL.position.set(P.x,P.y+2.6,P.z);dimL.intensity=(room.water?8:9)*(scared?.6+.4*R():1)*(cur==='est'?0:1);
   for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6),a=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*d.dir*(1-Math.pow(1-k,3));d.pivot.rotation.y=a;if(d.pivot2)d.pivot2.rotation.y=-a;if(d.anim.shake&&k>=1)d.anim=null;}
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
   if(room.update)room.update(room,dt,t,{paused,threat,P});
@@ -321,9 +312,9 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   // presenze: quando il protagonista è solo, ogni tanto un respiro nel buio
   if(!threat&&!paused&&alive&&t>nextGhost){if(nextGhost)ghost();nextGhost=t+55+R()*70;}
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
-  hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);oilB.classList.toggle('ctx',threat&&alive&&dist<8&&S.oil>0);
+  hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
-  fxUpdate(paused?0:dt);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
+  fxUpdate(paused?0:dt);if(!paused)bloodTick(dt,cur);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
   if(!alive){if(H.die){if(!H.dead){H.dead=1;H.die();}}else H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>(H.die?2.2:1.2))$('dead').style.display='flex';}

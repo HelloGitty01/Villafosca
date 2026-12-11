@@ -87,7 +87,15 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       else{P(1.6,.18,.28,Mt.stone,0,1.15,.08);P(1.75,.1,.36,Mt.stone,0,1.3,.1);}
       if(k<3){P(.6,2.1,.06,Mt.wood,-.31,0,.08);P(.6,2.1,.06,Mt.wood,.31,0,.08);}
       else if(k===3){P(.58,2.1,.06,Mt.wood,-.92,0,.06);P(.58,2.1,.06,Mt.wood,1.0,-.25,.22,.35);}
-      else for(const sx of[-1,1])P(.58,2.1,.06,Mt.wood,sx*.92,0,.06);};
+      else for(const sx of[-1,1])P(.58,2.1,.06,Mt.wood,sx*.92,0,.06);
+      // dietro alcuni vetri trema una luce: candele che nessuno dovrebbe aver acceso
+      if(k>=3&&(Math.abs(Math.round(x*7+z*5+y))%3!==1)){r.lit=r.lit||[];const m=new THREE.MeshBasicMaterial({color:0xffa850,fog:false});
+        const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.08,2),m);gl.position.z=.056;g.add(gl);
+        if(arch){const ga=new THREE.Mesh(new THREE.CircleGeometry(.54,16,0,Math.PI),m);ga.position.set(0,1.05,.02);g.add(ga);}
+        const sil=new THREE.Group();sil.visible=false;sil.position.z=.06;g.add(sil);const bk=new THREE.MeshBasicMaterial({color:0x050302,fog:false,transparent:true,opacity:0});
+        const bd=new THREE.Mesh(new THREE.PlaneGeometry(.46,1.1),bk);bd.position.y=-.45;sil.add(bd);const sh=new THREE.Mesh(new THREE.CircleGeometry(.23,16),bk);sh.scale.y=.45;sh.position.y=.1;sil.add(sh);
+        const hd=new THREE.Mesh(new THREE.CircleGeometry(.12,16),bk);hd.scale.y=1.25;hd.position.y=.33;sil.add(hd);
+        r.lit.push({m,sil,bk,ph:r.lit.length*1.7,base:.55+((k*37)%5)/12});}};
     // corpo principale, che contiene le stanze del piano terreno e del piano superiore (vedi la mappa del taccuino):
     // x -16..14, z -30..-10; la facciata è a z -10, il portone al centro dell'atrio (x 0)
     const BX=-1,BZ=-20,BW=30,BD=20;
@@ -177,7 +185,12 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       r.group.children.forEach(o=>{if(o.isInstancedMesh&&o!==r.grass)o.castShadow=l>0;});});},
   plantTrees(r){if(r.planted||!Object.keys(TREES).length)return;r.planted=1;for(const k in r.trees)for(const im of plant(k,r.trees[k],k==='cypress'?.5:k==='poplar'?.4:1))add(r,im);},
   enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
-  update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;},
+  update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;
+    // finestre: luce di candela che trema; ogni tanto una sagoma passa dietro un vetro, si ferma, se ne va
+    if(r.lit){for(const w of r.lit){const f=w.base*(.62+.2*Math.sin(t*2.1+w.ph)+.12*Math.sin(t*7.7+w.ph*2.3)+.06*Math.sin(t*15.3+w.ph))*(R()<.012?.4:1);w.m.color.setRGB(f,f*.6,f*.28);}
+      if(!r.sil&&t>(r.silNext||(r.silNext=t+4))){const w=r.lit[(R()*r.lit.length)|0];r.sil={w,t0:t,dir:R()<.5?-1:1,dur:2.4+R()*2.5,stop:R()<.5};w.sil.visible=true;}
+      if(r.sil){const S0=r.sil,k=(t-S0.t0)/S0.dur;if(k>=1){S0.w.sil.visible=false;r.sil=null;r.silNext=t+6+R()*10;}
+        else{const kk=S0.stop?(k<.35?k/.35*.5:k<.65?.5:.5+(k-.65)/.35*.5):k;S0.w.sil.position.x=S0.dir*(-.3+.6*kk);S0.w.bk.opacity=Math.min(1,k*6,(1-k)*6)*.92;}}}},
   shots:[{in:(x,z)=>z>31,p:P=>[P.x*.5+.6,2.8,37.9],t:[0,4.5,-12]},
     // attorno alla villa: la camera sta sempre dalla parte del parco e guarda verso i muri
     {in:(x,z)=>z<-9.5||(x<-20&&z<-6),p:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;return[Math.max(-28,Math.min(28,P.x+dx*7.5)),3.8,Math.max(-40.4,P.z+dz*7.5)];},t:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;return[P.x-dx/l*3,3,P.z-dz/l*3];}},
@@ -186,7 +199,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
   get hs(){return[
     {x:0,z:36.6,r:1.3,t:"Il cancello si è richiuso alle tue spalle. Il vetturino è già sparito nella nebbia, senza aspettare la mancia. In fondo al viale dei cipressi, la villa aspetta."},
     {x:0,z:4.6,r:1.2,t:"Una fontana senza acqua, piena di foglie marce. Al centro, un piedistallo vuoto: la statua che c'era non è caduta. Qualcuno l'ha tolta."},
-    {x:-3,z:-4.5,r:2.8,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;r0().shade.visible=true;G.scare(1.4);sfx.thud();G.say("Lassù, nella loggia buia della torretta, qualcosa di pallido si sporge dalle arcate. Ti guarda. Quando alzi la lanterna, non c'è più niente.");setTimeout(()=>{r0().shade.visible=false;},1500);}},
+    {x:-3,z:-4.5,r:2.8,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;r0().shade.visible=true;G.scare(1.4);sfx.thud();G.say("Lassù, nella loggia buia della torretta, qualcosa di pallido si sporge dalle arcate. Ti guarda. Quando sbatti le palpebre, non c'è più niente.");setTimeout(()=>{r0().shade.visible=false;},1500);}},
     {x:-8,z:16,r:1.8,t:"Un salice morto. Sui rami pendono nastri sbiaditi, legati con cura, uno accanto all'altro."},
     {x:-16.8,z:-26,r:1.4,t:"Una porta laterale, inchiodata con assi dall'interno. Non si muove."},
     {x:2,z:-31,r:1.4,t:"La porta di servizio sul retro è sbarrata. Sulle assi, all'altezza di un bambino, qualcuno ha inciso tacche: una per ogni anno, forse."},
@@ -274,7 +287,7 @@ lib:{name:'Biblioteca',
     {x:0,z:0,r:1.6,fn:()=>G.read('diario3')},
     {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');
       G.ask("Sul tavolino, un volume rilegato in tela nera, senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salmastro non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
-    {x:4.2,z:-1.4,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');sfx.draw();G.say(G.touch?"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Col pulsante «Colpisci» la usi; colpendo a tempo, le mosse si concatenano.":"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Con Spazio (o F) la usi; colpendo a tempo, le mosse si concatenano.");}},
+    {x:4.2,z:-1.4,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');sfx.draw();G.say(G.touch?"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Col pulsante «Colpisci» la usi; colpendo a tempo, le mosse si concatenano.":"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Con la barra spaziatrice la usi; colpendo a tempo, le mosse si concatenano.",()=>setTimeout(()=>RIS.lib.wake(),1200));}},
     {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
     {x:0,z:-4.4,r:1.8,on:()=>RIS.lib.state==='sleep',t:"Una pozza d'acqua nera. Dal soffitto non gocciola niente."},
     Object.assign({},this.oil,{fn:()=>G.takeOil('oilL',()=>setTimeout(()=>RIS.lib.wake(),1200))})];}},
@@ -311,7 +324,7 @@ sal:{name:'Sala da pranzo',
     D(-2,3.4,'atr',-3,-5.2,PI),D(4.4,2,'cuc',-3.2,2,-PI/2),
     {x:-2,z:-3.2,r:1.3,fn:()=>G.read('adalgisa')},
     {x:0,z:0,r:1.6,t:"La tavola è apparecchiata per due. I piatti sono pieni d'acqua salmastra."},
-    {x:2,z:3.4,r:1.1,t:'Nella nebbia, oltre il vetro, una sagoma ferma. Quando avvicini la lanterna non c\'è più.'}];}},
+    {x:2,z:3.4,r:1.1,t:'Nella nebbia, oltre il vetro, una sagoma ferma. Quando ti avvicini al vetro non c\'è più.'}];}},
 
 cuc:{name:'Cucina',
   build(r){rect(-4,6,-4,4,5.2,Mt.tiles,Mt.brick);door(-3.98,2,PI/2);door(5.98,-2,-PI/2);door(5.98,3.4,-PI/2);window_(r,4.2,-3.98,0);
@@ -456,7 +469,7 @@ cam:{name:'Camera del conte',
     D(0,3.4,'bal',-3,-1.2,PI),
     {x:3.2,z:0,r:1.4,fn:()=>G.read('diario9')},
     {x:0,z:-1.1,r:1.2,fn:()=>G.read('tonino')},
-    {x:-3.2,z:-3,r:1.1,t:"Nella bacinella l'acqua è nera e perfettamente immobile. Non riflette la lanterna."},
+    {x:-3.2,z:-3,r:1.1,t:"Nella bacinella l'acqua è nera e perfettamente immobile. Non riflette niente."},
     {x:-3,z:.5,r:1.1,t:"L'armadio è vuoto. Solo un odore di alghe."}];}},
 
 // ======================= ATTO 2 =======================
@@ -498,7 +511,7 @@ gal:{name:'Galleria allagata',water:.55,amb:{drip:1},slow:()=>S.flags.drained?1:
     D(0,-14.5,'can',0,5.0,0,{label:'Torna indietro'}),
     {x:1.8,z:0,r:1.3,on:()=>!S.flags.drained,fn:()=>{if(!S.items.crank)return G.say('Una paratoia di ferro, con un perno quadrato. Manca la manovella.');
       S.flags.drained=1;sfx.rumble();G.say("Infili la manovella nel perno e giri. La paratoia si alza con un lamento di ferro, e l'acqua comincia a defluire verso il basso.",()=>setTimeout(()=>RIS.gal2.wake(),1500));}},
-    {x:-1.8,z:7,r:1.1,on:()=>!S.flags.oilG,fn:()=>G.takeOil('oilG')},
+    
     D(0,14.3,'san',0,8,0,{r:1.4,ask:1,label:'Entra',req:()=>S.flags.drained,lock:"Una porta di pietra coperta di segni etruschi, sommersa per metà. L'acqua la tiene chiusa.",open:"Ora che l'acqua è scesa, la porta di pietra cede a una spinta. Dall'altra parte, il buio respira."})];}},
 
 // ======================= ATTO 3 =======================
@@ -532,8 +545,8 @@ san:{name:'Grotta della Fonte',amb:{drip:1,deep:1},
   get hs(){return[
     D(0,8.5,'gal',0,13.8,PI,{r:1,label:'Torna indietro'}),
     {x:0,z:4,r:1.2,t:"Sotto la superficie qualcosa di enorme si gira lentamente verso di te. Gli occhi sono troppi per contarli."},
-    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>G.ask("Sul basamento di pietra c'è la stele del diario. L'ultima riga, ricordi, va bruciata, non letta.",[{l:"Versa l'olio e brucia la stele",f:()=>{if(S.oil>=30)G.say("Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
-      else G.say("La stele va bruciata, ma nella lanterna resta appena un velo d'olio. Lo versi sulla pietra: una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},{l:'Non ancora'}])},
+    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>G.ask("Sul basamento di pietra c'è la stele del diario. L'ultima riga, ricordi, va cancellata, non letta.",[{l:"Cancella l'ultima riga con la spada",f:()=>{if(S.items.poker)G.say("Incidi la pietra con la punta della spada finché l'ultima riga non c'è più. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('alba'));
+      else G.say("Graffi la pietra con le unghie, ma la scritta resta. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},{l:'Non ancora'}])},
     this.oil];}}};
 
 function clock(){if(S.flags.clock)return G.say("Lo sportello del pendolo è aperto. Dentro non c'è più niente.");
