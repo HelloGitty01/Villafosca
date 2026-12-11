@@ -110,7 +110,9 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     const B={};m.traverse(n=>{if(n.isBone)B[n.name.replace(/_\d+$/,'')]=n;});
     const mixer=new THREE.AnimationMixer(m);if(g.animations[0])mixer.clipAction(g.animations[0]).play();
     // lanterna nella destra, attizzatoio nella sinistra
-    B.RightHand.add(H.lantern);B.LeftHand.add(H.poker);
+    // la lanterna non è incollata alla mano: pende sotto il pugno, sempre dritta, e oscilla un poco quando si cammina
+    H.g.add(H.lantern);H.lantern.scale.setScalar(1);B.LeftHand.add(H.poker);
+    const hw=new THREE.Vector3();let swing=0,swingV=0,lastX=0;
     const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=new THREE.Vector3(),ax=new THREE.Vector3(),hq=new THREE.Quaternion();
     const AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
     function rot(b,a,A=AX){if(!b||!a)return;b.parent.getWorldQuaternion(q);ax.copy(A).applyQuaternion(H.g.quaternion).applyQuaternion(q.invert());b.quaternion.premultiply(q2.setFromAxisAngle(ax,a));}
@@ -121,7 +123,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     // attesa, camminata, corsa leggera e corsa si mescolano secondo la velocità; la camminata va a ritroso quando arretra
     const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);A[k]=mixer.clipAction(c);}
     // camminata formale, composta, da perito del 1924
-    if(A.walkF)A.walk=A.walkF;if(A.idleL)A.idle=A.idleL;if(A.throw){A.throw.setLoop(THREE.LoopOnce);}
+    if(A.walkF)A.walk=A.walkF;if(A.throw){A.throw.setLoop(THREE.LoopOnce);}
     const loco=A.idle&&A.walk&&A.jog;mixer.stopAllAction();
     if(loco){for(const k of['idle','walk','jog'])A[k].play();A.idle.setEffectiveWeight(1);A.walk.setEffectiveWeight(0);A.jog.setEffectiveWeight(0);}
     else if(g.animations[0])mixer.clipAction(g.animations[0]).play();
@@ -140,9 +142,11 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
         A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}
       mixer.update(dt);
       // la destra regge la lanterna un po' avanti, senza farla dondolare troppo; la sinistra colpisce con l'attizzatoio
-      {const m=loco?1-W[0]:1;rot(B.RightArm,.22*m);rot(B.RightForeArm,.25*m);}
+      rot(B.RightArm,.22);rot(B.RightForeArm,.25);
       if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));
-      hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
+      {B.RightHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
+        swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
+        L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
   const zanim=(async()=>{for(const u of['models/risaliti_anim.json','/_blob/3a4f21d6565b44b44abf3c346c08bcdc']){try{const r=await fetch(u);if(r.ok)return await r.json();}catch(e){}}})();
   const zom=Promise.all([get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)),zanim]).then(([g,ZA])=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];
