@@ -37,7 +37,7 @@ Le stanze rispettano la villa vista da fuori: corpo centrale 30×20 m (x -16..14
 
 Modelli 3D da Sketchfab, con licenza Sketchfab Standard:
 
-- «Businessman Character [Ankit] Rigged» di ankitanimationstudio - https://sketchfab.com/3d-models/businessman-character-ankit-rigged-99d48204e75d4c63b432f37b73bddc9f (texture ridotte e convertite in WebP)
+- Perito (`models/perito.glb`): «Black Suite Man», personaggio con scheletro Mixamo fornito da Giorgio, senza texture; convertito in GLB con colori assegnati per parte (occhi dipinti per vertice). Fonte e licenza da indicare
 - Risaliti (`models/risalito.glb`): pacchetto «Zombie animation» (modello e animazioni in FBX/Maya, senza texture) fornito da Giorgio; convertito in GLB con colori assegnati per parte. Fonte e licenza da indicare
 - Alberi del parco (gli stessi di Guido, texture convertite in WebP): «Tree 3d model linden tree» di High Quality Work (Varleyhal), «Cypress tree» di ElectroNick, «Poplar tree» di Georgeous (intice184)
 - Animazioni: «Universal Animation Library» 1 e 2 di Quaternius, CC0, adattate agli scheletri dei modelli. Perito (`models/perito_anim.json`): attesa con la lanterna, camminata formale, corsa, lancio, colpo subito, morte, tre mosse di spada

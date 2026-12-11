@@ -99,18 +99,15 @@ export class Risalito{
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
 let ANIM=null;
-export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[3214024,3443228];
+export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[5059132,3443228];
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
-  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/3f5dc912dd8243a1713205054a49c232']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
-  const man=Promise.all([get(['models/perito.glb','/_blob/7e8b504a1333adf64f8435436a6eb1c5'],prog(0)),anim]).then(([g])=>{
+  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/e3f1a8c28354d9d10bcd6bf88c8c7573']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
+  const man=Promise.all([get(['models/perito.glb','/_blob/1ac9e43e0144ba9e8c858d0cd762b098'],prog(0)),anim]).then(([g])=>{
     const m=g.scene;m.rotation.y=Math.PI;m.scale.setScalar(.97);
-    // abiti in toni d'epoca: niente occhiali, completo marrone scuro, scarpe nere
-    m.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;const nm=n.material.name||'';
-      if(/glasses/i.test(nm))n.visible=false;
-      if(/look/i.test(nm)){n.material=n.material.clone();n.material.color.setRGB(.5,.42,.34);n.material.roughness=.95;}
-      if(/shoes/i.test(nm)){n.material=n.material.clone();n.material.color.setRGB(.2,.16,.13);}});
+    // il perito: completo nero, barba e baffi; i colori sono già nel modello
+    m.traverse(n=>{if(!n.isMesh)return;n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;});
     for(const ch of H.body.children)if(ch.isMesh)ch.visible=false;H.legL.visible=H.legR.visible=false;H.armL.children[0].visible=false;
     H.body.add(m);H.model=m;m.updateMatrixWorld(true);
     const B={};m.traverse(n=>{if(n.isBone)B[n.name.replace(/_\d+$/,'')]=n;});
