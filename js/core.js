@@ -78,10 +78,11 @@ export const T={
   books:tex(256,256,(g,w,h)=>{g.fillStyle='#140b06';g.fillRect(0,0,w,h);const rh=h/4,cs=['#5a1a14','#2a3a24','#4a3a1a','#1a2a3a','#6a5a3a','#3a1a2a'];
     for(let r=0;r<4;r++){let x=4;while(x<w-20){const bw=6+R()*12,bh=rh*(.6+R()*.3);g.fillStyle=cs[R()*cs.length|0];g.fillRect(x,r*rh+rh-bh-6,bw,bh);g.fillStyle='rgba(200,170,90,.3)';g.fillRect(x+1,r*rh+rh-bh+6,bw-2,2);x+=bw+1;}
     g.fillStyle='#2a1a0e';g.fillRect(0,r*rh+rh-6,w,6);}stains(g,w,h,5,'rgba(0,0,0,.4)');dirt(g,w,h,1200,.3);},[3,1]),
-  sigil:tex(256,256,(g)=>{g.strokeStyle='rgba(225,218,190,.85)';g.lineWidth=3;g.beginPath();g.arc(128,128,112,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(128,128,92,0,7);g.stroke();
-    g.beginPath();for(let i=0;i<=7;i++){const a=i*Math.PI*6/7;g.lineTo(128+Math.sin(a)*90,128-Math.cos(a)*90);}g.stroke();
-    for(let i=0;i<14;i++){const a=i/14*Math.PI*2,x=128+Math.sin(a)*102,y=128-Math.cos(a)*102;g.beginPath();g.moveTo(x-4,y-5);g.lineTo(x+4,y);g.lineTo(x-3,y+5);g.stroke();}
-    g.fillStyle='rgba(70,15,10,.7)';g.beginPath();g.arc(128,128,14,0,7);g.fill();}),
+  // il segno del conte: tre onde chiuse da un argine, il simbolo della bonifica dei Fosca (nessun simbolo religioso)
+  sigil:tex(256,256,(g)=>{g.strokeStyle='rgba(225,218,190,.85)';g.lineCap='round';g.lineWidth=3;g.beginPath();g.arc(128,128,108,0,7);g.stroke();
+    g.lineWidth=5;for(let k=0;k<3;k++){const y=96+k*32;g.beginPath();for(let x=52;x<=204;x+=4){const yy=y+Math.sin((x-52)/152*Math.PI*3)*9;x===52?g.moveTo(x,yy):g.lineTo(x,yy);}g.stroke();}
+    g.lineWidth=7;g.beginPath();g.moveTo(60,188);g.lineTo(196,188);g.stroke();g.lineWidth=3;g.beginPath();g.moveTo(60,70);g.lineTo(196,70);g.stroke();}),
+
   carving:tex(256,512,(g,w,h)=>{stoneDraw('#3e3e34','rgba(0,0,0,.3)')(g,w,h);g.strokeStyle='rgba(10,10,6,.8)';g.lineWidth=4;
     for(let y=40;y<h-20;y+=46){let x=30;while(x<w-30){const k=R()*4|0;g.beginPath();if(k==0){g.moveTo(x,y);g.lineTo(x+10,y+28);g.lineTo(x+20,y);}else if(k==1){g.arc(x+10,y+14,10,0,7);}else if(k==2){g.moveTo(x,y);g.lineTo(x,y+28);g.moveTo(x,y+8);g.lineTo(x+16,y+2);}else{g.moveTo(x+16,y);g.lineTo(x,y+14);g.lineTo(x+16,y+28);}g.stroke();x+=30;}}}),
   grass:tex(256,256,(g,w,h)=>{g.fillStyle='#1e2416';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=R();g.fillStyle=v<.5?`rgba(60,70,35,${R()*.5})`:v<.8?`rgba(40,30,20,${R()*.5})`:`rgba(90,95,60,${R()*.3})`;g.fillRect(R()*w,R()*h,1+R()*2,2+R()*5);}stains(g,w,h,10,'rgba(10,8,5,.5)');},[10,12]),

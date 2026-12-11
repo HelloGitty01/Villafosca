@@ -56,6 +56,9 @@ export const sfx={
     o.frequency.setValueAtTime(70+R()*30,t);o.frequency.linearRampToValueAtTime(140+R()*40,t+.7);o.frequency.linearRampToValueAtTime(85,t+1.6);lf.frequency.value=9+R()*6;lg.gain.value=18;lf.connect(lg).connect(o.frequency);
     f.type='bandpass';f.frequency.value=1100;f.Q.value=7;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.26,t+.15);g.gain.setValueAtTime(.2,t+1.2);g.gain.exponentialRampToValueAtTime(.001,t+1.8);
     o.connect(f).connect(g).connect(master);o.start(t);lf.start(t);o.stop(t+1.9);lf.stop(t+1.9);burst(180,1,.25,.5,'lowpass');},
+  // pianoforte: tre note che si spengono lentamente
+  piano:()=>{if(!ac)return;const t=ac.currentTime;[[146.8,0],[174.6,.45],[207.7,.9]].forEach(([f,d])=>{for(const [m,a] of[[1,.35],[2,.12],[3,.05],[4.01,.03]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(a*.5,t+d+.008);g.gain.exponentialRampToValueAtTime(.0005,t+d+2.6/m);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+2.8);}});},
   organ:()=>{if(!ac)return;const t=ac.currentTime;[[146.8,0],[174.6,.5],[207.7,1]].forEach(([f,d])=>{for(const m of[1,2,3]){const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();o.type=m===1?'sawtooth':'triangle';o.frequency.value=f*m;
       lp.type='lowpass';lp.frequency.value=1400;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.09/m,t+d+.25);g.gain.setValueAtTime(.09/m,t+d+2.2);g.gain.exponentialRampToValueAtTime(.0001,t+d+3.4);
       o.connect(lp).connect(g).connect(master);o.start(t+d);o.stop(t+d+3.5);}});},

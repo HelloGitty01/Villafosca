@@ -30,10 +30,10 @@ export const RIS={
 export const DOCS={
   incarico:{t:"Lettera d'incarico del Demanio",f:'type',x:"Regio Demanio, Intendenza di Sanguinera. 3 novembre 1924.\nIl perito Aurelio Danesi è incaricato di redigere l'inventario dei beni mobili di Villafosca, già proprietà dei conti Fosca, acquisita al Demanio nel 1923 per mancato pagamento dei tributi.\nLa villa è disabitata dal novembre 1897, data della scomparsa dei fratelli Ettore e Leopoldo Fosca.\nSi segnala in particolare un manoscritto rilegato in pelle, citato negli atti di famiglia e mai ritrovato."},
   diario3:{t:'Diario di Ettore, 3 novembre 1897',f:'hand',x:"Leopoldo sta meglio. Troppo in fretta: un anno fa non si reggeva in piedi, oggi è sceso a cavallo fino alla darsena.\nDice che è merito di un'acqua che ha trovato. Di notte lo sento scendere in cantina, e quando risale odora di sale."},
-  adalgisa:{t:'Biglietto della cuoca',f:'hand',x:"Il signor Ettore ha fermato la pendola dell'atrio. Dice che il tempo deve restare fermo finché non avrà parlato col fratello.\nNoi della cucina ce ne andiamo domattina. Che Dio ci perdoni.\nRosa, 13 novembre 1897"},
-  ultima:{t:'Diario di Ettore, 13 novembre 1897',f:'hand',x:"Domani è la notte della marea. Ho tracciato il segno sulla soglia dello studio e della cappella: Leopoldo stesso dice che quelle cose non lo varcano.\nStanotte lo seguirò giù. Se non torno, che nessuno apra la botola."},
+  adalgisa:{t:'Biglietto della cuoca',f:'hand',x:"Il signor Ettore ha fermato la pendola dell'atrio. Dice che il tempo deve restare fermo finché non avrà parlato col fratello.\nNoi della cucina ce ne andiamo domattina. Spero di sbagliarmi, e di sentirmi una sciocca.\nRosa, 13 novembre 1897"},
+  ultima:{t:'Diario di Ettore, 13 novembre 1897',f:'hand',x:"Domani è la notte della marea. Ho tracciato il segno sulla soglia dello studio e della sala della musica: Leopoldo stesso dice che quelle cose non lo varcano.\nStanotte lo seguirò giù. Se non torno, che nessuno apra la botola."},
   referto:{t:'Lettera del medico a Leopoldo',f:'type',x:"Egregio signor Leopoldo Fosca,\ngli esami confermano quanto temevo. La sua malattia è cronica e, allo stato della scienza, incurabile. Le restano pochi mesi, forse un anno.\nLe consiglio riposo e la vicinanza dei suoi cari.\nDott. Ugo Vescovi, Sanguinera, 2 marzo 1895"},
-  confA:{t:'Foglio nel confessionale',f:'hand',x:"Padre, la notte del 14 novembre ho visto il signor Leopoldo scendere in cantina con Tonino. Tonino portava la lanterna.\nIl signor Leopoldo è risalito da solo, all'alba, coi vestiti bagnati fino al collo, e camminava dritto come non lo vedevo da anni.\nNon ho detto niente. Non so se Dio perdona chi tace.\nRosa, 1896"},
+  confA:{t:'Lettera nello scrittoio',f:'hand',x:"Cara sorella, la notte del 14 novembre ho visto il signor Leopoldo scendere in cantina con Tonino. Tonino portava la lanterna.\nIl signor Leopoldo è risalito da solo, all'alba, coi vestiti bagnati fino al collo, e camminava dritto come non lo vedevo da anni.\nNon ho detto niente a nessuno. Non so se si può perdonare chi tace.\nNon la spedirò. Rosa, 1896"},
   reg1919:{t:'Registro delle Maree · 14 novembre 1896',f:'hand',x:"Ospite consegnato alla Fonte nella notte della grande marea:\nAntonio Bellini, detto Tonino, garzone, anni 16.\nLa Fonte ha accettato. Respiro di nuovo.\nL. F."},
   diario9:{t:'Diario di Ettore, 9 novembre 1897',f:'hand',x:"Ho fermato il tempo, perché Leopoldo non trovi la strada fino ai documenti di Ottavio. La chiave dello studio è nella pendola, e ne uscirà soltanto all'ora in cui mio fratello risalì dalla cantina, la prima volta: le sette del mattino."},
   tonino:{t:'Lettera mai spedita, al fratello',f:'hand',x:"Leopoldo,\nstanotte ho visto Tonino, il garzone sparito un anno fa. È risalito dalla vasca della peschiera. Mi guardava come si guarda un padrone.\nSo dove l'hai portato. Fermati, finché sei in tempo.\nEttore"}};
@@ -88,26 +88,34 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       if(k<3){P(.6,2.1,.06,Mt.wood,-.31,0,.08);P(.6,2.1,.06,Mt.wood,.31,0,.08);}
       else if(k===3){P(.58,2.1,.06,Mt.wood,-.92,0,.06);P(.58,2.1,.06,Mt.wood,1.0,-.25,.22,.35);}
       else for(const sx of[-1,1])P(.58,2.1,.06,Mt.wood,sx*.92,0,.06);};
-    // corpo principale: x -9..9, z -20..-10
-    box(18,9.6,10,Mt.facade,0,4.8,-15);box(18.15,.25,10.15,Mt.stone,0,.12,-15,1);
-    for(const y of[4.75,8.6])box(18.2,.22,10.2,Mt.stone,0,y,-15,1);box(18.3,.5,.12,Mt.stone,0,.6,-9.93,0);
-    for(const x of[-8.75,8.75])box(.5,9.6,.12,Mt.stone,x,4.8,-9.94,0);
-    hipRoof(19.8,11.8,2.6,0,9.85,-15);
-    for(const [x,z] of[[-6,-13],[5,-17],[-2.5,-18]]){box(.8,2.4,.8,Mt.brick,x,11.6,z);box(1.05,.2,1.05,Mt.stone,x,12.85,z,1);box(.5,.3,.5,Mt.brick,x,13.1,z,0);}
-    for(const x of[-6.4,-3.4,3.4,6.4]){win(x,2.5,-9.98);win(x,6.7,-9.98,0,1);}
+    // corpo principale, che contiene le stanze del piano terreno e del piano superiore (vedi la mappa del taccuino):
+    // x -16..14, z -30..-10; la facciata è a z -10, il portone al centro dell'atrio (x 0)
+    const BX=-1,BZ=-20,BW=30,BD=20;
+    box(BW,9.6,BD,Mt.facade,BX,4.8,BZ);box(BW+.15,.25,BD+.15,Mt.stone,BX,.12,BZ,1);
+    for(const y of[4.75,8.6])box(BW+.2,.22,BD+.2,Mt.stone,BX,y,BZ,1);box(BW+.3,.5,.12,Mt.stone,BX,.6,-9.93,0);
+    for(const x of[-15.75,13.75])box(.5,9.6,.12,Mt.stone,x,4.8,-9.94,0);
+    hipRoof(BW+1.8,BD+1.8,3.4,BX,9.85,BZ);
+    for(const [x,z] of[[-10,-14],[6,-24],[-4,-26],[10,-15]]){box(.8,2.8,.8,Mt.brick,x,11.9,z);box(1.05,.2,1.05,Mt.stone,x,13.35,z,1);box(.5,.3,.5,Mt.brick,x,13.6,z,0);}
+    // facciata: biblioteca a sinistra, le due finestre alte dell'atrio ai lati del portone, piano superiore tutto finestrato
+    for(const x of[-13.5,-10,-7.5])win(x,2.5,-9.98);
+    for(const x of[-3.6,3.6]){box(1.7,3.8,.1,Mt.black,x,3.6,-9.98,0);box(2.1,.16,.35,Mt.stone,x,1.62,-9.88,1);box(2.1,.22,.3,Mt.stone,x,5.6,-9.9,1);}
+    for(const x of[-13.5,-10,-6.5,-3.4,3.4,6.5,10,12.6])win(x,6.7,-9.98,0,1);
     win(0,6.7,-9.98,0,1);box(3.6,.22,1.4,Mt.stone,0,5.2,-9.3,1);for(let x=-1.6;x<=1.61;x+=.32){cyl(.06,.07,.8,Mt.stone,x,5.7,-8.72,false,6);}box(3.6,.12,.16,Mt.stone,0,6.15,-8.72,1);
     for(const sx of[-1,1])box(.28,.3,1.1,Mt.stone,sx*1.65,5.0,-9.45,0);
-    for(const z of[-15.3,-19.3])win(-9.02,2.5,z,-PI/2);for(const z of[-16.2,-18.6])win(-9.02,6.7,z,-PI/2,1);
-    for(const x of[-6.4,-3.4,3.4,6.4])for(const y of[2.5,6.7])win(x,y,-20.02,PI,y>5?1:0);win(-2,6.7,-20.02,PI,1);
-    for(const [x,y,w,h] of[[-7.6,1.4,1.4,.9],[2.2,8,1.1,.7],[5.1,3.6,.9,.7],[-1.2,8.1,.8,.5]]){const pt=add(r,new THREE.Mesh(new THREE.PlaneGeometry(w,h),Mt.brick));pt.position.set(x,y,-9.99);}
-    // ala destra, più bassa: portico al piano terra e terrazza con balaustra
-    box(6,6.2,7,Mt.facade,12,3.1,-14.5);box(6.15,.22,7.15,Mt.stone,12,6.25,-14.5,1);hipRoof(7,8,1.6,12,6.45,-14.5);
-    box(6.2,.3,2.6,Mt.stone,12,3.25,-9.7,1);for(const x of[9.4,11.2,12.8,14.6])cyl(.2,.24,3.1,Mt.stone,x,1.55,-8.7);
-    for(let x=9.3;x<=14.71;x+=.3)cyl(.05,.06,.75,Mt.stone,x,3.78,-8.55,false,6);box(6.2,.12,.18,Mt.stone,12,4.2,-8.55,1);
-    win(10.6,5,-11.02,0);win(13.4,5,-11.02,0);box(1.4,2.4,.1,Mt.black,12,1.2,-11.02,0);
-    win(15.02,2.5,-14.5,PI/2);win(15.02,5,-16.5,PI/2);win(12,2.5,-18.02,PI);
+    // lati e retro
+    for(const z of[-17,-20.5,-24,-27.5]){win(-16.02,6.7,z,-PI/2,1);if(z<-21)win(-16.02,2.5,z,-PI/2);}
+    for(const z of[-12.5,-15.5,-18])for(const y of[2.5,6.7])win(14.02,y,z,PI/2,y>5?1:0);
+    for(const x of[-13,-9,-5.5,-2,1.5,5,8.5,12])win(x,6.7,-30.02,PI,1);for(const x of[-13,-9,-5.5,5])win(x,2.5,-30.02,PI);
+    for(const [x,y,w,h] of[[-11.6,1.4,1.4,.9],[2.2,8,1.1,.7],[7.1,3.6,.9,.7],[-5.2,8.1,.8,.5],[11,2,1.2,.8]]){const pt=add(r,new THREE.Mesh(new THREE.PlaneGeometry(w,h),Mt.brick));pt.position.set(x,y,-9.99);}
+    // avancorpo a destra della facciata (sala del biliardo), più basso, con la terrazza e la balaustra
+    box(6,6.2,2.2,Mt.facade,9,3.1,-9);box(6.2,.25,2.4,Mt.stone,9,6.25,-9,1);
+    for(let x=6.2;x<=11.81;x+=.3)cyl(.05,.06,.75,Mt.stone,x,6.75,-7.95,false,6);box(6.2,.12,.18,Mt.stone,9,7.15,-7.95,1);
+    win(9,2.5,-7.88);win(12.12,2.5,-9,PI/2);
+    // ala di servizio sul retro a destra (cucina, dispensa, lavanderia), più bassa
+    box(6.4,6.2,10.4,Mt.facade,17.2,3.1,-24.8);box(6.55,.22,10.55,Mt.stone,17.2,6.25,-24.8,1);hipRoof(7.4,11.4,1.8,17.2,6.45,-24.8);
+    win(20.42,2.5,-22,PI/2);win(20.42,2.5,-27,PI/2);win(17.2,2.5,-19.58);win(17.2,2.5,-30.02,PI);
     // torretta-belvedere a sinistra, un po' avanzata
-    const TX=-11.25,TZ=-12;box(4.5,15.4,4.5,Mt.facade,TX,7.7,TZ);
+    const TX=-18.25,TZ=-12.25;box(4.5,15.4,4.5,Mt.facade,TX,7.7,TZ);
     for(const y of[.12,4.75,8.6,11.4])box(4.7,.22,4.7,Mt.stone,TX,y,TZ,1);box(4.75,.3,4.75,Mt.stone,TX,15.45,TZ,1);
     win(TX,2.5,TZ+2.27);win(TX,6.7,TZ+2.27,0,1);win(TX-2.27,2.5,TZ,-PI/2);win(TX-2.27,6.7,TZ,-PI/2,1);win(TX,6.7,TZ-2.27,PI,1);
     const ocu=add(r,new THREE.Mesh(new THREE.TorusGeometry(.45,.1,8,20),Mt.stone));ocu.position.set(TX,10.1,TZ+2.3);box(.75,.75,.05,Mt.black,TX,10.1,TZ+2.26,0);
@@ -122,9 +130,9 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     for(let i=0;i<3;i++)box(4.4-i*.6,.2,1.6-i*.4,Mt.stone,0,.1+i*.2,-8.9-i*.2,1);
     for(const x of[-1.8,1.8])cyl(.25,.3,4.8,Mt.stone,x,2.4,-9.2);
     // porte secondarie, sbarrate, e la grata della cantina
-    box(1.6,2.8,.2,Mt.dark,-2,1.4,-20.05,1);for(const y of[.8,1.6,2.3])box(2,.18,.08,Mt.wood,-2,y,-20.2,0);box(2.6,.25,.6,Mt.stone,-2,.12,-20.4,1);
-    const sd=new THREE.Mesh(new THREE.BoxGeometry(.2,2.6,1.4),Mt.dark);sd.position.set(-9.05,1.3,-17.4);add(r,sd);for(const y of[.7,1.5,2.2])box(.08,.16,1.8,Mt.wood,-9.2,y,-17.4,0);
-    box(1.4,.1,.9,Mt.iron,4.2,.06,-20.6,0);for(let x=3.6;x<4.85;x+=.2)box(.04,.06,.9,Mt.iron,x,.13,-20.6,0);
+    box(1.6,2.8,.2,Mt.dark,2,1.4,-30.05,1);for(const y of[.8,1.6,2.3])box(2,.18,.08,Mt.wood,2,y,-30.2,0);box(2.6,.25,.6,Mt.stone,2,.12,-30.4,1);
+    const sd=new THREE.Mesh(new THREE.BoxGeometry(.2,2.6,1.4),Mt.dark);sd.position.set(-16.05,1.3,-26);add(r,sd);for(const y of[.7,1.5,2.2])box(.08,.16,1.8,Mt.wood,-16.2,y,-26,0);
+    box(1.4,.1,.9,Mt.iron,9,.06,-30.6,0);for(let x=8.4;x<9.65;x+=.2)box(.04,.06,.9,Mt.iron,x,.13,-30.6,0);
     door(0,-9.98,0,1.8,3.1);light(0x8090a0,3,9,0,4,-7.5);
     // ---------- cinta: muro con il cancello monumentale, siepi alte e incolte sugli altri lati ----------
     for(const sx of[-1,1]){box(26.6,2.8,.7,Mt.stone,sx*16.7,1.4,38.2);box(26.6,.2,.9,Mt.stone,sx*16.7,2.9,38.2,1);
@@ -144,23 +152,23 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     cyl(1.5,1.6,.6,Mt.stone,0,.3,2);flat(2.6,2.6,new THREE.MeshBasicMaterial({color:0x050806}),0,2,.58).geometry=new THREE.CircleGeometry(1.35,24);
     cyl(.25,.35,1.1,Mt.stone,0,1.1,2,false);box(.9,.18,.9,Mt.stone,0,1.7,2,1);
     // ---------- alberi ----------
-    const occ=(x,z,m)=>(x>-23&&x<23.5&&z>-31&&z<-5)||Math.abs(x)<m+1.8&&z>-9&&z<39||Math.hypot(x,z-2)<4.5||(Math.abs(x)<13&&z>-3&&z<12);
+    const occ=(x,z,m)=>(x>-24&&x<24&&z>-36&&z<-4)||Math.abs(x)<m+1.8&&z>-9&&z<39||Math.hypot(x,z-2)<4.5||(Math.abs(x)<13&&z>-3&&z<12);
     const pts=[],okp=(x,z,d)=>pts.every(([a,b])=>Math.hypot(a-x,b-z)>d);
     r.trees={cypress:[],linden:[],poplar:[]};
     [31,26.6,22.2,17.8,13.4].forEach((z,i)=>{for(const sx of[-1,1]){if((i===1&&sx<0)||(i===3&&sx>0))continue;r.trees.cypress.push([sx*4.4,z,9+R()*3,R()*7]);pts.push([sx*4.4,z]);}});
     let g=0;const scatter=(k,n,x0,x1,z0,z1,h0,h1,d)=>{let c=0;while(c<n&&g++<4000){const x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(occ(x,z,2)||!okp(x,z,d))continue;pts.push([x,z]);r.trees[k].push([x,z,h0+R()*(h1-h0),R()*7,(R()-.5)*.08]);c++;}};
-    for(const [x,z] of[[-9,16],[10.5,23],[-17,-33],[19,-6]])pts.push([x,z]);
+    for(const [x,z] of[[-9,16],[10.5,23],[-25,-38],[22,-4]])pts.push([x,z]);
     scatter('poplar',10,-28,-26,-39,35,15,19,6);scatter('poplar',10,26,28,-39,35,15,19,6);
-    scatter('linden',8,-23,-7,-2,34,9,13,7.5);scatter('linden',8,7,23,-2,34,9,13,7.5);scatter('linden',8,-24,24,-39,-31,10,14,8);
+    scatter('linden',8,-23,-7,-2,34,9,13,7.5);scatter('linden',8,7,23,-2,34,9,13,7.5);scatter('linden',6,-24,24,-40.5,-37,10,14,7);
     for(const k in r.trees)for(const [x,z] of r.trees[k])r.cols.push({o:[x,z,k==='cypress'?.45:.4]});
     // alberi morti, piante ad arco tra l'erba
-    for(const [x,z,s] of[[-9,16,1.3],[10.5,23,1],[-17,-33,1.5],[19,-6,1.2]]){cyl(.18*s,.3*s,4*s,Mt.bark,x,2*s,z,true,7);
+    for(const [x,z,s] of[[-9,16,1.3],[10.5,23,1],[-25,-38,1.5],[22,-4,1.2]]){cyl(.18*s,.3*s,4*s,Mt.bark,x,2*s,z,true,7);
       for(let k=0;k<6;k++){const a=k*1.3+x,y=(2+k*.45)*s;limb(V(x,y,z),V(x+Math.cos(a)*1.7*s,y+(k===0?-.4:.9)*s,z+Math.sin(a)*1.7*s),.06*s,Mt.bark);}}
     for(let i=0;i<5;i++){const x=-8-R()*2,y=4.5+i*.4;limb(V(-9+R()*.4,y,16),V(x,y-2.4,16+(R()-.5)*2),.012,M({color:0x6a6450,roughness:1}));}
     // ---------- erba alta incolta ----------
-    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29||z<-40.8||z>37.6)return 0;if(x>-13.8&&x<15.4&&z>-20.6&&z<-8.2&&!(x>-9&&x<9&&z>-10)&&!(x>-13.6&&x<-8.9&&z>-9.6)&&!(x>9&&x<15.3&&z>-11)&&!(x>9&&z<-18.2))return 0;
+    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29||z<-40.8||z>37.6)return 0;if((x>-16.3&&x<14.3&&z>-30.3&&z<-9.7)||(x>-20.8&&x<-15.7&&z>-14.8&&z<-9.7)||(x>5.7&&x<12.3&&z>-10.2&&z<-7.7)||(x>13.7&&x<20.7&&z>-30.3&&z<-19.3))return 0;
       if(Math.abs(x)<1.7&&z>-9.5&&z<37.6)return .04;if((x/7.5)**2+((z+5.6)/4)**2<1)return .07;if(Math.hypot(x,z-2)<3.3)return .05;if(z<-9&&z>-10.5&&Math.abs(x)<2.5)return 0;
-      return (x>-15&&x<16.5&&z>-22.5&&z<-7.5)?.55:1;},[-29,29,-40.8,37.6]);add(r,r.grass);r.grass.userData.full=r.grass.count;
+      return (x>-22&&x<22&&z>-32&&z<-6)?.6:1;},[-29,29,-40.8,37.6]);add(r,r.grass);r.grass.userData.full=r.grass.count;
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,2));moon.position.set(-16,30,22);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
     Object.assign(moon.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:110});moon.shadow.bias=-.0012;moon.shadow.normalBias=.04;
     // qualità: meno erba, ombra della luna più piccola, alberi senza ombra nella qualità bassa
@@ -170,20 +178,19 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
   enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
   update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;},
   shots:[{in:(x,z)=>z>31,p:P=>[P.x*.5+.6,2.8,37.9],t:[0,4.5,-12]},
-    {in:(x,z)=>z<-20.6,p:P=>[P.x*.7,3.6,P.z-8.5],t:P=>[P.x*.5-1,3.5,-15]},
-    {in:(x,z)=>(x<-13.8&&z<-6)||(x<-9.3&&z<-14.4),p:P=>[P.x-7,3.4,P.z+3],t:P=>[-8,3,P.z-1]},
-    {in:(x,z)=>(x>15.3&&z<-6)||(x>9.3&&z<-18.2),p:P=>[P.x+7,3.4,P.z+3],t:P=>[10,3,P.z-1]},
-    {in:(x,z)=>z<-1&&x>-14&&x<16,p:[6.5,3,.5],t:[-.8,2.5,-9.5]},
+    // attorno alla villa: la camera sta sempre dalla parte del parco e guarda verso i muri
+    {in:(x,z)=>z<-9.5,p:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;return[Math.max(-28,Math.min(28,P.x+dx*7.5)),3.8,Math.max(-40.4,P.z+dz*7.5)];},t:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;return[P.x-dx/l*3,3,P.z-dz/l*3];}},
+    {in:(x,z)=>z<-1&&x>-16&&x<16,p:[6.5,3,.5],t:[-.8,2.5,-9.5]},
     {in:()=>true,p:P=>[P.x*.85,2.7,P.z+6.5],t:P=>[P.x*.4,4,P.z-14]}],
   get hs(){return[
     {x:0,z:36.6,r:1.3,t:"Il cancello si è richiuso alle tue spalle. Il vetturino è già sparito nella nebbia, senza aspettare la mancia. In fondo al viale dei cipressi, la villa aspetta."},
     {x:0,z:4.6,r:1.2,t:"Una fontana senza acqua, piena di foglie marce. Al centro, un piedistallo vuoto: la statua che c'era non è caduta. Qualcuno l'ha tolta."},
     {x:-3,z:-4.5,r:2.8,on:()=>!S.flags.litOff,fn:()=>{S.flags.litOff=1;r0().shade.visible=true;G.scare(1.4);sfx.thud();G.say("Lassù, nella loggia buia della torretta, qualcosa di pallido si sporge dalle arcate. Ti guarda. Quando alzi la lanterna, non c'è più niente.");setTimeout(()=>{r0().shade.visible=false;},1500);}},
     {x:-8,z:16,r:1.8,t:"Un salice morto. Sui rami pendono nastri sbiaditi, legati con cura, uno accanto all'altro."},
-    {x:-9.8,z:-17.4,r:1.4,t:"Una porta laterale, inchiodata con assi dall'interno. Non si muove."},
-    {x:-2,z:-21,r:1.4,t:"La porta di servizio sul retro è sbarrata. Sulle assi, all'altezza di un bambino, qualcuno ha inciso tacche: una per ogni anno, forse."},
-    {x:4.2,z:-21.3,r:1.2,t:"Una grata a filo del terreno, sulla cantina. Da sotto sale un odore di sale e di alghe, e un rumore d'acqua che si muove piano. Il lucchetto è rugginoso ma tiene."},
-    {x:-14.2,z:-12,r:1.4,t:"La torretta non ha ingressi dal parco. Le finestre del piano terra sono murate."},
+    {x:-16.8,z:-26,r:1.4,t:"Una porta laterale, inchiodata con assi dall'interno. Non si muove."},
+    {x:2,z:-31,r:1.4,t:"La porta di servizio sul retro è sbarrata. Sulle assi, all'altezza di un bambino, qualcuno ha inciso tacche: una per ogni anno, forse."},
+    {x:9,z:-31.3,r:1.2,t:"Una grata a filo del terreno, sulla cantina. Da sotto sale un odore di sale e di alghe, e un rumore d'acqua che si muove piano. Il lucchetto è rugginoso ma tiene."},
+    {x:-21.2,z:-12.25,r:1.4,t:"La torretta non ha ingressi dal parco. Le finestre del piano terra sono murate."},
     D(0,-8.2,'atr',0,5,0,{r:1.4,label:'Entra',open:"Il portone è socchiuso. Dall'interno arriva odore di cera e di acqua stagnante."})];}},
 
 // ======================= ATTO 1 =======================
@@ -191,12 +198,12 @@ atr:{name:'Atrio',amb:{tick:1},
   build(r){
     box(12.6,.2,12.6,Mt.floor,0,-.1,0,0);box(12.6,.3,12.6,Mt.plaster,0,8.15,0,1);
     box(.3,8,12,Mt.paper,-6.15,4,0);box(12.6,8,.3,Mt.paper,0,4,-6.15);box(12.6,8,.3,Mt.paper,0,4,6.15);
-    [[-4.4,3.2],[0,2.4],[4.4,3.2]].forEach(([z,l])=>box(.3,8,l,Mt.paper,6.15,4,z));
-    [-2,2].forEach(z=>{box(.3,1.2,1.6,Mt.paper,6.15,.6,z);box(.3,3.2,1.6,Mt.paper,6.15,6.4,z);
-      box(.12,3.6,.08,Mt.wood,6.0,3,z,1);box(.12,.08,1.6,Mt.wood,6.0,2.4,z,1);box(.12,.08,1.6,Mt.wood,6.0,3.6,z,1);
-      const gl=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.6),new THREE.MeshBasicMaterial({color:0x26303a,transparent:true,opacity:.55})));gl.position.set(6.08,3,z);gl.rotation.y=-PI/2;});
+    box(.3,8,12,Mt.paper,6.15,4,0);
+    // le due grandi finestre ora sono sulla facciata, ai lati del portone
+    [-3.6,3.6].forEach(x=>{box(.12,3.6,.08,Mt.wood,x,3.6,5.98,1);box(1.6,.08,.12,Mt.wood,x,3,5.98,1);box(1.6,.08,.12,Mt.wood,x,4.2,5.98,1);
+      box(1.9,.12,.25,Mt.stone,x,1.75,5.9,1);const gl=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.6),new THREE.MeshBasicMaterial({color:0x26303a,transparent:true,opacity:.75})));gl.position.set(x,3.6,5.99);gl.rotation.y=PI;});
     box(.06,1.2,12,Mt.wood,-5.97,.6,0,1);box(12,1.2,.06,Mt.wood,0,.6,-5.97,1);
-    door(-5.98,3,PI/2);door(4.5,-5.98,0);door(5.98,-4.8,-PI/2);door(0,5.98,PI,2,3);door(-4,5.98,PI);door(4,5.98,PI);
+    door(-5.98,3,PI/2);door(5.98,-4.5,-PI/2);door(-3,-5.98,0);door(0,5.98,PI,2,3);door(5.98,4.5,-PI/2);
     // scalone e ballatoio
     for(let i=0;i<12;i++){const h=(i+1)*.25,z=-1-i*.25-.125;box(3.6,h,.25,Mt.wood,0,h/2,z,1);box(1.9,.02,.25,M({color:0x4a1012}),0,h+.01,z,0);}
     box(12,.3,2,Mt.wood,0,2.85,-5,1);
@@ -243,15 +250,15 @@ atr:{name:'Atrio',amb:{tick:1},
     {x:5.4,z:-2,r:1.2,t:'Fuori, solo nebbia. Non si vede nemmeno il cancello.'},
     {x:5.4,z:2,r:1.3,t:"Il vetro è appannato. Dall'esterno, qualcuno ci ha passato sopra una mano."},
     D(0,-5.45,'bal',0,1,0,{lvl:1,r:1}),
-    D(-5.4,3,'lib',4.2,3,PI/2),D(-4,5.4,'cap',0,-5.2,PI),D(4,5.4,'bil',0,-2.3,PI),
-    D(5.4,-4.8,'sal',-4.2,0,-PI/2),
-    D(4.5,-5.4,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
+    D(-5.4,3,'lib',4.2,3,PI/2),D(5.4,4.5,'bil',0,-2.3,PI),
+    D(-3,-5.4,'sal',-2,3.2,0),
+    D(5.4,-4.5,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
     {x:-5.4,z:4.8,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');G.say(G.touch?'Un attizzatoio di ferro, pesante abbastanza. Col pulsante «Colpisci» lo usi.':'Un attizzatoio di ferro, pesante abbastanza. Con F lo usi.');}},
     this.oil];}},
 
 lib:{name:'Biblioteca',
   build(r){rect(-5,5,-6,6,6.5,Mt.boards,Mt.paper);door(4.98,3,-PI/2);
-    box(.45,3.2,10,Mt.books,-4.75,1.6,-.5);box(8.5,3.2,.45,Mt.books,-.3,1.6,-5.75);box(5,3.2,.45,Mt.books,-1.8,1.6,5.75);
+    box(.45,3.2,10,Mt.books,-4.75,1.6,-.5);box(7.6,3.2,.45,Mt.books,-.75,1.6,-5.75);door(4,-5.98,0);window_(r,2.6,5.98,PI);box(5,3.2,.45,Mt.books,-1.8,1.6,5.75);
     table(0,0,2.2,1.2);const di=flat(.4,.28,M({color:0xc8b88f,roughness:1}),-.3,.1,.835);di.rotation.z=.3;candle(.6,.83,.3);
     table(-3,4,1.4,.8);box(.32,.08,.24,M({color:0x1a0a08,roughness:.6}),-3,.87,4,1);
     const pool=add(r,new THREE.Mesh(new THREE.CircleGeometry(1.1,32),M({color:0x050807,roughness:.05,metalness:.6})));pool.rotation.x=-PI/2;pool.position.set(0,.008,-4.4);
@@ -259,7 +266,7 @@ lib:{name:'Biblioteca',
   update(r,dt,t){r.pl.intensity=RIS.lib.state==='rise'?.6+Math.sin(t*9)*.3:.6;},
   shots:[{in:(x)=>x<0,p:[4.1,4.2,5.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.5,4.2,-5.3],t:[2.5,.8,2.5]}],
   get hs(){return[
-    D(4.4,3,'atr',-5,3,-PI/2),
+    D(4.4,3,'atr',-5,3,-PI/2),D(4,-5.4,'cap',4,3.2,0),
     {x:0,z:0,r:1.6,fn:()=>G.read('diario3')},
     {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');
       G.ask("Sul tavolino, un volume rilegato in tela nera, senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salmastro non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
@@ -278,7 +285,7 @@ stu:{name:'Studio',safe:1,
   enter(r){if(S.flags.plastico)r.shelf.position.z=2.6;},
   shots:[{in:()=>true,p:[3,3.4,3.5],t:[-1.5,.6,-1.5]}],
   get hs(){return[
-    D(-2,3.4,'atr',4.5,-5,PI),
+    D(-2,3.4,'atr',5,-4.5,PI/2),
     {x:-2,z:2.9,r:.8,t:'Un cerchio di segni tracciati col gesso. E con qualcosa di più scuro.'},
     {x:1.1,z:-1.3,r:1,fn:()=>G.read('ultima')},
     {x:2.4,z:-1.3,r:.9,fn:()=>G.read('referto',()=>{if(!S.flags.atto2){S.flags.atto2=1;setTimeout(()=>G.card('Atto secondo','Il piano nobile'),800);}})},
@@ -287,27 +294,27 @@ stu:{name:'Studio',safe:1,
     this.oil];}},
 
 sal:{name:'Sala da pranzo',
-  build(r){rect(-5,5,-4,4,6,Mt.boards,Mt.paperRed);door(-4.98,0,PI/2);door(4.98,2,-PI/2);
+  build(r){rect(-5,5,-4,4,6,Mt.boards,Mt.paperRed);door(-2,3.98,PI);door(4.98,2,-PI/2);
     table(0,0,6,1.2);box(6.1,.01,1.3,Mt.cloth,0,.835,0,0);
     r.chairs=[];[-2.2,-.7,.8,2.3].forEach(x=>{r.chairs.push(chair(x,-1,PI),chair(x,1,0));cyl(.15,.15,.02,Mt.cloth,x,.85,-.35,false);cyl(.15,.15,.02,Mt.cloth,x,.85,.35,false);});
     candle(-1.5,.83,0);candle(1.5,.83,0);
     box(2.4,1,.5,Mt.wood,-2,.5,-3.75);flat(.25,.32,M({color:0xd8cfb0,roughness:1}),-2,-3.7,1.01);
-    frame(1.6,2.4,-3.96,0,T.portrait);frame(-4.96,2.4,-2.5,PI/2,T.portrait,.6,.8);window_(r,2,3.98,PI);},
+    frame(1.6,2.4,-3.96,0,T.portrait);frame(-4.96,2.4,-2.5,PI/2,T.portrait,.6,.8);window_(r,-2.5,-3.98,0);},
   enter(r,first){if(!first)r.chairs.forEach(c=>{c.rotation.y+=(R()-.5)*1.4;});},
   shots:[{in:(x)=>x<0,p:[4.5,3.8,3.5],t:[-2.5,.8,-1]},{in:()=>true,p:[-4.5,3.8,-3.5],t:[2.5,.8,1]}],
   get hs(){return[
-    D(-4.4,0,'atr',4.9,-4.8,PI/2),D(4.4,2,'cuc',-3.2,2,-PI/2),
+    D(-2,3.4,'atr',-3,-5.2,PI),D(4.4,2,'cuc',-3.2,2,-PI/2),
     {x:-2,z:-3.2,r:1.3,fn:()=>G.read('adalgisa')},
     {x:0,z:0,r:1.6,t:"La tavola è apparecchiata per due. I piatti sono pieni d'acqua salmastra."},
     {x:2,z:3.4,r:1.1,t:'Nella nebbia, oltre il vetro, una sagoma ferma. Quando avvicini la lanterna non c\'è più.'}];}},
 
 cuc:{name:'Cucina',
-  build(r){rect(-4,4,-4,4,5.2,Mt.tiles,Mt.brick);door(-3.98,2,PI/2);door(1.5,3.98,PI);door(3.98,2.6,-PI/2);
+  build(r){rect(-4,6,-4,4,5.2,Mt.tiles,Mt.brick);door(-3.98,2,PI/2);door(5.98,-2,-PI/2);door(5.98,3.4,-PI/2);window_(r,4.2,-3.98,0);
     box(2.4,1.6,.8,Mt.stone,0,.8,-3.6);box(1.6,1,.05,Mt.black,0,.6,-3.19,0);box(2.8,.6,1,Mt.stone,0,2.4,-3.5,1);
     for(let i=0;i<7;i++)box(.12,.06,.12,M({color:0x2a2622,roughness:1}),-.5+R(),.15,-3.3+R()*.15,0);
     light(0x6a7890,1.6,7,0,2.6,-1);
     table(0,.5,2.4,1);cyl(.18,.15,.2,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.6,.93,.4,false);cyl(.12,.1,.15,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.2,.9,.7,false);
-    box(.7,.9,1.6,Mt.stone,3.65,.45,-1.5);flat(.5,1.3,Mt.black,3.6,-1.5,.91);
+    box(.7,.9,1.6,Mt.stone,5.65,.45,.6);flat(.5,1.3,Mt.black,5.6,.6,.91);
     box(.8,.4,.05,Mt.wood,-2.8,1.6,-3.97,0);
     const k=pick('kCamera',add(r,new THREE.Group()));k.position.set(-2.8,1.45,-3.9);
     const kr=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,6,12),Mt.brass);k.add(kr);const ks=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.012),Mt.brass);ks.position.y=-.08;k.add(ks);
@@ -316,7 +323,7 @@ cuc:{name:'Cucina',
     r.oil=flask('oilC',2.6,-3.4);},
   shots:[{in:()=>true,p:[3.4,3.3,3.4],t:[-1,.6,-1.5]}],
   get hs(){return[
-    D(-3.4,2,'sal',4.2,2,PI/2),D(1.5,3.4,'dis',0,-1.8,PI),D(3.4,2.6,'lav',-2.5,0,-PI/2),
+    D(-3.4,2,'sal',4.2,2,PI/2),D(5.4,-2,'dis',-1.3,-.5,-PI/2),D(5.4,3.4,'lav',-2.5,0,-PI/2),
     {x:-1.7,z:.5,r:.9,on:()=>!S.items.grim,fn:()=>{G.give('grim');G.say('Nel cassetto del tavolo, tra spaghi e coltelli, un grimaldello da fabbro. Qualcuno in questa casa apriva porte che non doveva.');}},
     {x:0,z:-2.8,r:1.3,t:'Le braci sono ancora calde. Qualcuno ha acceso il fuoco, stanotte.'},
     {x:-2.8,z:-3.3,r:1.2,on:()=>!S.items.kCamera,fn:()=>{G.give('kCamera');G.say('Tra i ganci arrugginiti, una sola chiave ha l\'etichetta: «Camera padronale».',()=>setTimeout(()=>RIS.cuc.wake(),1500));}},
@@ -325,7 +332,7 @@ cuc:{name:'Cucina',
     this.oil];}},
 
 dis:{name:'Dispensa',
-  build(r){rect(-2,2,-2.5,2.5,4,Mt.tiles,Mt.brick);door(0,-2.48,0);
+  build(r){rect(-2,2,-2.5,2.5,4,Mt.tiles,Mt.brick);door(-1.98,-.5,PI/2);
     for(const sx of[-1,1]){box(.45,2.2,4,Mt.wood,sx*1.75,1.1,.3);for(const y of[.5,1.1,1.7])for(let z=-1.4;z<=2;z+=.42)cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8);}
     for(const x of[-.6,.4])limb(V(x,3,-.6),V(x,2.1,-.6),.01,Mt.dark),cyl(.12,.16,.45,M({color:0x6a3a2a}),x,1.9,-.6,false,8);
     r.jar=add(r,new THREE.Group());r.jar.position.set(1.55,1.24,1.85);const j=new THREE.Mesh(new THREE.CylinderGeometry(.13,.12,.34,10),M({color:0x3a4a3a,roughness:.2}));j.position.y=.17;r.jar.add(j);
@@ -333,7 +340,7 @@ dis:{name:'Dispensa',
   update(r,dt,t){if(!S.flags.reg1919){r.jar.rotation.z=Math.sin(t*40)*.05*(Math.sin(t*1.3)>.6?1:0);}},
   shots:[{in:()=>true,p:[-1.5,2.6,-2.1],t:[.6,.6,1.4]}],
   get hs(){return[
-    D(0,-1.9,'cuc',1.5,3.2,0),
+    D(-1.4,-.5,'cuc',5.2,-2,PI/2),
     {x:1.1,z:1.8,r:1,fn:()=>{if(S.flags.reg1919)return G.say("Il vaso è vuoto. L'odore di salamoia non se ne va.");
       G.ask("Tra i vasi di anguille sotto sale, uno batte. Piano, a intervalli, come un dito contro il vetro.",[{l:'Aprilo',f:()=>{S.flags.reg1919=1;G.scare(1);sfx.splash();sfx.thud();
         G.say("Sviti il tappo. Un'anguilla nera schizza fuori e sparisce sotto gli scaffali. In fondo al vaso, arrotolato in una tela cerata, c'è un foglio.",()=>G.read('reg1919'));}},{l:'Lascia stare'}]);}},
@@ -358,32 +365,39 @@ lav:{name:'Lavanderia',
     if(P&&!S.flags.lenzuolo&&P.x>.2&&!c.paused){S.flags.lenzuolo=1;const s=r.sheets[4];s.material.opacity=.95;s.scale.set(1,1.3,1);s.position.x=1.6;G.scare(1.4);sfx.thud();setTimeout(()=>{s.scale.set(1,1,1);s.position.x=2;RIS.lav.wake();},700);}},
   shots:[{in:(x,z)=>x<.4,p:[-2.8,3.2,-2.6],t:[1.4,.6,1.4]},{in:()=>true,p:[.4,3.3,-2.7],t:[2,.6,1.2]}],
   get hs(){return[
-    D(-2.6,0,'cuc',3.2,2.6,PI/2),
+    D(-2.6,0,'cuc',5.2,3.4,PI/2),
     {x:2.3,z:1.8,r:1,on:()=>!S.items.brocca&&!S.flags.plastico,fn:()=>{G.give('brocca');G.say("Una brocca di smalto, piena d'acqua di pozzo. Sul fondo, un sedimento verde che non si deposita mai.");}},
     {x:1.6,z:-1.7,r:.9,t:"Nel mastello l'acqua è rossa. Non è ruggine."},
     {x:2.6,z:1.4,r:.8,t:"La caldaia è fredda. Dentro, qualcuno ha bruciato delle lettere: si legge solo «...Leopoldo...» su un angolo annerito."}];}},
 
-cap:{name:'Cappella',safe:1,
-  build(r){rect(-4,4,-6,6,8.5,Mt.stone,Mt.plaster,Mt.dark);door(0,-5.98,0);
-    flat(1.7,1.7,new THREE.MeshBasicMaterial({map:T.sigil,transparent:true,opacity:.8,depthWrite:false}),0,-5,.012);
-    for(let z=-3.2;z<=2.2;z+=1.35)for(const sx of[-1,1]){box(2.4,.08,.5,Mt.wood,sx*2.3,.5,z);box(2.4,.8,.08,Mt.wood,sx*2.3,.8,z+.24,1);r.cols.push([sx*2.3-1.2,sx*2.3+1.2,z-.25,z+.3]);}
-    box(2.6,1,1.1,Mt.stone,0,.5,4.8);box(2.8,.06,1.2,Mt.cloth,0,1.03,4.8,0);box(.12,1.4,.12,Mt.brass,0,1.76,5.1,1);box(.7,.12,.12,Mt.brass,0,2.1,5.1,1);
-    for(const x of[-1,-.5,.5,1])candle(x,1.06,4.6,.8);
-    box(1.4,1.6,.8,Mt.wood,-3.5,.8,3);for(let i=0;i<9;i++)cyl(.05,.05,1.2+((i*37)%5)*.25,Mt.brass,-3.7,1.6+(1.2+((i*37)%5)*.25)/2,2.5+i*.12,false,8);
-    box(1.2,2.4,1.4,Mt.wood,3.4,1.2,-1);box(.02,1.8,.9,M({color:0x4a1012,roughness:1}),2.79,1.1,-1,0);
-    for(const [x,z,c] of[[-3.99,-2,0x6a2a2a],[-3.99,1.5,0x2a3a6a],[3.99,2.5,0x6a5a2a]]){const g=add(r,new THREE.Mesh(new THREE.PlaneGeometry(.9,2.2),new THREE.MeshBasicMaterial({color:c})));g.position.set(x,3.4,z);g.rotation.y=x<0?PI/2:-PI/2;}
-    light(0x8a6a8a,2,9,0,4,0);},
-  enter(r,first){if(first)setTimeout(sfx.organ,700);},
-  shots:[{in:(x,z)=>z<0,p:[3.2,4,5.2],t:[-1,1,-3]},{in:()=>true,p:[-3.2,4.2,-5.2],t:[1,1,3]}],
+cap:{name:'Sala della musica',safe:1,
+  build(r){rect(-5,5,-4,4,6.5,Mt.boards,Mt.paperRed,Mt.dark);door(4,3.98,PI);window_(r,-2,-3.98,0);window_(r,2,-3.98,0);
+    flat(1.6,1.6,new THREE.MeshBasicMaterial({map:T.sigil,transparent:true,opacity:.8,depthWrite:false}),4,3,.012);
+    // pianoforte a coda, coperchio sollevato
+    const pk=M({color:0x0c0a09,roughness:.25,metalness:.1});box(1.5,.32,2.1,pk,-2.6,.86,-1.2);box(.12,.12,2,pk,-1.86,1.08,-1.25,0);
+    const lid=box(1.45,.03,2,pk,-2.6,1.35,-1.35,0);lid.rotation.z=.55;lid.position.x=-2.9;
+    box(1.4,.04,.25,M({color:0xd8d0bc,roughness:.4}),-2.6,1.04,-.08,0);for(let i=0;i<20;i++)box(.035,.03,.14,pk,-3.25+i*.07,1.07,-.03,0);
+    for(const [x,z] of[[-3.2,-.3],[-2,-.3],[-2.6,-2.1]])cyl(.05,.06,.7,pk,x,.35,z,false,8);
+    box(.6,.5,.35,Mt.wood,-2.6,.25,.6);
+    // leggio con lo spartito, un grammofono, sedie in fila per un concerto mai finito
+    limb(V(.2,0,-.6),V(.2,1.2,-.6),.015,Mt.brass);box(.5,.35,.02,Mt.brass,.2,1.25,-.6,0);flat(.36,.26,M({color:0xd8ccae,roughness:1}),.2,-.58,1.27).rotation.x=-.4;
+    box(.5,.5,.5,Mt.wood,3.8,.25,-3.2);cyl(.04,.04,.25,Mt.brass,3.8,.62,-3.2,false,6);const hr=add(r,new THREE.Mesh(new THREE.ConeGeometry(.35,.6,16,1,true),Mt.brass));hr.rotation.z=-1.2;hr.position.set(3.55,.95,-3.2);
+    for(const x of[-.5,.6,1.7])chair(x,1.6,PI);
+    // scrittoio con la lettera di Rosa
+    box(1.3,.9,.6,Mt.wood,4.4,.45,0);box(1.3,.9,.08,Mt.wood,4.4,1.35,.26,0);flat(.3,.4,M({color:0xd8ccae,roughness:1}),4.3,0,.91);
+    frame(-4.96,2.6,1.5,PI/2,T.portrait,.8,1);light(0x6a7890,1.4,8,0,3,0);},
+  enter(r,first){if(first)setTimeout(sfx.piano,700);},
+  shots:[{in:(x)=>x<1,p:[4.2,3.6,3.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.2,3.6,3.4],t:[2.5,1,-1.5]}],
   get hs(){return[
-    D(0,-5.4,'atr',-4,5,0),
-    {x:0,z:-4.5,r:.7,t:"Il segno del conte, tracciato anche qui. La cappella è un luogo sicuro."},
-    {x:0,z:3.9,r:1.1,t:"Sull'altare le candele sono accese. Qualcuno le ha cambiate da poco: la cera è ancora morbida."},
-    {x:-2.6,z:3,r:1,fn:()=>{sfx.organ();G.say("Sfiori un tasto e l'organo risponde con tre note, da solo. Sul leggio, uno spartito con un solo titolo: «Ballo della Marea, 1866».");}},
-    {x:2.4,z:-1,r:1,fn:()=>G.read('confA')}];}},
+    D(4,3.4,'lib',4,-5.2,PI),
+    {x:4,z:2.2,r:.7,t:"Il segno del conte, tracciato anche su questa soglia. Qui dentro, chissà perché, mi sento al sicuro."},
+    {x:-1.6,z:-.3,r:1.1,fn:()=>{sfx.piano();G.say("Sfiori un tasto e il pianoforte risponde con tre note, da solo. Sul leggio del pianoforte, uno spartito con un solo titolo: «Ballo della Marea, 1866».");}},
+    {x:.2,z:0,r:.8,t:"Sul leggio, una ninna nanna scritta a mano. Le pagine sono umide, come se qualcuno le avesse sfogliate con le dita bagnate."},
+    {x:3.8,z:-2.5,r:.9,t:"Un grammofono. Sul piatto c'è ancora un disco, rigato da un solco storto."},
+    {x:4.3,z:-.6,r:1,fn:()=>G.read('confA')}];}},
 
 bil:{name:'Sala del biliardo',
-  build(r){rect(-3.5,3.5,-3,3,5.5,Mt.boards,Mt.paper);door(0,-2.98,0);
+  build(r){rect(-3.5,3.5,-3,3,5.5,Mt.boards,Mt.paper);door(0,-2.98,0);window_(r,0,2.98,PI);window_(r,-3.48,-1.9,PI/2,1.1);
     table(0,.3,3.2,1.8,.8);box(3,.1,1.6,M({color:0x3a4a2a,roughness:1}),0,.88,.3,1);
     for(const [x,z,w,d] of[[-1,0,.6,.5],[.7,.7,.5,.4],[-.2,.9,.4,.3]])box(w,.08,d,M({color:0x5a4a30,roughness:1}),x,.96,z,1);
     box(.22,.14,.18,M({color:0xb8ae94}),.9,.98,-.1,1);box(.07,.35,.07,M({color:0xb8ae94}),.98,1.15,-.1,1);
@@ -394,7 +408,7 @@ bil:{name:'Sala del biliardo',
   enter(r){if(S.flags.plastico){r.case.position.z=2.3;r.chan.forEach(c=>c.visible=true);}},
   shots:[{in:()=>true,p:[-3.2,3.4,2.7],t:[1,.6,-.4]}],
   get hs(){return[
-    D(0,-2.4,'atr',4,5,0),
+    D(0,-2.4,'atr',5,4.5,PI/2),
     {x:0,z:1.6,r:1.3,on:()=>!S.flags.plastico,fn:()=>{const R0=ROOMS.bil;
       if(!S.items.brocca)return G.say("Al posto del panno verde, un plastico delle valli: argini, canali, la villa in miniatura con la sua torretta. I canali sono asciutti. Sulla cornice, una targhetta: «Quando le acque torneranno, la via si aprirà».");
       G.ask("Il plastico delle valli, con i canali asciutti. «Quando le acque torneranno, la via si aprirà».",[{l:"Versa l'acqua della brocca",f:()=>{S.flags.plastico=1;delete S.items.brocca;G.hud();R0.chan.forEach(c=>c.visible=true);sfx.rumble();
@@ -431,7 +445,7 @@ cam:{name:'Camera del conte',
     table(3.2,0,.8,1.4);flat(.4,.28,M({color:0xc8b88f,roughness:1}),3.2,-.2,.835);candle(3.2,.83,.5);
     box(.7,2.4,1.6,Mt.wood,-3.6,1.2,.5);
     cyl(.05,.05,.8,Mt.iron,-3.2,.4,-3.2);cyl(.3,.2,.12,Mt.brass,-3.2,.86,-3.2,false);flat(.5,.5,Mt.black,-3.2,-3.2,.9);
-    window_(r,3.98,-2,-PI/2);light(0x8fa6c8,.9,6,3.3,2.2,-2);},
+    window_(r,1.5,-3.98,0);light(0x8fa6c8,.9,6,3.3,2.2,-2);},
   shots:[{in:()=>true,p:[-3.4,3.3,3.4],t:[1,.6,-1.5]}],
   get hs(){return[
     D(0,3.4,'bal',-3,-1.2,PI),
@@ -483,7 +497,7 @@ gal:{name:'Galleria allagata',water:.55,amb:{drip:1},slow:()=>S.flags.drained?1:
     D(0,14.3,'san',0,8,0,{r:1.4,ask:1,label:'Entra',req:()=>S.flags.drained,lock:"Una porta di pietra coperta di segni etruschi, sommersa per metà. L'acqua la tiene chiusa.",open:"Ora che l'acqua è scesa, la porta di pietra cede a una spinta. Dall'altra parte, il buio respira."})];}},
 
 // ======================= ATTO 3 =======================
-san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
+san:{name:'Grotta della Fonte',amb:{drip:1,deep:1},
   build(r){const fl=add(r,new THREE.Mesh(new THREE.CircleGeometry(9.4,48),Mt.stone));fl.rotation.x=-PI/2;fl.receiveShadow=true;
     for(let i=0;i<24;i++){const a=i/24*PI*2,w=add(r,new THREE.Mesh(new THREE.BoxGeometry(2.6,8,.4),Mt.stone));w.position.set(Math.sin(a)*9.3,4,Math.cos(a)*9.3);w.rotation.y=a;w.receiveShadow=true;}
     const ce=add(r,new THREE.Mesh(new THREE.CircleGeometry(9.6,32),Mt.black));ce.rotation.x=PI/2;ce.position.y=8;
@@ -505,7 +519,7 @@ san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
     r.tent=[];for(let i=0;i<6;i++){const a=i/6*PI*2;let p=new THREE.Group();p.position.set(Math.sin(a)*1.8,.5,Math.cos(a)*1.8);p.rotation.y=a;E.add(p);const chain=[];
       for(let s=0;s<6;s++){const rad=.28-s*.04;const c=new THREE.Mesh(new THREE.CylinderGeometry(rad*.8,rad,.9,8),em);c.position.y=.45;p.add(c);chain.push(p);const n=new THREE.Group();n.position.y=.9;p.add(n);p=n;}
       r.tent.push(chain);}},
-  enter(r,first){if(first){G.card('Atto terzo','Il santuario sommerso');setTimeout(()=>RIS.san1.wake(),6000);setTimeout(()=>RIS.san2.wake(),11000);}},
+  enter(r,first){if(first){G.card('Atto terzo','La grotta della Fonte');setTimeout(()=>RIS.san1.wake(),6000);setTimeout(()=>RIS.san2.wake(),11000);}},
   update(r,dt,t){const E=r.ent;E.position.y+=(-1.6-E.position.y)*dt*.15;E.rotation.y=Math.sin(t*.1)*.4;
     r.tent.forEach((ch,i)=>ch.forEach((s,k)=>{s.rotation.x=Math.sin(t*.8+i+k*.6)*.35+.25;s.rotation.z=Math.cos(t*.6+i*2+k*.5)*.2;}));
     r.eyes.forEach((e,i)=>e.scale.setScalar(.7+.3*Math.sin(t*2+i)));r.pg.intensity=11+Math.sin(t*.7)*3;},
@@ -513,7 +527,7 @@ san:{name:'Santuario sommerso',amb:{drip:1,deep:1},
   get hs(){return[
     D(0,8.5,'gal',0,13.8,PI,{r:1,label:'Torna indietro'}),
     {x:0,z:4,r:1.2,t:"Sotto la superficie qualcosa di enorme si gira lentamente verso di te. Gli occhi sono troppi per contarli."},
-    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>G.ask("Sull'altare c'è la stele del diario. L'ultima riga, ricordi, va bruciata, non letta.",[{l:"Versa l'olio e brucia la stele",f:()=>{if(S.oil>=30)G.say("Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
+    {x:0,z:-6.4,r:1.4,label:'La stele',fn:()=>G.ask("Sul basamento di pietra c'è la stele del diario. L'ultima riga, ricordi, va bruciata, non letta.",[{l:"Versa l'olio e brucia la stele",f:()=>{if(S.oil>=30)G.say("Svuoti la lanterna sulla pietra e la incendi. La scritta brucia riga per riga, all'indietro. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('good'));
       else G.say("La stele va bruciata, ma nella lanterna resta appena un velo d'olio. Lo versi sulla pietra: una fiammella azzurra, poi niente. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('bad'));}},{l:'Non ancora'}])},
     this.oil];}}};
 
