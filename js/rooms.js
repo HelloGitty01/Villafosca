@@ -336,7 +336,10 @@ cuc:{name:'Cucina',
     box(2.4,1.6,.8,Mt.stone,0,.8,-3.6);box(1.6,1,.05,Mt.black,0,.6,-3.19,0);box(2.8,.6,1,Mt.stone,0,2.4,-3.5,1);
     for(let i=0;i<7;i++)box(.12,.06,.12,M({color:0x2a2622,roughness:1}),-.5+R(),.15,-3.3+R()*.15,0);
     light(0x6a7890,1.6,7,0,2.6,-1);
-    table(0,.5,2.4,1);cyl(.18,.15,.2,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.6,.93,.4,false);cyl(.12,.1,.15,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.2,.9,.7,false);
+    table(0,.5,2.4,1);
+    // il cassetto del tavolo, socchiuso, sul lato verso la porta della sala da pranzo
+    r.drw=box(.55,.13,.5,Mt.wood,-.6,.69,1.05,0);box(.08,.03,.03,Mt.brass,-.6,.69,1.31,0);
+    cyl(.18,.15,.2,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.6,.93,.4,false);cyl(.12,.1,.15,M({color:0x8a4a2a,metalness:.7,roughness:.4}),-.2,.9,.7,false);
     box(.7,.9,1.6,Mt.stone,5.65,.45,.6);flat(.5,1.3,Mt.black,5.6,.6,.91);
     box(.8,.4,.05,Mt.wood,-2.8,1.6,-3.97,0);
     const k=pick('kCamera',add(r,new THREE.Group()));k.position.set(-2.8,1.45,-3.9);
@@ -347,7 +350,7 @@ cuc:{name:'Cucina',
   shots:[{in:()=>true,p:[3.4,3.3,3.4],t:[-1,.6,-1.5]}],
   get hs(){return[
     D(-3.4,2,'sal',4.2,2,PI/2),D(5.4,-2,'dis',-.4,-.5,-PI/2),D(5.4,3.4,'lav',-2.5,0,-PI/2),
-    {x:-1.7,z:.5,r:.9,on:()=>!S.items.grim,fn:()=>{G.give('grim');G.say('Nel cassetto del tavolo, tra spaghi e coltelli, un grimaldello da fabbro. Qualcuno in questa casa apriva porte che non doveva.');}},
+    {x:-.6,z:1.55,r:.9,on:()=>!S.items.grim,fn:()=>{G.give('grim');ROOMS.cuc.drw.position.z=1.25;G.say('Nel cassetto del tavolo, tra spaghi e coltelli, un grimaldello da fabbro. Qualcuno in questa casa apriva porte che non doveva.');}},
     {x:0,z:-2.8,r:1.3,t:'Le braci sono ancora calde. Qualcuno ha acceso il fuoco, stanotte.'},
     {x:-2.8,z:-3.3,r:1.2,on:()=>!S.items.kCamera,fn:()=>{G.give('kCamera');G.say('Tra i ganci arrugginiti, una sola chiave ha l\'etichetta: «Camera padronale».',()=>setTimeout(()=>RIS.cuc.wake(),1500));}},
     {x:3,z:-1.5,r:1.2,t:"Il lavello è pieno d'acqua nera. Lo scarico gorgoglia, come se qualcosa respirasse."},
