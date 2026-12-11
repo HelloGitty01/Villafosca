@@ -23,7 +23,7 @@ function sconces(r){const b=(r.rects&&r.rects[0])||BOX[r.id];if(!b)return;const 
   const walls=[[W,(f)=>[x0+W*f,z0+.02,0,0,1]],[W,(f)=>[x0+W*f,z1-.02,Math.PI,0,-1]],[D,(f)=>[x0+.02,z0+D*f,Math.PI/2,1,0]],[D,(f)=>[x1-.02,z0+D*f,-Math.PI/2,-1,0]]].sort((a,b)=>b[0]-a[0]);
   const max=W*D>60?4:W*D>24?3:2;let n=0;r.sconces=[];
   for(const [len,at] of walls){if(n>=max)break;const fs=len>7?[.3,.7,.5,.15,.85,.4,.6]:[.5,.3,.7,.2,.8];
-    for(const f of fs){const [x,z,rot,nx,nz]=at(f);if(!free(x,z)||inCol(x+nx*.35,z+nz*.35))continue;r.sconces.push(sconce(x,y,z,rot,W*D>60?4.8:4));n++;break;}}}
+    for(const f of fs){const [x,z,rot,nx,nz]=at(f);if(!free(x,z)||inCol(x+nx*.35,z+nz*.35))continue;r.sconces.push(sconce(x,y,z,rot,W*D>60?8:6.5));n++;break;}}}
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
   if(DECO.has(id)){begin(r);sconces(r);}
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
@@ -97,7 +97,7 @@ function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
 const hemi=scene.children.find(o=>o.isHemisphereLight);
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?1.7:(room.hemi||(room.sconces&&room.sconces.length>1?3.2:5.5));for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}

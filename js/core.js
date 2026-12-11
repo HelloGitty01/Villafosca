@@ -203,7 +203,7 @@ export function sconce(x,y,z,rot,int=3.2){const g=new THREE.Group();g.position.s
   const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.16),decoBrass);arm.position.set(0,-.06,.1);g.add(arm);
   const sh=new THREE.Mesh(new THREE.CylinderGeometry(.15,.05,.16,8,1,true,-Math.PI/2,Math.PI),decoGlass.clone());sh.position.set(0,.02,.13);sh.rotation.y=Math.PI;g.add(sh);
   for(const dx of[-.07,0,.07]){const r=new THREE.Mesh(new THREE.BoxGeometry(.008,.17,.008),decoBrass);r.position.set(dx*.9,.02,.13+.13-Math.abs(dx)*.5);g.add(r);}
-  const l=new THREE.PointLight(0xffc072,int,9,1.6);l.position.set(0,.12,.32);g.add(l);return{l,b:int,m:sh};}
+  const l=new THREE.PointLight(0xffc072,int,12,1.4);l.position.set(0,.12,.32);g.add(l);return{l,b:int,m:sh};}
 // la spada della biblioteca: lama dritta a doppio filo, guardia a croce, impugnatura fasciata di cuoio, pomolo. Lungo +Y, l'impugnatura centrata sull'origine
 const steel=M({color:0xc4c8cc,metalness:.95,roughness:.22}),leather=M({color:0x2a1a10,roughness:.85});
 export function makeSword(){const g=new THREE.Group();
