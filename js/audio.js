@@ -43,6 +43,14 @@ export function burst(freq,q,vol,dur,type='bandpass'){if(!ac)return;const t=ac.c
   const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(master);s.start(t,R()*3,dur+.05);}
 export function boom(f0,f1,vol,dur){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.1);}
+// fumetto delle deduzioni: un pennino che graffia la carta, una macchina da scrivere lontana, e una musica sospesa
+let vg=null,vgT=0;
+export function vigMusic(on){if(!ac)return;const t=ac.currentTime;
+  if(on&&!vg){vg=ac.createGain();vg.gain.setValueAtTime(.0001,t);vg.gain.exponentialRampToValueAtTime(.16,t+1.5);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.connect(vg);vg.connect(master);vg.o=[];
+    for(const [f,d] of[[110,-5],[110,5],[164.8,-3],[130.8,4]]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=d;const g=ac.createGain();g.gain.value=.12;o.connect(g).connect(lp);o.start();vg.o.push(o);}
+    const ping=()=>{if(!vg)return;const n=[220,261.6,329.6,392,440,523.3][(Math.random()*6)|0],o=ac.createOscillator(),g=ac.createGain(),tt=ac.currentTime;o.type='sine';o.frequency.value=n;
+      g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.12,tt+.01);g.gain.exponentialRampToValueAtTime(.0005,tt+2.6);o.connect(g).connect(vg);o.start(tt);o.stop(tt+2.7);vgT=setTimeout(ping,1800+Math.random()*1800);};vgT=setTimeout(ping,700);}
+  else if(!on&&vg){const v=vg;vg=null;clearTimeout(vgT);v.gain.setTargetAtTime(.0001,t,.4);setTimeout(()=>{v.o.forEach(o=>o.stop());v.disconnect();},2000);}}
 export const sfx={
   tick:hi=>burst(hi?2600:2100,9,.9,.05),
   step:()=>burst(260,1,.35,.09,'lowpass'),
@@ -64,6 +72,8 @@ export const sfx={
       o.connect(lp).connect(g).connect(master);o.start(t+d);o.stop(t+d+3.5);}});},
   rattle:()=>{for(let i=0;i<3;i++)setTimeout(()=>burst(2400+R()*600,5,.3,.06),i*110);},
   clank:()=>burst(1800,3,.35,.15),
+  scratch:()=>burst(3800+Math.random()*1800,1.2,.05+Math.random()*.04,.09),
+  type:()=>{burst(2600,4,.1,.025);burst(900,2,.06,.03);},
   // spada: il fischio della lama che taglia l'aria, il suono dell'acciaio, il colpo che affonda nella carne bagnata
   swish:(k=1)=>{if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
     f.frequency.setValueAtTime(500*k,t);f.frequency.exponentialRampToValueAtTime(2600*k,t+.11);f.frequency.exponentialRampToValueAtTime(700*k,t+.3);

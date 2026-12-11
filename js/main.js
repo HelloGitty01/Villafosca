@@ -1,12 +1,13 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality,sconce} from './core.js';
-import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream} from './audio.js';
+import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream,vigMusic} from './audio.js';
 import {H,CR,loadModels,bloodTick} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
 import {actsTick} from './atti.js';
 import {drawMap,markVisited} from './mappa.js';
 import {loadProps} from './props.js';
+import {playVignette,hasVignette,vignetteOpen} from './vignette.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
@@ -58,7 +59,7 @@ function openNote(){if(paused&&!msgOpen())return;if(msgOpen())closeMsg();const n
   sec('Mappa');const mc=document.createElement('div');mc.className='map';l.append(mc);const dm=()=>drawMap(mc,cur);requestAnimationFrame(dm);
   if(document.fonts)document.fonts.load("16px 'Dancing Script'").then(()=>{if($('note').style.display!=='none')dm();}).catch(()=>{});
   sec('Deduzioni');const dd=DEDUZ.filter(d=>d.when());if(!dd.length){const p=document.createElement('p');p.textContent='Ancora nessuna.';l.append(p);}
-  dd.forEach((d,i)=>{const p=document.createElement('p');p.className='ded'+(S.flags['n_'+d.id]?'':' new');p.textContent=d.t;l.append(p);S.flags['n_'+d.id]=1;});
+  dd.forEach((d,i)=>{const p=document.createElement('p');p.className='ded'+(S.flags['n_'+d.id]?'':' new');p.textContent=d.t;if(hasVignette(d.id)){const b=document.createElement('button');b.className='rv';b.textContent='▶ Rivedi';b.onclick=()=>{closeNote();showVig(d.id,true);};p.append(' ',b);}l.append(p);S.flags['n_'+d.id]=1;});
   sec('Oggetti');const it=Object.keys(ITEMS).filter(k=>S.items[k]);if(!it.length){const p=document.createElement('p');p.textContent='Niente.';l.append(p);}
   for(const k of it){const p=document.createElement('p');p.textContent=ITEMS[k];if(k==='busta'&&!S.flags.bustaAperta){const b=document.createElement('button');b.textContent='Apri la busta';
     b.onclick=()=>{closeNote();say("Il notaio ha detto di aprirla solo a inventario concluso. La ceralacca porta lo stemma dei Fosca.",null,[{l:'Aprila',f:()=>{S.flags.bustaAperta=1;sayDoc('busta',()=>say("Rileggi la lettera due volte. L'ospite sei tu."));}},{l:'Non ancora'}]);};p.append(' ',b);}l.append(p);}
@@ -163,7 +164,12 @@ $('exitB').onclick=$('exitP').onclick=bye;$('byeBack').onclick=()=>{$('bye').sty
 $('optB').onclick=$('optP').onclick=()=>{syncOpt();$('opt').style.display='flex';};$('optX').onclick=()=>{$('opt').style.display='none';};
 syncOpt();applyQ();
 // quando il perito arriva a una nuova deduzione, un avviso discreto rimanda al taccuino
-let dedT=0,dedTick=0;function checkDed(){const nw=DEDUZ.filter(d=>d.when()&&!S.flags['s_'+d.id]);if(!nw.length)return;nw.forEach(d=>S.flags['s_'+d.id]=1);
+const vigQ=[];
+// il fumetto della deduzione: ferma il gioco, poi si riprende (o si torna al taccuino se lo si stava rivedendo)
+function showVig(id,back){if(!hasVignette(id))return;paused=true;keys.clear();if(G.touch){jx=jy=0;}
+  playVignette(id,sfx,vigMusic).then(()=>{paused=msgOpen();if(back)openNote();});}
+function vigTick(){if(!vigQ.length||vignetteOpen()||!inGame()||paused||msgOpen()||threat||!alive)return;showVig(vigQ.shift());}
+let dedT=0,dedTick=0;function checkDed(){const nw=DEDUZ.filter(d=>d.when()&&!S.flags['s_'+d.id]);if(!nw.length)return;nw.forEach(d=>{S.flags['s_'+d.id]=1;vigQ.push(d.id);});
   const e=$('dedI');e.textContent=G.touch?'Nuova deduzione nel taccuino':'Nuova deduzione nel taccuino (T)';e.classList.add('show');clearTimeout(dedT);dedT=setTimeout(()=>e.classList.remove('show'),3800);sfx.pick();}
 let rnT=0;function roomName(){if(!OPT.rn||!room.name)return;const e=$('rname');e.textContent=room.name;e.classList.add('show');clearTimeout(rnT);rnT=setTimeout(()=>e.classList.remove('show'),2600);}
 function togglePause(){const ov=['intro','dead','end'].some(id=>$(id).style.display&&$(id).style.display!=='none');if(ov&&!userPause)return;
@@ -173,6 +179,7 @@ $('pbtn').addEventListener('pointerdown',e=>{e.preventDefault();togglePause();})
 addEventListener('blur',()=>{if(!userPause&&$('intro').style.display==='none'&&alive)togglePause();});
 const keys=new Set();let jx=0,jy=0,sid=null;
 addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  if(vignetteOpen()){if(!e.repeat&&['Space','Enter','Escape','KeyE'].includes(e.code))document.getElementById('vskip').click();return;}
   if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
   if(e.code==='KeyC'&&!e.repeat&&!userPause){photo();return;}
   if(e.code==='KeyG'&&!e.repeat&&!userPause){video();return;}
@@ -341,7 +348,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
   hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
-  fxUpdate(paused?0:dt);if(!paused)bloodTick(dt,cur);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
+  fxUpdate(paused?0:dt);if(!paused)bloodTick(dt,cur);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();vigTick();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
   if(!alive){if(H.die){if(!H.dead){H.dead=1;H.die();}}else H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>(H.die?2.2:1.2))$('dead').style.display='flex';}
