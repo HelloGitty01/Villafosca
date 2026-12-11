@@ -122,7 +122,10 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     const offL=new THREE.Vector3(0,-.1,-.02),offP=new THREE.Vector3(0,-.02,0);
     // animazioni registrate (Universal Animation Library di Quaternius, CC0), adattate allo scheletro del perito:
     // attesa, camminata, corsa leggera e corsa si mescolano secondo la velocità; la camminata va a ritroso quando arretra
-    const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);A[k]=mixer.clipAction(c);}
+    const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);
+      // la corsa della libreria è uno scatto da atleta: per un perito del 1924 si smorza il saltello del bacino
+      if(k==='jog')for(const tr of c.tracks)if(/Hips.*position/.test(tr.name)){const v=tr.values;let m=0;for(let i=1;i<v.length;i+=3)m+=v[i];m/=v.length/3;for(let i=1;i<v.length;i+=3)v[i]=m+(v[i]-m)*.35;}
+      A[k]=mixer.clipAction(c);}
     // camminata formale, composta, da perito del 1924
     if(A.walkF)A.walk=A.walkF;if(A.throw){A.throw.setLoop(THREE.LoopOnce);}
     const loco=A.idle&&A.walk&&A.jog;mixer.stopAllAction();
@@ -137,7 +140,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     H.rig=(dt,ph,amp,atk)=>{
       if(loco&&!(A.death&&A.death.isRunning())){const v=Math.abs(amp)*1.6,dir=amp<0?-1:1;
         // pesi: fermo → attesa; fino a 1.6 m/s camminata; oltre, verso la corsa leggera
-        const tw=v<.05?[1,0,0]:v<=1.7?[Math.max(0,1-v/.6),Math.min(1,v/.6),0]:[0,Math.max(0,1-(v-1.7)/1),Math.min(1,(v-1.7)/1)];
+        const j=Math.min(1,Math.max(0,(v-1.7)/1));const tw=v<.05?[1,0,0]:v<=1.7?[Math.max(0,1-v/.6),Math.min(1,v/.6),0]:[.3*j,1-j,.7*j]; // in corsa un terzo di posa ferma: passi più corti, braccia più composte
         for(let i=0;i<3;i++)W[i]+=(tw[i]-W[i])*Math.min(1,dt*8);
         A.idle.setEffectiveWeight(W[0]);A.walk.setEffectiveWeight(W[1]);A.jog.setEffectiveWeight(W[2]);
         A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}

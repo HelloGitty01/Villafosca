@@ -254,7 +254,7 @@ atr:{name:'Atrio',amb:{tick:1},
     D(-5.4,3,'lib',4.2,3,PI/2),D(5.4,4.5,'bil',0,-2.3,PI),
     D(-3,-5.4,'sal',-2,3.2,0),
     D(5.4,-4.5,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
-    {x:-5.4,z:4.8,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');G.say(G.touch?'Un attizzatoio di ferro, pesante abbastanza. Col pulsante «Colpisci» lo usi.':'Un attizzatoio di ferro, pesante abbastanza. Con F lo usi.');}},
+    {x:-5.4,z:4.8,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');G.say(G.touch?'Un attizzatoio di ferro, pesante abbastanza. Col pulsante «Colpisci» lo usi.':'Un attizzatoio di ferro, pesante abbastanza. Con Spazio (o F) lo usi.');}},
     this.oil];}},
 
 lib:{name:'Biblioteca',

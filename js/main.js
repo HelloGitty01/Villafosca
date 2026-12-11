@@ -31,11 +31,11 @@ const msgOpen=()=>msg.style.display==='block';
 function updHud(){$('inv').textContent=Object.keys(ITEMS).filter(k=>S.items[k]).map(k=>ITEMS[k]).join(' · ');
   hitB.classList.toggle('have',!!S.items.poker);oilB.classList.toggle('have',!!S.flags.oilKnown);H.poker.visible=!!S.items.poker;}
 function refreshPicks(){for(const id in PICKS)PICKS[id].visible=!S.flags[id];}
-let choices=null,msgArmed=false,userPause=false,prePause=false;
+let choices=null,chSel=0,msgArmed=false,userPause=false,prePause=false;
 function say(text,cb,ch){msgArmed=false;msg.className='';msg.innerHTML='';msg.append(text);choices=ch||null;
   if(choices){const row=document.createElement('div');row.className='ch';choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(G.touch?'':(i+1)+'. ')+c.l;
-    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pickChoice(i);});row.append(b);});msg.append(row);}
-  else{const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per continuare':'Muoviti, o premi E o Spazio, per continuare';msg.append(s);}
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pickChoice(i);});row.append(b);});msg.append(row);chSel=0;markSel();}
+  else{const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per continuare':'Muoviti, o premi Spazio, per continuare';msg.append(s);}
   msg.style.display='block';paused=true;onClose=cb||null;}
 // documenti: un foglio con la sua grafia, poi conservato nel taccuino
 function sayDoc(id,cb){const d=DOCS[id];if(!d)return;if(!S.docs.includes(id))S.docs.push(id);msgArmed=false;choices=null;msg.innerHTML='';msg.className='paper '+d.f;
@@ -61,7 +61,7 @@ G.ask=(text,ch)=>say(text,null,ch);
 Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   give(id){S.items[id]=1;S.flags[id]=1;sfx.pick();refreshPicks();updHud();},
   takeOil(id,cb){S.flags[id]=1;S.oil=Math.min(100,S.oil+40);sfx.pick();refreshPicks();
-    if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con R puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
+    if(!S.flags.oilKnown){S.flags.oilKnown=1;updHud();say(G.touch?"Olio per lampade: rabbocchi la lanterna. Col pulsante «Olio» puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.":"Olio per lampade: rabbocchi la lanterna. Con Spazio (o R) puoi lanciarne una parte accesa: brucia i Risaliti, ma ti toglie luce.",cb);}
     else say('Altro olio per la lanterna.',cb);},
   damage(n){if(!alive)return;S.hp-=n;film.uniforms.uHurt.value=1;sfx.hurt();if(S.hp<=0){alive=false;deadT=t;}},
   hurt(c,dist){if(t<inv||!alive)return;inv=t+1.5;risVoice('attack',0,0);if(H.play&&S.hp>1)H.play('hit',.8);const C=c.g.position,P=H.g.position,d=dist||1;move(P,(P.x-C.x)/d*1.1,(P.z-C.z)/d*1.1,.3,colsAt(P.y));G.damage(1);},
@@ -105,7 +105,14 @@ function target(maxD,minDot){const P=H.g.position,[fx,fz]=fwdV();let best=null,b
 const fired=new Set();
 function armAll(){fired.clear();const P=H.g.position;for(const h of room.H)if(Math.hypot(P.x-h.x,P.z-h.z)<h.r+.4)fired.add(h);}
 function trigger(h){if(h.door)useDoor(h);else if(h.fn)h.fn();else say(h.t);}
-function action(){if(msgOpen()){if(choices)pickChoice(0);else closeMsg();}}
+function markSel(){const bs=msg.querySelectorAll('.ch button');bs.forEach((b,i)=>b.classList.toggle('sel',!G.touch&&i===chSel));}
+// Spazio: l'azione del momento. Se se ne possono fare più d'una (colpire, lanciare l'olio) compare un menu, e la scena resta ferma finché non scegli
+function action(){if(msgOpen()){if(choices)pickChoice(chSel);else closeMsg();return;}
+  if(paused||!alive||!inGame())return;const o=[];
+  if(S.items.poker)o.push({l:"Colpisci con l'attizzatoio",f:strike});
+  if(S.flags.oilKnown)o.push({l:`Lancia olio acceso (nella lanterna: ${Math.round(S.oil)})`,f:throwOil});
+  if(!o.length)return;if(o.length===1)return o[0].f();
+  keys.clear();say('Che cosa fai?',null,[...o,{l:'Niente'}]);}
 function strike(){if(paused||!alive||!S.items.poker||t-atkT<.7)return;atkT=t;hitDone=false;sfx.clank();}
 function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<12)return say("La lanterna ha appena l'olio per restare accesa.");
   S.oil-=Math.min(30,S.oil);const P=H.g.position,[fx,fz]=fwdV(),c=target(6,.6);
@@ -156,6 +163,7 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
   if(e.code==='Escape'&&!e.repeat){toMenu();return;}
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
+  if(choices&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)){if(!e.repeat){const n=choices.length,up=['ArrowUp','ArrowLeft','KeyW','KeyA'].includes(e.code);chSel=(chSel+(up?n-1:1))%n;markSel();}return;}
   if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')strike();if(e.code==='KeyR')throwOil();}keys.add(e.code);});
 addEventListener('keyup',e=>keys.delete(e.code));
 const stick=$('stick'),knob=$('knob');
