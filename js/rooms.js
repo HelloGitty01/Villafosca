@@ -138,8 +138,10 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     for(const sx of[-1,1]){box(26.6,2.8,.7,Mt.stone,sx*16.7,1.4,38.2);box(26.6,.2,.9,Mt.stone,sx*16.7,2.9,38.2,1);
       box(1.4,5.6,1.4,Mt.stone,sx*3.4,2.8,38.2);box(1.8,.35,1.8,Mt.stone,sx*3.4,5.75,38.2,1);cyl(.35,.22,.5,Mt.stone,sx*3.4,6.2,38.2,false,10);
       const urn=add(r,new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),Mt.stone));urn.scale.y=.8;urn.position.set(sx*3.4,6.8,38.2);urn.castShadow=true;cyl(.3,.45,.15,Mt.stone,sx*3.4,7.3,38.2,false,10);
-      box(1.2,3.6,64,Mt.hedge,sx*29.6,1.8,-3);box(1.6,4.4,1.6,Mt.hedge,sx*29,2.2,-24+sx*9);}
-    box(60,3.8,1.2,Mt.hedge,0,1.9,-41.5);
+      // sugli altri lati il parco finisce contro un vecchio muro basso, in parte crollato, sommerso dall'erba
+      for(let z=-41;z<37.5;z+=2){const h=.7+R()*.7;box(.6,h,2.02,Mt.stone,sx*29.6,h/2,z+1,1);if(R()<.3)box(.5,.3,.5,Mt.stone,sx*(29+R()*.5),.15,z+R()*2,0);}}
+    for(let x=-29;x<29.5;x+=2){const h=.7+R()*.7;box(2.02,h,.6,Mt.stone,x+1,h/2,-41.5,1);}
+    r.cols.push([-31,-29.3,-42,38],[29.3,31,-42,38],[-31,31,-43,-41.2]);
     // il cancello: due battenti di ferro battuto, chiusi, con la cimasa ad arco e le punte
     for(const sx of[-1,1]){for(let i=0;i<12;i++){const x=sx*(.2+i*.22),hh=4.1+Math.cos(x/2.7*Math.PI/2)*.9;limb(V(x,0,38.2),V(x,hh,38.2),.024,Mt.iron);
         const sp=add(r,new THREE.Mesh(new THREE.ConeGeometry(.05,.22,4),Mt.iron));sp.position.set(x,hh+.1,38.2);}
@@ -148,7 +150,6 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     r.cols.push([-2.7,2.7,37.9,38.5]);
     const B=add(r,new THREE.Mesh(new THREE.TorusGeometry(.9,.03,6,24,Math.PI),Mt.iron));B.position.set(0,4.9,38.2);
     // ---------- parterre: siepi basse sfondate e fontana senza statua ----------
-    for(const sx of[-1,1]){for(const [x,z,w,d] of[[4.2,8.5,1,5],[4.2,-.5,1,4.5],[8.4,4,7.5,1],[9.2,10.6,5.8,1],[12,2,1,5.5]])box(w,1+R()*.5,d,Mt.hedge,sx*x,.6,z);}
     cyl(1.5,1.6,.6,Mt.stone,0,.3,2);flat(2.6,2.6,new THREE.MeshBasicMaterial({color:0x050806}),0,2,.58).geometry=new THREE.CircleGeometry(1.35,24);
     cyl(.25,.35,1.1,Mt.stone,0,1.1,2,false);box(.9,.18,.9,Mt.stone,0,1.7,2,1);
     // ---------- alberi ----------
@@ -166,7 +167,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       for(let k=0;k<6;k++){const a=k*1.3+x,y=(2+k*.45)*s;limb(V(x,y,z),V(x+Math.cos(a)*1.7*s,y+(k===0?-.4:.9)*s,z+Math.sin(a)*1.7*s),.06*s,Mt.bark);}}
     for(let i=0;i<5;i++){const x=-8-R()*2,y=4.5+i*.4;limb(V(-9+R()*.4,y,16),V(x,y-2.4,16+(R()-.5)*2),.012,M({color:0x6a6450,roughness:1}));}
     // ---------- erba alta incolta ----------
-    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29||z<-40.8||z>37.6)return 0;if((x>-16.3&&x<14.3&&z>-30.3&&z<-9.7)||(x>-20.8&&x<-15.7&&z>-14.8&&z<-9.7)||(x>5.7&&x<12.3&&z>-10.2&&z<-7.7)||(x>13.7&&x<20.7&&z>-30.3&&z<-19.3))return 0;
+    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29.3||z<-41.2||z>37.6)return 0;if((x>-16.3&&x<14.3&&z>-30.3&&z<-9.7)||(x>-20.8&&x<-15.7&&z>-14.8&&z<-9.7)||(x>5.7&&x<12.3&&z>-10.2&&z<-7.7)||(x>13.7&&x<20.7&&z>-30.3&&z<-19.3))return 0;
       if(Math.abs(x)<1.7&&z>-9.5&&z<37.6)return .04;if((x/7.5)**2+((z+5.6)/4)**2<1)return .07;if(Math.hypot(x,z-2)<3.3)return .05;if(z<-9&&z>-10.5&&Math.abs(x)<2.5)return 0;
       return (x>-22&&x<22&&z>-32&&z<-6)?.6:1;},[-29,29,-40.8,37.6]);add(r,r.grass);r.grass.userData.full=r.grass.count;
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,2));moon.position.set(-16,30,22);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
