@@ -82,7 +82,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -268,7 +268,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   if(!paused&&alive)S.oil=Math.max(0,S.oil-dt*.2);const of=S.oil>0?.35+.65*Math.min(1,S.oil/35):.12;
   H.lamp.intensity=24*fl*of;H.lamp.distance=10+12*of;H.glass.material.emissiveIntensity=2.4*fl*of;$('oil').style.width=S.oil+'%';
   H.lantern.rotation.z=Math.sin(t*1.4)*.06+Math.sin(phase)*sw*.15;H.lantern.rotation.x=Math.sin(t*1.1)*.04;
-  for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6);d.pivot.rotation.y=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*(1-Math.pow(1-k,3));if(d.anim.shake&&k>=1)d.anim=null;}
+  for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6),a=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*d.dir*(1-Math.pow(1-k,3));d.pivot.rotation.y=a;if(d.pivot2)d.pivot2.rotation.y=-a;if(d.anim.shake&&k>=1)d.anim=null;}
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
   if(room.update)room.update(room,dt,t,{paused,threat,P});
   // suoni d'ambiente

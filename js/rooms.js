@@ -133,7 +133,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     box(1.6,2.8,.2,Mt.dark,2,1.4,-30.05,1);for(const y of[.8,1.6,2.3])box(2,.18,.08,Mt.wood,2,y,-30.2,0);box(2.6,.25,.6,Mt.stone,2,.12,-30.4,1);
     const sd=new THREE.Mesh(new THREE.BoxGeometry(.2,2.6,1.4),Mt.dark);sd.position.set(-16.05,1.3,-26);add(r,sd);for(const y of[.7,1.5,2.2])box(.08,.16,1.8,Mt.wood,-16.2,y,-26,0);
     box(1.4,.1,.9,Mt.iron,9,.06,-30.6,0);for(let x=8.4;x<9.65;x+=.2)box(.04,.06,.9,Mt.iron,x,.13,-30.6,0);
-    door(0,-9.98,0,1.8,3.1);light(0x8090a0,3,9,0,4,-7.5);
+    door(0,-9.98,0,2.2,3.3,0,{dbl:1,dir:-1});light(0x8090a0,3,9,0,4,-7.5);
     // ---------- cinta: muro con il cancello monumentale, siepi alte e incolte sugli altri lati ----------
     for(const sx of[-1,1]){box(26.6,2.8,.7,Mt.stone,sx*16.7,1.4,38.2);box(26.6,.2,.9,Mt.stone,sx*16.7,2.9,38.2,1);
       box(1.4,5.6,1.4,Mt.stone,sx*3.4,2.8,38.2);box(1.8,.35,1.8,Mt.stone,sx*3.4,5.75,38.2,1);cyl(.35,.22,.5,Mt.stone,sx*3.4,6.2,38.2,false,10);
@@ -204,7 +204,7 @@ atr:{name:'Atrio',amb:{tick:1},
     [-3.6,3.6].forEach(x=>{box(.12,3.6,.08,Mt.wood,x,3.6,5.98,1);box(1.6,.08,.12,Mt.wood,x,3,5.98,1);box(1.6,.08,.12,Mt.wood,x,4.2,5.98,1);
       box(1.9,.12,.25,Mt.stone,x,1.75,5.9,1);const gl=add(r,new THREE.Mesh(new THREE.PlaneGeometry(1.6,3.6),new THREE.MeshBasicMaterial({color:0x26303a,transparent:true,opacity:.75})));gl.position.set(x,3.6,5.99);gl.rotation.y=PI;});
     box(.06,1.2,12,Mt.wood,-5.97,.6,0,1);box(12,1.2,.06,Mt.wood,0,.6,-5.97,1);
-    door(-5.98,3,PI/2);door(5.98,-4.5,-PI/2);door(-3,-5.98,0);door(0,5.98,PI,2,3);door(5.98,4.5,-PI/2);
+    door(-5.98,3,PI/2);door(5.98,-4.5,-PI/2);door(-3,-5.98,0);door(0,5.98,PI,2.2,3.3,0,{dbl:1});door(5.98,4.5,-PI/2);
     // scalone e ballatoio
     for(let i=0;i<12;i++){const h=(i+1)*.25,z=-1-i*.25-.125;box(3.6,h,.25,Mt.wood,0,h/2,z,1);box(1.9,.02,.25,M({color:0x4a1012}),0,h+.01,z,0);}
     box(12,.3,2,Mt.wood,0,2.85,-5,1);
@@ -324,7 +324,7 @@ cuc:{name:'Cucina',
     r.oil=flask('oilC',2.6,-3.4);},
   shots:[{in:()=>true,p:[3.4,3.3,3.4],t:[-1,.6,-1.5]}],
   get hs(){return[
-    D(-3.4,2,'sal',4.2,2,PI/2),D(5.4,-2,'dis',-1.3,-.5,-PI/2),D(5.4,3.4,'lav',-2.5,0,-PI/2),
+    D(-3.4,2,'sal',4.2,2,PI/2),D(5.4,-2,'dis',-.4,-.5,-PI/2),D(5.4,3.4,'lav',-2.5,0,-PI/2),
     {x:-1.7,z:.5,r:.9,on:()=>!S.items.grim,fn:()=>{G.give('grim');G.say('Nel cassetto del tavolo, tra spaghi e coltelli, un grimaldello da fabbro. Qualcuno in questa casa apriva porte che non doveva.');}},
     {x:0,z:-2.8,r:1.3,t:'Le braci sono ancora calde. Qualcuno ha acceso il fuoco, stanotte.'},
     {x:-2.8,z:-3.3,r:1.2,on:()=>!S.items.kCamera,fn:()=>{G.give('kCamera');G.say('Tra i ganci arrugginiti, una sola chiave ha l\'etichetta: «Camera padronale».',()=>setTimeout(()=>RIS.cuc.wake(),1500));}},
@@ -334,19 +334,19 @@ cuc:{name:'Cucina',
 
 dis:{name:'Dispensa',
   build(r){rect(-2,2,-2.5,2.5,4,Mt.tiles,Mt.brick);door(-1.98,-.5,PI/2);
-    for(const sx of[-1,1]){box(.45,2.2,4,Mt.wood,sx*1.75,1.1,.3);for(const y of[.5,1.1,1.7])for(let z=-1.4;z<=2;z+=.42)cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8);}
-    for(const x of[-.6,.4])limb(V(x,3,-.6),V(x,2.1,-.6),.01,Mt.dark),cyl(.12,.16,.45,M({color:0x6a3a2a}),x,1.9,-.6,false,8);
+    for(const sx of[-1,1]){const z0=sx<0?.55:-1.4;box(.45,2.2,sx<0?1.85:4,Mt.wood,sx*1.75,1.1,sx<0?1.38:.3);for(const y of[.5,1.1,1.7])for(let z=z0;z<=2;z+=.42)cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8);}
+    for(const x of[-.2,.6])limb(V(x,3,-1.2),V(x,2.35,-1.2),.01,Mt.dark),cyl(.12,.16,.45,M({color:0x6a3a2a}),x,2.15,-1.2,false,8);
     r.jar=add(r,new THREE.Group());r.jar.position.set(1.55,1.24,1.85);const j=new THREE.Mesh(new THREE.CylinderGeometry(.13,.12,.34,10),M({color:0x3a4a3a,roughness:.2}));j.position.y=.17;r.jar.add(j);
     cyl(.35,.32,.8,Mt.wood,-.9,.4,2,true,10);light(0x9a8a6a,1.2,5,0,2.6,0);},
   update(r,dt,t){if(!S.flags.reg1919){r.jar.rotation.z=Math.sin(t*40)*.05*(Math.sin(t*1.3)>.6?1:0);}},
   shots:[{in:()=>true,p:[-1.5,2.6,-2.1],t:[.6,.6,1.4]}],
   get hs(){return[
-    D(-1.4,-.5,'cuc',5.2,-2,PI/2),
+    D(-1.5,-.5,'cuc',5.2,-2,PI/2,{r:.9}),
     {x:1.1,z:1.8,r:1,fn:()=>{if(S.flags.reg1919)return G.say("Il vaso è vuoto. L'odore di salamoia non se ne va.");
       G.ask("Tra i vasi di anguille sotto sale, uno batte. Piano, a intervalli, come un dito contro il vetro.",[{l:'Aprilo',f:()=>{S.flags.reg1919=1;G.scare(1);sfx.splash();sfx.thud();
         G.say("Sviti il tappo. Un'anguilla nera schizza fuori e sparisce sotto gli scaffali. In fondo al vaso, arrotolato in una tela cerata, c'è un foglio.",()=>G.read('reg1919'));}},{l:'Lascia stare'}]);}},
     {x:-.9,z:1.4,r:.9,t:"Una botte di sale grosso. Qualcuno ci ha scritto sopra col dito: «non tutto quello che c'è nelle valli è pesce»."},
-    {x:-1.1,z:-.2,r:.9,t:"Prosciutti e anguille affumicate. Uno dei ganci è vuoto e ancora oscilla."}];}},
+    {x:.2,z:-1.5,r:.9,t:"Prosciutti e anguille affumicate. Uno dei ganci è vuoto e ancora oscilla."}];}},
 
 lav:{name:'Lavanderia',
   build(r){rect(-3.2,3.2,-3,3,4.6,Mt.tiles,Mt.plaster);door(-3.18,0,PI/2);

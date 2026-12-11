@@ -129,14 +129,16 @@ export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);
   for(const m of[s,b]){m.castShadow=true;g.add(m);}for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.48,.04),Mt.wood);l.position.set(sx*.19,.24,sz*.19);g.add(l);}
   RM.cols.push([x-.25,x+.25,z-.25,z+.25]);return g;}
 // porta disegnata sulla parete: rot 0 = parete lungo x (faccia verso +z), PI = faccia verso -z, PI/2 = parete lungo z (faccia verso +x), -PI/2 verso -x
-export function door(x,z,rot,w=1.3,h=2.5,y=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+// porta: o.dbl = a due battenti; o.dir = verso di apertura (1 verso chi guarda la facciata della porta, -1 dalla parte opposta)
+export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.3,h+.18,.1),Mt.dark);fr.position.y=(h+.18)/2;fr.receiveShadow=true;g.add(fr);
   const hole=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x020302}));hole.position.set(0,h/2,.052);g.add(hole);
-  const pv=new THREE.Group();pv.position.set(-w/2,0,.06);g.add(pv);
-  const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,.08),Mt.wood);p.position.set(w/2,h/2,0);p.castShadow=p.receiveShadow=true;pv.add(p);
-  for(const yy of[.6,1.7]){const i=new THREE.Mesh(new THREE.BoxGeometry(w*.7,.7,.03),Mt.dark);i.position.set(w/2,yy,.05);pv.add(i);}
-  const k=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),Mt.brass);k.position.set(w-.15,1.15,.08);pv.add(k);
-  RM.doors.push({x,z,y,pivot:pv,anim:null});return g;}
+  const leaf=(lw,side)=>{const pv=new THREE.Group();pv.position.set(side*w/2,0,.06);g.add(pv);
+    const p=new THREE.Mesh(new THREE.BoxGeometry(lw,h,.08),Mt.wood);p.position.set(-side*lw/2,h/2,0);p.castShadow=p.receiveShadow=true;pv.add(p);
+    for(const yy of[.6,1.7,h>2.8?2.6:null]){if(yy===null)continue;const i=new THREE.Mesh(new THREE.BoxGeometry(lw*.7,.7,.03),Mt.dark);i.position.set(-side*lw/2,yy,.05);pv.add(i);}
+    const k=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),Mt.brass);k.position.set(-side*(lw-.15),1.15,.08);pv.add(k);return pv;};
+  const pv=leaf(o.dbl?w/2:w,-1),pv2=o.dbl?leaf(w/2,1):null;
+  RM.doors.push({x,z,y,pivot:pv,pivot2:pv2,dir:o.dir||1,anim:null});return g;}
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
 export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
