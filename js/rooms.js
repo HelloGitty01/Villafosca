@@ -142,6 +142,8 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     // scalinata e portone
     for(let i=0;i<3;i++)box(4.4-i*.6,.2,1.6-i*.4,Mt.stone,0,.1+i*.2,-8.9-i*.2,1);
     for(const x of[-1.8,1.8])cyl(.25,.3,4.8,Mt.stone,x,2.4,-9.2);
+    // botti abbandonate lungo il lato della serra
+    for(const [x,z,k,ry] of[[-26.6,-37.4,'barrel',.3],[-25.5,-38.1,'barrel',1.9],[-24.3,-37.3,'barrelS',.8],[-13.4,-31.4,'barrelS',2.2]]){prop(k,x,0,z,ry,.85,1,.85,[]);r.cols.push({o:[x,z,.45]});}
     // porte secondarie, sbarrate, e la grata della cantina
     box(1.6,2.8,.2,Mt.dark,2,1.4,-30.05,1);for(const y of[.8,1.6,2.3])box(2,.18,.08,Mt.wood,2,y,-30.2,0);box(2.6,.25,.6,Mt.stone,2,.12,-30.4,1);
     const sd=new THREE.Mesh(new THREE.BoxGeometry(.2,2.6,1.4),Mt.dark);sd.position.set(-16.05,1.3,-26);add(r,sd);for(const y of[.7,1.5,2.2])box(.08,.16,1.8,Mt.wood,-16.2,y,-26,0);
@@ -361,7 +363,7 @@ dis:{name:'Dispensa',
   build(r){rect(-2,2,-2.5,2.5,4,Mt.tiles,Mt.brick);door(-1.98,-.5,PI/2);
     for(const sx of[-1,1]){const z0=sx<0?.55:-1.4,zl=sx<0?1.85:4,zc=sx<0?1.38:.3;const sh=collect(()=>box(.45,2.2,zl,Mt.wood,sx*1.75,1.1,zc));prop('shelf',sx*1.75,0,zc,sx<0?Math.PI/2:-Math.PI/2,zl,2.2,.45,sh);
       for(const y of[.5,1.1,1.7])for(let z=z0;z<=2;z+=.42){const v=collect(()=>cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8));prop('pot',sx*1.6,y,z,(z*7)%6,.24,.26,.24,v);}}
-    for(const x of[-.2,.6])limb(V(x,3,-1.2),V(x,2.35,-1.2),.01,Mt.dark),cyl(.12,.16,.45,M({color:0x6a3a2a}),x,2.15,-1.2,false,8);
+    for(const x of[-.2,.6])limb(V(x,3,-1.2),V(x,2.55,-1.2),.01,Mt.dark);
     r.jar=add(r,new THREE.Group());r.jar.position.set(1.55,1.24,1.85);const j=new THREE.Mesh(new THREE.CylinderGeometry(.13,.12,.34,10),M({color:0x3a4a3a,roughness:.2}));j.position.y=.17;r.jar.add(j);
     {const v=collect(()=>cyl(.35,.32,.8,Mt.wood,-.9,.4,2,true,10));prop('barrel',-.9,0,2,.4,.72,.85,.72,v);}light(0x9a8a6a,1.2,5,0,2.6,0);},
   update(r,dt,t){if(!S.flags.reg1919){r.jar.rotation.z=Math.sin(t*40)*.05*(Math.sin(t*1.3)>.6?1:0);}},
@@ -372,7 +374,7 @@ dis:{name:'Dispensa',
       G.ask("Tra i vasi di anguille sotto sale, uno batte. Piano, a intervalli, come un dito contro il vetro.",[{l:'Aprilo',f:()=>{S.flags.reg1919=1;G.scare(1);sfx.splash();sfx.thud();
         G.say("Sviti il tappo. Un'anguilla nera schizza fuori e sparisce sotto gli scaffali. In fondo al vaso, arrotolato in una tela cerata, c'è un foglio.",()=>G.read('reg1919'));}},{l:'Lascia stare'}]);}},
     {x:-.9,z:1.4,r:.9,t:"Una botte di sale grosso. Qualcuno ci ha scritto sopra col dito: «non tutto quello che c'è nelle valli è pesce»."},
-    {x:.2,z:-1.5,r:.9,t:"Prosciutti e anguille affumicate. Uno dei ganci è vuoto e ancora oscilla."}];}},
+    {x:.2,z:-1.5,r:.9,t:"Ganci arrugginiti, vuoti da anni. Uno però oscilla ancora, come se qualcuno l'avesse appena toccato."}];}},
 
 lav:{name:'Lavanderia',
   build(r){rect(-3.2,3.2,-3,3,4.6,Mt.tiles,Mt.plaster);door(-3.18,0,PI/2);
@@ -487,6 +489,7 @@ can:{name:'Cantine',water:.12,amb:{drip:1},
     for(const x of[-.3,.3])limb(V(x,0,-5.9),V(x,3,-5.9),.03,Mt.wood);for(let y=.3;y<3;y+=.35)limb(V(-.3,y,-5.9),V(.3,y,-5.9),.02,Mt.wood);
     for(const [x,z] of[[-4.3,-3],[-4.3,-1.8],[-4.3,1],[4.3,-2.5],[4.3,0],[4.3,3.5],[-4.3,4.5]]){const v=collect(()=>{cyl(.45,.4,1.1,Mt.wood,x,.55,z);for(const y of[.25,.85])cyl(.47,.47,.06,Mt.iron,x,y,z,false);});prop(z>0?'barrelS':'barrel',x,0,z,x*z,.95,1.12,.95,v);}
     box(.5,2,2.6,Mt.wood,4.7,1,-4.8);
+    for(const [x,z,k] of[[2.6,-5.2,'barrel'],[-2.6,5.2,'barrelS'],[-3.3,5.3,'barrelS']]){prop(k,x,0,z,x,.8,.95,.8,[]);r.cols.push({o:[x,z,.42]});}
     const k=pick('crank',add(r,new THREE.Group()));k.position.set(4.3,1.12,0);limb(V(-.2,0,0),V(.15,0,0),.02,Mt.iron,k);limb(V(.15,0,0),V(.15,0,.18),.02,Mt.iron,k);
     const body=r.body=add(r,new THREE.Group());body.position.set(-1.5,.16,1.5);body.rotation.y=.6;
     const tor=new THREE.Mesh(new THREE.CylinderGeometry(.22,.2,1.1,10),M({color:0x2a2018,roughness:.9}));tor.rotation.x=PI/2;body.add(tor);
@@ -578,3 +581,4 @@ const EXTRA={
   cuc:r=>{shards(r,1.6,1.8);rubble(-3,-3,5,.3);},
   cap:r=>{papers(r,1.2,3.6,3,.5);}};
 for(const k in EXTRA){const ob=ROOMS[k].build;ROOMS[k].build=r=>{ob(r);EXTRA[k](r);};}
+RIS.lib.pool=1; // la biblioteca: risale dalla pozza nera

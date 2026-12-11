@@ -129,7 +129,9 @@ mk('nin',{name:'Nursery',h:4.4,floor:Mt.boards,wall:M({color:0x8a9a90,roughness:
     const cb=new THREE.Mesh(new THREE.BoxGeometry(.6,.35,1),cw);cb.position.y=.55;r.cradle.add(cb);for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.TorusGeometry(.4,.03,6,16,PI),cw);a.position.set(0,.4,s*.45);a.rotation.z=PI;r.cradle.add(a);}
     box(.5,.35,.4,M({color:0x6a4a3a,roughness:.4}),2.8,.9,-3.4);cyl(.08,.08,.06,Mt.brass,2.8,1.1,-3.4,false,8);box(.7,.8,.5,Mt.wood,2.8,.4,-3.4);
     for(let i=0;i<5;i++){const t=add(r,new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.16),M({color:[0x8a3a2a,0x3a5a8a,0x8a7a2a][i%3]})));t.position.set(-3+i*.3,.08,2.5+R()*.4);t.rotation.y=R()*3;}
-    cobweb(-3.6,3.9,-3.6,PI/4,1.2);},
+    cobweb(-3.6,3.9,-3.6,PI/4,1.2);
+    // il lettino di ferro della bambinaia, contro la parete
+    prop('bedIron',-2.9,0,-2.4,0,.95,1.2,2,[]);r.cols.push([-3.4,-2.4,-3.4,-1.4]);},
   update(r,dt,t){r.cradle.rotation.z=Math.sin(t*1.6)*.12;},
   enter(r,first){if(first)setTimeout(()=>sfx.piano(),600);},
   hs:()=>[{x:0,z:-.7,r:1.1,fn:()=>{if(!S.items.kBaule){G.give('kBaule');G.say("La culla dondola da sola. Dentro, sul cuscino umido, c'è una chiave di ferro con un cartellino: «baule di O.».");}else G.say("La culla continua a dondolare. Nessuno la tocca.");}},

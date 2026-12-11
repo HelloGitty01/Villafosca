@@ -37,11 +37,17 @@ const bloodMat=()=>new THREE.MeshStandardMaterial({color:BLOOD,roughness:.12,met
 const DROPS=[],SPLATS=[],dropGeo=new THREE.SphereGeometry(.025,6,4),dropMat=new THREE.MeshStandardMaterial({color:BLOOD,roughness:.2});
 function spray(room,x,y,z,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(dropGeo,dropMat);m.position.set(x,y,z);scene.add(m);
   DROPS.push({m,room,vx:(R()-.5)*2.2,vy:R()*1.6+.3,vz:(R()-.5)*2.2,y0:0});}}
+// la buca da cui è uscito: assi spezzate attorno a un buio senza fondo (o terra smossa, all'aperto)
+const holeMat=new THREE.MeshBasicMaterial({color:0x020201,alphaMap:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
+const plankMat=new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:.9}),dirtMat=new THREE.MeshStandardMaterial({color:0x2a241c,roughness:1});
+function hole(room,x,z,out){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const h=new THREE.Mesh(poolGeo,holeMat);h.scale.setScalar(1.3);h.position.y=.016;h.renderOrder=2;g.add(h);
+  for(let i=0;i<7;i++){const a=i/7*6.283+R()*.5,m=new THREE.Mesh(new THREE.BoxGeometry(out?.22:.5+R()*.3,out?.12:.04,out?.18:.12),out?dirtMat:plankMat);m.position.set(Math.cos(a)*.62,out?.04:.05,Math.sin(a)*.62);m.rotation.set((R()-.5)*.8,a+(out?0:1.57),(R()-.5)*.6);g.add(m);}
+  SPLATS.push({m:g,room,keep:1});}
 export function bloodTick(dt,cur){
   for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],p=d.m.position;d.vy-=9.8*dt;p.x+=d.vx*dt;p.y+=d.vy*dt;p.z+=d.vz*dt;d.m.visible=d.room===cur;
     if(p.y<=.02){scene.remove(d.m);DROPS.splice(i,1);
       const sp=new THREE.Mesh(poolGeo,bloodMat());sp.position.set(p.x,.012+SPLATS.length%7*.0007,p.z);sp.rotation.y=R()*6.3;sp.scale.setScalar(.12+R()*.22);sp.renderOrder=1;scene.add(sp);SPLATS.push({m:sp,room:d.room});
-      if(SPLATS.length>120){const o=SPLATS.shift();scene.remove(o.m);}}}
+      if(SPLATS.length>120){const i=SPLATS.findIndex(o=>!o.keep);if(i>=0){scene.remove(SPLATS[i].m);SPLATS.splice(i,1);}}}}
   for(const s of SPLATS)s.m.visible=s.room===cur;}
 
 // ---------- i Risaliti ----------
@@ -77,7 +83,14 @@ export class Risalito{
   char(b){(this.mats||[this.mat]).forEach((m,i)=>{m.color.copy(this.base[i]).lerp(CHAR,b);m.roughness=.35+.65*b;m.metalness=.15*(1-b);});}
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
-  wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
+  // risveglio: non compare dal nulla. Dall'acqua o da una pozza risale; altrimenti esce dalla porta più vicina, che si apre;
+  // se non ci sono porte vicine, sfonda il pavimento (o la terra) e lascia una buca
+  wake(){if(this.state!=='sleep')return;const info=G.roomInfo?G.roomInfo(this.room):{};
+    if(!this.pool&&!(info.water>.05)){let best=null,bd=7.5;for(const d of info.doors||[]){const dd=Math.hypot(d.x-this.hx,d.z-this.hz);if(dd<bd){bd=dd;best=d;}}
+      if(best&&best.n){const n=best.n;this.state='emerge';this.emT=0;this.emFrom=[best.x+n[0]*.25,best.z+n[1]*.25];this.emTo=[best.x+n[0]*1.6,best.z+n[1]*1.6];
+        this.g.position.set(this.emFrom[0],0,this.emFrom[1]);this.g.rotation.y=Math.atan2(-n[0],-n[1]);G.openDoor&&G.openDoor(best);sfx.creak();setTimeout(sfx.thud,400);return;}
+      hole(this.room,this.hx,this.hz,info.out);}
+    this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
   stun(t,d=3){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+d;}
   // sangue: schizzi a ogni colpo; quando muore, una pozza che si allarga piano sotto il corpo
   bleed(dead,instant){const C=this.g.position;if(!instant)spray(this.room,C.x,C.y+1.1,C.z,dead?14:7);
@@ -99,12 +112,13 @@ export class Risalito{
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
+    if(this.A){const k=this.state==='emerge'?(this.emT<.5?'idle':'walk'):this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
     if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.deathK?(this.slainT<9?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
+    else if(this.state==='emerge'){this.emT+=dt;const k=Math.min(1,Math.max(0,(this.emT-.5)/1.4));C.x=this.emFrom[0]+(this.emTo[0]-this.emFrom[0])*k;C.z=this.emFrom[1]+(this.emTo[1]-this.emFrom[1])*k;if(this.emT>1.9)this.state='hunt';}
     else if(this.state==='stun'){if(t>this.stunEnd)this.state='hunt';}
     else if(this.state==='burn'){this.burnT+=dt;const b=Math.min(1,this.burnT/3.6),f=b<.4?0:1-(1-(b-.4)/.6)**2;
       // brucia in piedi, barcolla, poi crolla a terra e le fiamme si allargano e si abbassano

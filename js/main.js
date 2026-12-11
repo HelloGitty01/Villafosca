@@ -97,8 +97,11 @@ function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=tr
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
 const hemi=scene.children.find(o=>o.isHemisphereLight);
+// i Risaliti escono dalle porte della stanza in cui si svegliano
+G.roomInfo=id=>{const r=ROOMS[id];return r?{doors:r.doors,water:r.water||0,out:!!(r.outdoor||id==='est'||/^(val|ter|pom|cim|dar|sln|cas)$/.test(id))}:{};};
+G.openDoor=d=>{d.anim={t0:t};};
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -239,6 +242,11 @@ $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);
 $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
+const AUTO={};let visChk=0,hidT=0,seeT=0,autoOn=false;
+// il perito si vede dall'inquadratura? niente muri in mezzo e dentro il campo visivo
+function seen(s){const P=H.g.position,p=s.p;tv.set(P.x-p[0],P.y+1.2-p[1],P.z-p[2]);const d=tv.length();if(d<.5)return true;tv.divideScalar(d);
+  const lx=s.t[0]-p[0],ly=s.t[1]-p[1],lz=s.t[2]-p[2],ll=Math.hypot(lx,ly,lz)||1;if((tv.x*lx+tv.y*ly+tv.z*lz)/ll<Math.cos(.62))return false;
+  ray.set(camT.clone().set(p[0],p[1],p[2]),tv);ray.far=d-.4;return !ray.intersectObjects(room.camMeshes,false).length;}
 const pbtnEl=$('pbtn'),SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
 renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockDt,.05);t+=dt;const P=H.g.position;
   // movimento "tank"
@@ -283,13 +291,19 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
     const mx=(OPT.cm?1.4:2.4)*dt;camYaw+=Math.max(-mx,Math.min(mx,dy*Math.min(1,dt*(OPT.cm?2.2:3.5))));
     const sx=-Math.sin(camYaw),sz=-Math.cos(camYaw),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
     s={p:[P.x-sx*2.5-sz*.45,P.y+2.05,P.z-sz*2.5+sx*.45],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}
+  // inquadrature fisse: se da quella posizione il perito non si vede (coperto da un muro, o fuori quadro), si passa a una camera
+  // alta che lo segue guardando dal centro della stanza verso l'angolo; si torna all'inquadratura fissa quando lo si rivede
+  if(OPT.cam!=='spalle'){if(t>visChk){visChk=t+.15;const vis=seen(s);hidT=vis?0:hidT+.15;seeT=vis?seeT+.15:0;if(hidT>=.3)autoOn=true;else if(autoOn&&seeT>=.9)autoOn=false;}
+    if(autoOn){s0=AUTO;const rc=room.rects&&room.rects[0],cx=rc?(rc[0]+rc[1])/2:0,cz=rc?(rc[2]+rc[3])/2:0;let dx=cx-P.x,dz=cz-P.z,l=Math.hypot(dx,dz);
+      if(l<1.5){dx=Math.sin(heading);dz=Math.cos(heading);l=1;}dx/=l;dz/=l;const tx=P.x,ty=P.y+1,tz=P.z;
+      s={p:[P.x+dx*3.4,P.y+3.6,P.z+dz*3.4],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}}
   if(s0!==lastShot){lastShot=s0;G.cuts=(G.cuts||0)+1;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
-  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER?5:1.8)));
+  camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER||s0===AUTO?4:1.8)));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
   let cd=rad*zoom;const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
-  if(s0===SHOULDER||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
-  const br=(s0===SHOULDER||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br),camT.z+dir.z*cd);
+  if(s0===SHOULDER||s0===AUTO||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
+  const br=(s0===SHOULDER||s0===AUTO||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br),camT.z+dir.z*cd);
   {const fv=s0===SHOULDER?(OPT.cm?62:56):50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);
   // luce: niente lanterna. Ogni stanza ha la sua penombra; attorno al perito resta solo il chiarore che serve a vedere dove si mette i piedi
   const scared=t<scareEnd;

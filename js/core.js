@@ -153,7 +153,7 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.p
     for(const yy of[.6,1.7,h>2.8?2.6:null]){if(yy===null)continue;const i=new THREE.Mesh(new THREE.BoxGeometry(lw*.7,.7,.03),Mt.dark);i.position.set(-side*lw/2,yy,.05);pv.add(i);}
     const k=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),Mt.brass);k.position.set(-side*(lw-.15),1.15,.08);pv.add(k);return pv;};
   const pv=leaf(o.dbl?w/2:w,-1),pv2=o.dbl?leaf(w/2,1):null;
-  RM.doors.push({x,z,y,pivot:pv,pivot2:pv2,dir,anim:null});return g;}
+  RM.doors.push({x,z,y,pivot:pv,pivot2:pv2,dir,anim:null,n:[Math.sin(rot),Math.cos(rot)]});return g;}
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
 export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){(RM.rects||(RM.rects=[])).push([x0,x1,z0,z1,h]);const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
