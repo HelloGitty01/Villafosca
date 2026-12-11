@@ -58,12 +58,12 @@ export class Risalito{
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
   stun(t){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+3;}
-  ignite(){if(this.state==='ash'||this.state==='burn')return;setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
+  ignite(){if(this.state==='ash'||this.state==='burn')return;if(this.noBurn){this.state='stun';this.stunEnd=(this.lastT||0)+6;this.hitT=(this.lastT||0)+1;return;}setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
   save(){return{room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
   load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
     if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;this.to(s.state==='ash'?'idle':'walk',0);}
     const a=s.state==='ash';this.char(a?1:0);this.pose(a?1:0);this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
-  update(dt,t,c){const g=this.g;
+  update(dt,t,c){const g=this.g;this.lastT=t;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
     g.visible=this.room===c.cur&&this.state!=='sleep'&&this.state!=='gone';if(!g.visible)return 99;
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
@@ -73,6 +73,7 @@ export class Risalito{
     if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
+    if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
     else if(this.state==='stun'){if(t>this.stunEnd)this.state='hunt';}
     else if(this.state==='burn'){this.burnT+=dt;const b=Math.min(1,this.burnT/3.6),f=b<.4?0:1-(1-(b-.4)/.6)**2;

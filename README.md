@@ -25,6 +25,10 @@ Installabile come app (manifest e service worker; su iPhone: Condividi → Aggiu
 Opzioni: visuale cinematografica o dalle spalle (tasto V), volume, nome della stanza all'ingresso.
 Touch: joystick a destra relativo allo schermo (spingi in su e il perito va avanti), Colpisci e Olio a sinistra quando servono.
 
+## Atti
+
+L'atto primo è in `js/rooms.js`; gli atti dal secondo al sesto (piano nobile, ala ovest, valli, sotterranei, grotta della Fonte, tre finali) sono in `js/atti.js`. Il percorso giocabile completo è descritto nello storyboard.
+
 ## Pianta della villa
 
 Le stanze rispettano la villa vista da fuori: corpo centrale 30×20 m (x -16..14, z -30..-10 nel parco), torretta a sinistra della facciata, avancorpo del biliardo a destra, ala di servizio sul retro a destra. Le coordinate di ogni stanza sono in `js/mappa.js` (la mappa del taccuino) e le porte di ogni coppia di stanze stanno sulla parete in comune.

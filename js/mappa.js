@@ -4,16 +4,21 @@ import {S} from './core.js';
 
 // unità: metri. X verso est (destra guardando la facciata), Y verso la facciata (in basso nel disegno): Y = z + 24 del parco.
 // Le stesse misure delle stanze del gioco e della villa vista da fuori.
-const OUT=[[-16,-6,30,20],[-20.5,9.75,4.5,4.5],[6,14,6,2],[14,-6,6.4,10.4]];
+const OUT=[[-16,-6,30,20],[-20.5,9.75,4.5,4.5],[6,14,6,2],[14,-6,6.4,10.4],[-28,-4,12,13.75],[-28,-12,12,8]];
 const PLAN={
   terra:{title:'Piano terreno',out:OUT,rooms:{lib:[-16,2,10,12],atr:[-6,2,12,12],stu:[6,2,8,7],bil:[6,9,6,7],cap:[-16,-6,10,8],sal:[-6,-6,10,8],
-    cuc:[4,-6,10,8],dis:[14,-6,4,5],lav:[14,-1.6,6.4,6]}},
-  sopra:{title:'Piano superiore',out:OUT.slice(0,2),rooms:{bal:[-6.3,2,12.6,4.6],cam:[-7,-6,8,8],nin:[1,-6,8,8]}},
-  sotto:{title:'Sotterranei',out:[],rooms:{can:[7,3.3,10,12],gal:[9.5,15.3,5,12],san:[7.5,27.3,9,7]}}};
-const DOORS=[['est','atr'],['atr','bal'],['atr','lib'],['lib','cap'],['bal','nin'],['atr','bil'],['atr','sal'],['atr','stu'],['stu','bil'],['stu','can'],['sal','cuc'],
+    cuc:[4,-6,10,8],dis:[14,-6,4,5],lav:[14,-1.6,6.4,6],ball:[-28,1,12,8.75],acq:[-28,-4,12,5],ser:[-28,-12,12,8]}},
+  sopra:{title:'Piano superiore',out:OUT.slice(0,2).concat([OUT[4]]),rooms:{bal:[-6.3,2,12.6,4.6],cam:[-7,-6,8,8],nin:[1,-6,8,8],spe:[-16,2,10,12],leo:[-16,-6,9,8],
+    bag:[9,-6,5,8],gua:[6,2,8,7],tor:[-20.5,9.75,4.5,4.5],aut:[-22,3,6,6.75],spi:[-28,3,6,6.75],tea:[-28,-4,8,7],cmr:[-20,-4,4,7]}},
+  soffitta:{title:'Soffitta',out:[OUT[0]],rooms:{sof:[-8,0,14,8]}},
+  sotto:{title:'Sotterranei',out:[],rooms:{can:[7,3.3,10,12],ghi:[17,6,5,6],gal:[9.5,15.3,5,12],poz:[10,27.3,4,4],vil:[2,31.3,20,10],pal:[7,41.3,10,8],san:[7.5,49.3,9,9]}},
+  valli:{title:'Le valli, fuori dal muro del parco',out:[],rooms:{val:[-4,-4,8,8],ter:[-4,-14,8,6],pom:[-15,-12,7,6],cim:[8,-4,8,8],dar:[-16,-3,7,6],sln:[-27,-12,8,7],cas:[-27,-3,7,6],far:[-26,6,5,5]}}};
+const DOORS=[['bal','spe'],['bal','gua'],['spe','leo'],['spe','tor'],['gua','bag'],['gua','sof'],['tor','aut'],['aut','spi'],['aut','tea'],['tea','cmr'],['cmr','ball'],['ball','acq'],['acq','ser'],['ser','val'],
+  ['val','ter'],['val','pom'],['val','cim'],['val','dar'],['dar','sln'],['dar','cas'],['dar','far'],['can','ghi'],['gal','poz'],['poz','vil'],['vil','pal'],['pal','san'],['est','atr'],['atr','bal'],['atr','lib'],['lib','cap'],['bal','nin'],['atr','bil'],['atr','sal'],['atr','stu'],['stu','bil'],['stu','can'],['sal','cuc'],
   ['cuc','dis'],['cuc','lav'],['bal','cam'],['can','gal'],['gal','san']];
-const NAMES={atr:'Atrio',lib:'Biblioteca',stu:'Studio',sal:'Sala da pranzo',cuc:'Cucina',dis:'Dispensa',lav:'Lavanderia',cap:'Sala della musica',bil:'Biliardo',nin:'',
-  bal:'Ballatoio',cam:'Camera del conte',can:'Cantine',gal:'Galleria',san:'Grotta della Fonte'};
+const NAMES={spe:'Sala degli specchi',leo:'Camera di Leopoldo',nin:'Nursery',bag:'Bagno',gua:'Guardaroba',tor:'Torretta',sof:'Soffitta',aut:'Automi',spi:'Spinetta',tea:'Teatrino',cmr:'Camerini',
+  ball:'Sala da ballo',acq:'Acquari',ser:'Serra',val:'Argini',ter:'Terme',pom:'Pompe',cim:'Cimitero',dar:'Darsena',sln:'Saline',cas:'Casone',far:'Faro',ghi:'Ghiacciaia',poz:'Pozzo',vil:'Villaggio',pal:'Casa grande',atr:'Atrio',lib:'Biblioteca',stu:'Studio',sal:'Sala da pranzo',cuc:'Cucina',dis:'Dispensa',lav:'Lavanderia',cap:'Sala della musica',bil:'Biliardo',nin:'',
+  bal:'Ballatoio',cam:'Camera di Ettore',can:'Cantine',gal:'Galleria',san:'Grotta della Fonte'};
 export const visited=id=>!!S.flags['v_'+id];
 export function markVisited(id){if(id&&id!=='est')S.flags['v_'+id]=1;}
 
@@ -38,7 +43,7 @@ export function drawMap(cont,cur){cont.innerHTML='';const known=id=>visited(id)|
     // il contorno della villa vista da fuori, a matita
     g.strokeStyle='rgba(70,60,50,.35)';const R2=seeded(11);for(const [x,y,w,hh] of fl.out)inkRect(g,x*k,y*k,w*k,hh*k,R2,true);
     g.font=`italic ${Math.max(10,Math.round(k*.9))}px 'Dancing Script',cursive`;g.fillStyle='rgba(70,60,50,.55)';
-    if(fk==='terra')g.fillText('facciata · ingresso',-3.5*k,15.4*k);if(fk==='sotto')g.fillText('verso il parco…',10*k,15*k);
+    if(fk==='terra')g.fillText('facciata · ingresso',-3.5*k,15.4*k);
     // stanze: tracciate a inchiostro se visitate, appena accennate se ne ho solo vista la porta
     const fs=Math.max(11,Math.round(Math.min(k*1.05,15)));
     for(const id of ids){const [x,y,w,hh]=fl.rooms[id],R3=seeded(id.charCodeAt(0)*31+id.charCodeAt(1));

@@ -7,7 +7,7 @@ const r0=()=>ROOMS.est;
 const PI=Math.PI;
 const add=(r,o)=>{r.group.add(o);return o;};
 // porta che porta in un'altra stanza: arrivo in (x,z) con direzione h (0 = verso -z, PI = verso +z, PI/2 = verso -x, -PI/2 = verso +x)
-const D=(x,z,to,ax,az,ah,o={})=>Object.assign({x,z,r:1.2,door:{to,x:ax,z:az,h:ah,y:o.ay||0}},o);
+export const D=(x,z,to,ax,az,ah,o={})=>Object.assign({x,z,r:1.2,door:{to,x:ax,z:az,h:ah,y:o.ay||0}},o);
 const ORE=['','l\'una','le due','le tre','le quattro','le cinque','le sei','le sette','le otto','le nove','le dieci','le undici','le dodici'];
 function shade(r,parent){const m=new THREE.MeshBasicMaterial({color:0,fog:false}),g=new THREE.Group();g.visible=false;(parent||r.group).add(g);
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,1.9,10),m);b.position.y=.95;g.add(b);
@@ -50,7 +50,7 @@ export const DEDUZ=[
   {id:'d7',when:has('tonino'),t:"Un anno dopo Ettore rivide Tonino, risalito dalla vasca della peschiera, docile come un servo. Chi muore nella Fonte non resta morto: torna, e le appartiene. I Risaliti sono le sue vittime."},
   {id:'d8',when:has('adalgisa'),t:"La servitù lasciò la villa il 13 novembre 1897, il giorno prima della grande marea. Avevano paura di qualcosa che doveva accadere quella notte."},
   {id:'d9',when:has('diario9','ultima'),t:"Ettore aveva capito tutto. Fermò la pendola e nascose la chiave dello studio per sbarrare la strada al fratello, poi decise di seguirlo giù la notte del 14 novembre 1897. Da quella notte, nessuno dei due è più tornato."},
-  {id:'d10',when:()=>!!S.flags.atto2,t:"Se la Fonte guarisce solo chi le paga un tributo ogni anno, che ne è stato di Leopoldo quando non ha più potuto pagarlo? E di Ettore, che voleva fermarlo? La risposta è sotto, nelle cantine. È lì che devo scendere."}];
+  {id:'d10',when:()=>!!S.flags.atto2,t:"Se la Fonte guarisce solo chi le paga un tributo ogni anno, che ne è stato di Leopoldo quando non ha più potuto pagarlo? E di Ettore, che voleva fermarlo? La risposta è nelle loro stanze, al piano di sopra: Ettore sapeva qualcosa, e Leopoldo ancora di più."}];
 
 export const ROOMS={
 // ======================= PROLOGO: IL GIARDINO =======================
@@ -153,7 +153,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     cyl(1.5,1.6,.6,Mt.stone,0,.3,2);flat(2.6,2.6,new THREE.MeshBasicMaterial({color:0x050806}),0,2,.58).geometry=new THREE.CircleGeometry(1.35,24);
     cyl(.25,.35,1.1,Mt.stone,0,1.1,2,false);box(.9,.18,.9,Mt.stone,0,1.7,2,1);
     // ---------- alberi ----------
-    const occ=(x,z,m)=>(x>-24&&x<24&&z>-36&&z<-4)||Math.abs(x)<m+1.8&&z>-9&&z<39||Math.hypot(x,z-2)<4.5||(Math.abs(x)<13&&z>-3&&z<12);
+    const occ=(x,z,m)=>(x>-30&&x<24&&z>-38&&z<-4)||Math.abs(x)<m+1.8&&z>-9&&z<39||Math.hypot(x,z-2)<4.5||(Math.abs(x)<13&&z>-3&&z<12);
     const pts=[],okp=(x,z,d)=>pts.every(([a,b])=>Math.hypot(a-x,b-z)>d);
     r.trees={cypress:[],linden:[],poplar:[]};
     [31,26.6,22.2,17.8,13.4].forEach((z,i)=>{for(const sx of[-1,1]){if((i===1&&sx<0)||(i===3&&sx>0))continue;r.trees.cypress.push([sx*4.4,z,9+R()*3,R()*7]);pts.push([sx*4.4,z]);}});
@@ -167,7 +167,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       for(let k=0;k<6;k++){const a=k*1.3+x,y=(2+k*.45)*s;limb(V(x,y,z),V(x+Math.cos(a)*1.7*s,y+(k===0?-.4:.9)*s,z+Math.sin(a)*1.7*s),.06*s,Mt.bark);}}
     for(let i=0;i<5;i++){const x=-8-R()*2,y=4.5+i*.4;limb(V(-9+R()*.4,y,16),V(x,y-2.4,16+(R()-.5)*2),.012,M({color:0x6a6450,roughness:1}));}
     // ---------- erba alta incolta ----------
-    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29.3||z<-41.2||z>37.6)return 0;if((x>-16.3&&x<14.3&&z>-30.3&&z<-9.7)||(x>-20.8&&x<-15.7&&z>-14.8&&z<-9.7)||(x>5.7&&x<12.3&&z>-10.2&&z<-7.7)||(x>13.7&&x<20.7&&z>-30.3&&z<-19.3))return 0;
+    r.grass=grass(matchMedia('(pointer:coarse)').matches?5200:8500,(x,z)=>{if(Math.abs(x)>29.3||z<-41.2||z>37.6)return 0;if((x>-28.3&&x<-15.7&&z>-36.3&&z<-13.9)||(x>-16.3&&x<14.3&&z>-30.3&&z<-9.7)||(x>-20.8&&x<-15.7&&z>-14.8&&z<-9.7)||(x>5.7&&x<12.3&&z>-10.2&&z<-7.7)||(x>13.7&&x<20.7&&z>-30.3&&z<-19.3))return 0;
       if(Math.abs(x)<1.7&&z>-9.5&&z<37.6)return .04;if((x/7.5)**2+((z+5.6)/4)**2<1)return .07;if(Math.hypot(x,z-2)<3.3)return .05;if(z<-9&&z>-10.5&&Math.abs(x)<2.5)return 0;
       return (x>-22&&x<22&&z>-32&&z<-6)?.6:1;},[-29,29,-40.8,37.6]);add(r,r.grass);r.grass.userData.full=r.grass.count;
     const moon=add(r,new THREE.DirectionalLight(0x9fb3d0,2));moon.position.set(-16,30,22);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);
@@ -180,7 +180,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
   update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;},
   shots:[{in:(x,z)=>z>31,p:P=>[P.x*.5+.6,2.8,37.9],t:[0,4.5,-12]},
     // attorno alla villa: la camera sta sempre dalla parte del parco e guarda verso i muri
-    {in:(x,z)=>z<-9.5,p:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;return[Math.max(-28,Math.min(28,P.x+dx*7.5)),3.8,Math.max(-40.4,P.z+dz*7.5)];},t:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;return[P.x-dx/l*3,3,P.z-dz/l*3];}},
+    {in:(x,z)=>z<-9.5||(x<-20&&z<-6),p:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;return[Math.max(-28,Math.min(28,P.x+dx*7.5)),3.8,Math.max(-40.4,P.z+dz*7.5)];},t:P=>{let dx=P.x+1,dz=P.z+20;const l=Math.hypot(dx,dz)||1;return[P.x-dx/l*3,3,P.z-dz/l*3];}},
     {in:(x,z)=>z<-1&&x>-16&&x<16,p:[6.5,3,.5],t:[-.8,2.5,-9.5]},
     {in:()=>true,p:P=>[P.x*.85,2.7,P.z+6.5],t:P=>[P.x*.4,4,P.z-14]}],
   get hs(){return[
@@ -462,7 +462,7 @@ can:{name:'Cantine',water:.12,amb:{drip:1},
     for(const [x,z] of[[-4.3,-3],[-4.3,-1.8],[-4.3,1],[4.3,-2.5],[4.3,0],[4.3,3.5],[-4.3,4.5]]){cyl(.45,.4,1.1,Mt.wood,x,.55,z);for(const y of[.25,.85])cyl(.47,.47,.06,Mt.iron,x,y,z,false);}
     box(.5,2,2.6,Mt.wood,4.7,1,-4.8);
     const k=pick('crank',add(r,new THREE.Group()));k.position.set(4.3,1.12,0);limb(V(-.2,0,0),V(.15,0,0),.02,Mt.iron,k);limb(V(.15,0,0),V(.15,0,.18),.02,Mt.iron,k);
-    const body=add(r,new THREE.Group());body.position.set(-1.5,.16,1.5);body.rotation.y=.6;
+    const body=r.body=add(r,new THREE.Group());body.position.set(-1.5,.16,1.5);body.rotation.y=.6;
     const tor=new THREE.Mesh(new THREE.CylinderGeometry(.22,.2,1.1,10),M({color:0x2a2018,roughness:.9}));tor.rotation.x=PI/2;body.add(tor);
     const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),M({color:0x5a5a48}));hd.position.z=-.7;body.add(hd);
     for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.9,8),M({color:0x1a1410}));l.rotation.x=PI/2;l.position.set(s*.1,-.02,.95);body.add(l);}

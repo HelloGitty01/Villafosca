@@ -4,6 +4,7 @@ import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoic
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
+import {actsTick} from './atti.js';
 import {drawMap,markVisited} from './mappa.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
@@ -15,7 +16,7 @@ Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch
 // ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
-const ITEMS={busta:'Busta del notaio',poker:'Attizzatoio',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella'};
+const ITEMS={busta:'Busta del notaio',poker:'Attizzatoio',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
@@ -68,9 +69,12 @@ Object.assign(G,{say,read:sayDoc,hud:()=>{refreshPicks();updHud();},
   scare(d){scareEnd=t+d;},
   card(a,b){const c=$('card');c.innerHTML='';const s=document.createElement('small');s.textContent=a;const h=document.createElement('div');h.textContent=b;c.append(s,h);
     c.classList.add('show');setTimeout(()=>c.classList.remove('show'),3800);},
+  go(d){go(d);},
   ending(k){paused=true;try{localStorage.removeItem(KEY);}catch(e){}
-    $('endT').textContent=k==='good'?"L'alba":"L'acqua";
-    $('endP').textContent=k==='good'?"All'alba la nebbia si alza sulle valli. Della villa resta un rudere fumante, e la palude torna a tacere. Per ora.":"L'acqua sale fino alla lanterna, poi oltre. D'inverno, nelle valli di Malacqua, i pescatori sentono ancora qualcuno respirare sotto il ghiaccio.";
+    const E={nomi:["I nomi","I Risaliti si fermano e si sciolgono uno a uno, Ines per ultima. La Fonte si richiude nella roccia e non si riapre più. Settimane dopo, al Demanio arriva un inventario esatto di Villafosca, sedia per sedia. In fondo, fuori posto, una pagina sola: un elenco di nomi."],
+      alba:["L'alba","All'alba la nebbia si alza sulle valli. Della villa resta un rudere fumante. La Fonte dorme, ma non è chiusa; dall'acqua, Ettore ti saluta con una mano. Per ora, la palude tace."],
+      ospite:["L'ospite","L'acqua sale fino alla lanterna, poi oltre. La Fonte è sazia per un altro anno. In primavera il Demanio manda un nuovo perito; il primo che incontra, nell'atrio, ha la tua faccia."]}[k]||["L'acqua","L'acqua sale fino alla lanterna, poi oltre."];
+    $('endT').textContent=E[0];$('endP').textContent=E[1];
     $('end').style.display='flex';themePlay();}});
 
 // ---------- porte e cambi di stanza ----------
@@ -83,10 +87,10 @@ function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=tr
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
 function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
-function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
+function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
-  armAll();const first=!S.flags['v_'+id];S.flags['v_'+id]=1;if(room.enter)room.enter(room,first,t);snapshot();}
+  armAll();S.flags['v_'+id]=1;if(room.enter)room.enter(room,first,t);snapshot();}
 function snapshot(){const P=H.g.position;
   lastSnap=JSON.stringify({S:{flags:S.flags,items:S.items,docs:S.docs,oil:S.oil,hp:Math.max(S.hp,1),clockH:S.clockH},cur,x:P.x,y:P.y,z:P.z,h:heading,cr:CR.map(c=>c.save())});
   try{localStorage.setItem(KEY,lastSnap);}catch(e){}}
@@ -254,7 +258,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
     const mx=(OPT.cm?1.4:2.4)*dt;camYaw+=Math.max(-mx,Math.min(mx,dy*Math.min(1,dt*(OPT.cm?2.2:3.5))));
     const sx=-Math.sin(camYaw),sz=-Math.cos(camYaw),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
     s={p:[P.x-sx*2.5-sz*.45,P.y+2.05,P.z-sz*2.5+sx*.45],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}
-  if(s0!==lastShot){lastShot=s0;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
+  if(s0!==lastShot){lastShot=s0;G.cuts=(G.cuts||0)+1;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
   camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER?5:1.8)));
   const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
@@ -289,7 +293,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
       for(const c of CR)if(c.room===cur&&c.active&&Math.hypot(c.g.position.x-fire.x,c.g.position.z-fire.z)<1.1)c.ignite();}}
   // Risaliti
   let dist=99;threat=false;
-  for(const c of CR){const d=c.update(dt,t,{cur,P,colsFor:colsAt,ground:room.ground&&room.ground.bind(room),route:room.route&&room.route.bind(room),paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
+  for(const c of CR){const d=c.update(dt,t,{cur,P,moving:Math.abs(spd)>.1,running:Math.abs(spd)>2.2,colsFor:colsAt,ground:room.ground&&room.ground.bind(room),route:room.route&&room.route.bind(room),paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
   setGrowl(threat?Math.max(0,1-dist/9)*.3:0);
   // versi dei Risaliti, posizionati a destra o a sinistra rispetto alla camera
   if(!paused&&alive)for(const c of CR){if(c.room!==cur||!(c.active||c.state==='rise'))continue;const C=c.g.position,d=Math.hypot(C.x-P.x,C.z-P.z);
@@ -301,7 +305,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
   hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);oilB.classList.toggle('ctx',threat&&alive&&dist<8&&S.oil>0);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
-  fxUpdate(paused?0:dt);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
+  fxUpdate(paused?0:dt);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
   // morte, effetti
   if(!alive){if(H.die){if(!H.dead){H.dead=1;H.die();}}else H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>(H.die?2.2:1.2))$('dead').style.display='flex';}
