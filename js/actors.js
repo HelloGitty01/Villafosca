@@ -47,11 +47,13 @@ export class Risalito{
     const w=this.model=new THREE.Group();w.add(obj);w.rotation.y=Math.PI;this.g.add(w);this.mats=[];
     obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.color.multiply(new THREE.Color(.62,.78,.68));n.material.roughness=.35;this.mats.push(n.material);}});this.base=this.mats.map(m=>m.color.clone());
     this.mixer=new THREE.AnimationMixer(obj);
-    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit'])if(this.A[k])this.A[k].setLoop(THREE.LoopOnce);
-      if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
+    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit','death'])if(this.A[k]){this.A[k].setLoop(THREE.LoopOnce);this.A[k].clampWhenFinished=true;}
+      // attacco e colpo subito accelerati per stare nei tempi del gioco; la risalita è la caduta a terra vista al contrario: da sdraiato si rimette in piedi
+      if(this.A.atk)this.A.atk.timeScale=set.atk.duration/1.5;if(this.A.hit)this.A.hit.timeScale=set.hit.duration/1.1;if(this.A.death)this.A.death.timeScale=1.4;
+      if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;this.A.rise.timeScale=-2.3;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
     else{this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}}
   // animazioni registrate dei Risaliti (Universal Animation Library 2, CC0): passaggio morbido da una all'altra
-  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
+  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(n.timeScale<0)n.time=Math.min(6,n.getClip().duration);if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
   // carbonizzazione: b da 0 (intatto) a 1 (carbone)
   char(b){(this.mats||[this.mat]).forEach((m,i)=>{m.color.copy(this.base[i]).lerp(CHAR,b);m.roughness=.35+.65*b;m.metalness=.15*(1-b);});}
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
@@ -64,16 +66,16 @@ export class Risalito{
   ignite(){if(this.state==='ash'||this.state==='burn')return;if(this.noBurn){this.state='stun';this.stunEnd=(this.lastT||0)+6;this.hitT=(this.lastT||0)+1;return;}setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
   save(){return{hp:this.hp,room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
   load(s){Object.assign(this,{room:s.room,state:s.state,follow:null,hp:s.hp??3});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
-    if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;this.to(s.state==='ash'?'idle':'walk',0);}
-    const a=s.state==='ash';this.char(a?1:0);this.pose(a||s.state==='slain'?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
+    if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;if(s.state==='slain'&&this.A.death){this.to('death',0);this.A.death.time=this.A.death.getClip().duration;this.mixer.update(0);}else this.to(s.state==='ash'?'idle':'walk',0);}
+    const a=s.state==='ash';this.char(a?1:0);this.pose(a||(s.state==='slain'&&!(this.A&&this.A.death))?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
   update(dt,t,c){const g=this.g;this.lastT=t;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
     g.visible=this.room===c.cur&&this.state!=='sleep'&&this.state!=='gone';if(!g.visible)return 99;
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':'walk'):this.state==='burn'?'walk':this.state==='slain'?'hit':this.curA;this.to(k);}
-    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
+    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.A.death?'death':'hit'):this.curA;this.to(k);}
+    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.A&&this.A.death?(this.slainT<8?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
@@ -85,7 +87,7 @@ export class Risalito{
       burn(C.x,C.y+.05,C.z,.3+.35*f,1.75*(1-f*.8),1-b*.35,dt);this.fl.intensity=(5.5-2*b)*(.8+.2*Math.sin(t*23)+.1*R());this.fl.position.y=1.2-.8*f;
       this.sc.visible=true;this.sc.material.opacity=.95*b;
       if(this.burnT>3.6){this.state='ash';this.ashT=0;}}
-    else if(this.state==='slain'){this.slainT+=dt;const f=Math.min(1,Math.max(0,(this.slainT-.25)/.7));this.pose(f*f*(3-2*f));if(this.slainT<.9)g.rotation.y+=Math.sin(t*7)*dt*.6;return 99;}
+    else if(this.state==='slain'){this.slainT+=dt;const f=Math.min(1,Math.max(0,(this.slainT-.25)/.7));if(!(this.A&&this.A.death))this.pose(f*f*(3-2*f));if(this.slainT<.9)g.rotation.y+=Math.sin(t*7)*dt*.6;return 99;}
     else if(this.state==='ash'){this.ashT+=dt;const k=Math.max(0,1-this.ashT/28);this.glow(0x5a1000,.18*k*(.7+.3*Math.sin(t*2.3+this.hx)));
       if(k>0)smolder(C.x,C.y+.3,C.z,k,dt);this.fl.intensity=1.4*k*k;return 99;}
     else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
@@ -96,9 +98,8 @@ export class Risalito{
     return dist;}}
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
-const ZOMBIES=['rig_CharRoot009','rig_CharRoot007','rig_CharRoot005','rig_CharRoot008','rig_CharRoot006'];
 let ANIM=null;
-export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[3214024,7194056];
+export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[3214024,3443228];
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
@@ -164,15 +165,10 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
       {B.LeftHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
         swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
         L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}};});
-  const zanim=(async()=>{for(const u of['models/risaliti_anim.json','/_blob/3a4f21d6565b44b44abf3c346c08bcdc']){try{const r=await fetch(u);if(r.ok)return await r.json();}catch(e){}}})();
-  const zom=Promise.all([get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)),zanim]).then(([g,ZA])=>{
-    const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];
-    CR.forEach((c,i)=>{const rig=src.getObjectByName(ZOMBIES[i%ZOMBIES.length]);if(!rig)return;
-      const k=skClone(rig),wrap=new THREE.Group();wrap.applyMatrix4(rig.parent.matrixWorld);wrap.add(k);
-      const p=rig.getWorldPosition(new THREE.Vector3());wrap.position.x-=p.x;wrap.position.z-=p.z;wrap.position.y-=p.y;
-      const names=new Set();k.traverse(n=>names.add(n.name));
-      const cl=new THREE.AnimationClip('cammina',clip.duration,clip.tracks.filter(tr=>names.has(tr.name.slice(0,tr.name.lastIndexOf('.')))));
-      const rn=ZOMBIES[i%ZOMBIES.length],set=ZA&&ZA[rn]?{idle:ZA[rn].zidle,walk:ZA[rn].zwalk,atk:ZA[rn].zatk,rise:ZA[rn].zrise,hit:ZA[rn].zhit}:null;
-      if(set)for(const k in set)set[k]=THREE.AnimationClip.parse(set[k]);
-      const holder=new THREE.Group();holder.add(wrap);c.setModel(holder,cl,set);});});
+  // i Risaliti: un solo modello animato (camminata, attese, tre attacchi, colpito, due morti, ruggito, corsa), con piccole differenze di statura
+  const zom=get(['models/risalito.glb','/_blob/2b7bda2ffc479466b8f2e724a6dd97fd'],prog(1)).then(g=>{const by=n=>g.animations.find(a=>a.name===n);
+    CR.forEach((c,i)=>{const k=skClone(g.scene);
+      const set={idle:by(i%2?'idle1':'idle2'),walk:by('walk'),atk:by(['atk1','atk2','atk3'][i%3]),rise:by('death1'),hit:by('hit'),death:by(i%2?'death2':'death1'),run:by('run'),roar:by('roar')};
+      for(const n in set)if(!set[n])delete set[n];
+      const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(.93+(i*37%13)/100);c.setModel(holder,null,set);});});
   return Promise.all([man,zom]);}
