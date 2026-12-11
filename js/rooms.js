@@ -454,7 +454,7 @@ bal:{name:'Ballatoio',
     for(let i=0;i<5;i++)box(2,.25,.3,Mt.wood,0,-.15-i*.25,2.3+i*.3,1);
     box(12.6,4,.3,Mt.black,0,0,7,0);
     door(-3,-1.98,0);door(3,-1.98,0);
-    frame(0,1.9,-1.96,0,T.portrait,.6,.8);frame(-5,1.9,-1.96,0,T.portrait,.6,.8);frame(5.96,1.9,0,-PI/2,T.portrait,.6,.8);
+    frame(0,1.9,-1.96,0,T.portrait,.6,.8);frame(-5,1.9,-1.96,0,T.portrait,.6,.8);frame(5,1.9,-1.96,0,T.portrait,.6,.8);
     table(5.3,1,.6,1.2);candle(5.3,.83,1);
     r.fig=shade(r);r.fig.position.set(-5.4,0,.2);},
   enter(r,first,t){if(first){r.fig.visible=true;r.figEnd=t+1.4;G.scare(1.4);setTimeout(sfx.thud,100);}},

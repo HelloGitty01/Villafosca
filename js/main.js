@@ -27,6 +27,8 @@ function sconces(r){const b=(r.rects&&r.rects[0])||BOX[r.id];if(!b)return;const 
   for(const [len,at] of walls){if(n>=max)break;const fs=len>7?[.3,.7,.5,.15,.85,.4,.6]:[.5,.3,.7,.2,.8];
     for(const f of fs){const [x,z,rot,nx,nz]=at(f);if(!free(x,z)||inCol(x+nx*.35,z+nz*.35))continue;r.sconces.push(sconce(x,y,z,rot,W*D>60?8:6.5));n++;break;}}}
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
+  // ballatoio: le porte delle due estremità (sala degli specchi e guardaroba) finivano dentro il muro, invisibili
+  if(id==='bal')for(const d of r.doors)if(Math.abs(d.x)>6.05){let g=d.pivot;while(g.parent&&g.parent!==r.group)g=g.parent;const sx=Math.sign(d.x);g.position.x=sx*5.98;d.x=sx*5.98;}
   if(DECO.has(id)){begin(r);sconces(r);}
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
 const ITEMS={busta:'Busta del notaio',poker:'Spada',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
