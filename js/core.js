@@ -236,4 +236,5 @@ export function flask(id,x,z,y=0){return{x,z,r:0,on:()=>false,fn:()=>{}};}
 // ostacoli: [x0,x1,z0,z1] rettangolo, {o:[x,z,r]} cerchio, {i:[x,z,R]} confine circolare interno
 export function blocked(x,z,r,list){for(const c of list){if(c.length===4){if(x>c[0]-r&&x<c[1]+r&&z>c[2]-r&&z<c[3]+r)return true;}
   else if(c.o){if(Math.hypot(x-c.o[0],z-c.o[1])<c.o[2]+r)return true;}else if(c.i){if(Math.hypot(x-c.i[0],z-c.i[1])>c.i[2]-r)return true;}}return false;}
-export function move(p,dx,dz,r,list){if(!blocked(p.x+dx,p.z,r,list))p.x+=dx;if(!blocked(p.x,p.z+dz,r,list))p.z+=dz;}
+// a piccoli passi: una spinta lunga (un colpo ricevuto) non deve poter scavalcare un muro sottile
+export function move(p,dx,dz,r,list){const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.08));dx/=n;dz/=n;for(let i=0;i<n;i++){if(!blocked(p.x+dx,p.z,r,list))p.x+=dx;if(!blocked(p.x,p.z+dz,r,list))p.z+=dz;}}

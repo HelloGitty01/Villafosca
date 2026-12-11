@@ -251,7 +251,7 @@ $('retry').addEventListener('click',()=>{resume();if(lastSnap)restore(lastSnap);
 $('again').addEventListener('click',()=>location.reload());
 
 // ---------- ciclo principale ----------
-const AUTO={};let visChk=0,hidT=0,seeT=0,autoOn=false;
+const lastIn={x:0,z:0,r:null};const AUTO={};let visChk=0,hidT=0,seeT=0,autoOn=false;
 // il perito si vede dall'inquadratura? niente muri in mezzo e dentro il campo visivo
 function seen(s){const P=H.g.position,p=s.p;tv.set(P.x-p[0],P.y+1.2-p[1],P.z-p[2]);const d=tv.length();if(d<.5)return true;tv.divideScalar(d);
   const lx=s.t[0]-p[0],ly=s.t[1]-p[1],lz=s.t[2]-p[2],ll=Math.hypot(lx,ly,lz)||1;if((tv.x*lx+tv.y*ly+tv.z*lz)/ll<Math.cos(.62))return false;
@@ -274,6 +274,9 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   turnV+=((paused||!alive?0:turn*2.4)-turnV)*Math.min(1,dt*(turn?7:10));
   if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();if(t-atkT<atkDur*.85)spd=0;
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
+  // rete di sicurezza: se per qualunque motivo il perito si trova fuori dalle pareti della stanza, torna all'ultimo punto valido
+  if(room.rects&&room.rects.length&&!room.ground){const inside=room.rects.some(q=>P.x>q[0]-.05&&P.x<q[1]+.05&&P.z>q[2]-.05&&P.z<q[3]+.05);
+    if(inside){lastIn.x=P.x;lastIn.z=P.z;lastIn.r=cur;}else if(lastIn.r===cur){P.x=lastIn.x;P.z=lastIn.z;}else{const q=room.rects[0];P.x=Math.min(q[1]-.6,Math.max(q[0]+.6,P.x));P.z=Math.min(q[3]-.6,Math.max(q[2]+.6,P.z));}}
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
   H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?0:Math.abs(Math.cos(phase))*.06*sw;
