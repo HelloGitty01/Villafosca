@@ -102,7 +102,7 @@ function action(){if(msgOpen()){if(choices)pickChoice(0);else closeMsg();}}
 function strike(){if(paused||!alive||!S.items.poker||t-atkT<.7)return;atkT=t;hitDone=false;sfx.clank();}
 function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<12)return say("La lanterna ha appena l'olio per restare accesa.");
   S.oil-=Math.min(30,S.oil);const P=H.g.position,[fx,fz]=fwdV(),c=target(6,.6);
-  proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();}
+  proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();if(H.play)H.play('throw',.9);}
 
 // ---------- input ----------
 const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='flex'&&$('end').style.display!=='flex';

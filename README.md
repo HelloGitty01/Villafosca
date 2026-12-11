@@ -32,7 +32,7 @@ Modelli 3D da Sketchfab, con licenza Sketchfab Standard:
 - «Businessman Character [Ankit] Rigged» di ankitanimationstudio - https://sketchfab.com/3d-models/businessman-character-ankit-rigged-99d48204e75d4c63b432f37b73bddc9f (texture ridotte e convertite in WebP)
 - «Polyart Zombies with Animations Free Pack» di Denys Almaral - https://sketchfab.com/3d-models/polyart-zombies-with-animations-free-pack-d9bcfdd88f5348549bc947226af7c314
 - Alberi del parco (gli stessi di Guido, texture convertite in WebP): «Tree 3d model linden tree» di High Quality Work (Varleyhal), «Cypress tree» di ElectroNick, «Poplar tree» di Georgeous (intice184)
-- Animazioni del perito (attesa, camminata, corsa, colpo subito, morte): «Universal Animation Library» di Quaternius, CC0, adattate allo scheletro del modello (`models/perito_anim.json`)
+- Animazioni: «Universal Animation Library» 1 e 2 di Quaternius, CC0, adattate agli scheletri dei modelli. Perito (`models/perito_anim.json`): attesa con la lanterna, camminata formale, corsa, lancio, colpo subito, morte. Risaliti (`models/risaliti_anim.json`): attesa, camminata e attacco da zombie, rialzarsi da terra, colpo subito
 
 Suoni (cartella `audio/`, convertiti in MP3; nell'artifact sono caricati come asset AAC):
 

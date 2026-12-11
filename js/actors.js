@@ -43,19 +43,25 @@ export class Risalito{
     CR.push(this);}
   get active(){return this.state==='hunt'||this.state==='stun';}
   // sostituisce il corpo procedurale con un modello animato
-  setModel(obj,clip){for(const ch of[...this.g.children])if(ch!==this.flame&&ch!==this.fl)ch.visible=false;
+  setModel(obj,clip,set){for(const ch of[...this.g.children])if(ch!==this.flame&&ch!==this.fl)ch.visible=false;
     const w=this.model=new THREE.Group();w.add(obj);w.rotation.y=Math.PI;this.g.add(w);this.mats=[];
     obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.color.multiply(new THREE.Color(.62,.78,.68));n.material.roughness=.35;this.mats.push(n.material);}});this.base=this.mats.map(m=>m.color.clone());
-    this.mixer=new THREE.AnimationMixer(obj);this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}
+    this.mixer=new THREE.AnimationMixer(obj);
+    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit'])if(this.A[k])this.A[k].setLoop(THREE.LoopOnce);
+      if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
+    else{this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}}
+  // animazioni registrate dei Risaliti (Universal Animation Library 2, CC0): passaggio morbido da una all'altra
+  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
   // carbonizzazione: b da 0 (intatto) a 1 (carbone)
   char(b){(this.mats||[this.mat]).forEach((m,i)=>{m.color.copy(this.base[i]).lerp(CHAR,b);m.roughness=.35+.65*b;m.metalness=.15*(1-b);});}
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
-  stun(t){if(this.state!=='stun')risVoice('defeated',2,0);this.state='stun';this.stunEnd=t+3;}
+  stun(t){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+3;}
   ignite(){if(this.state==='ash'||this.state==='burn')return;setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
   save(){return{room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
   load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
+    if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;this.to(s.state==='ash'?'idle':'walk',0);}
     const a=s.state==='ash';this.char(a?1:0);this.pose(a?1:0);this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
   update(dt,t,c){const g=this.g;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
@@ -63,7 +69,8 @@ export class Risalito{
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     if(this.state!=='burn'&&this.state!=='ash')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.mixer){const ts={rise:.5,hunt:.9+.5*Math.abs(Math.sin(t*2.7)),stun:.12,burn:.3,ash:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
+    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':'walk'):this.state==='burn'?'walk':this.curA;this.to(k);}
+    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
@@ -79,6 +86,7 @@ export class Risalito{
     else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
       if(rt||dist>.7)move(C,dx/l*v,dz/l*v,.35,c.colsFor(C.y));if(c.ground)C.y=c.ground(C.x,C.z,C.y);
       let da=Math.atan2(-dx,-dz)-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*5);
+      if(dist<1.6&&Math.abs(C.y-P.y)<1&&!(this.atkT>t-.6))this.atkT=t+1.3;
       if(dist<.85&&Math.abs(C.y-P.y)<1)G.hurt(this,dist);}
     return dist;}}
 
@@ -89,7 +97,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1])/(tot[0]+tot[1]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
-  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/cb93b670df6d564225d55ddcb3193ced']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
+  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/3f5dc912dd8243a1713205054a49c232']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
   const man=Promise.all([get(['models/perito.glb','/_blob/7e8b504a1333adf64f8435436a6eb1c5'],prog(0)),anim]).then(([g])=>{
     const m=g.scene;m.rotation.y=Math.PI;m.scale.setScalar(.97);
     // abiti in toni d'epoca: niente occhiali, completo marrone scuro, scarpe nere
@@ -112,6 +120,8 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     // animazioni registrate (Universal Animation Library di Quaternius, CC0), adattate allo scheletro del perito:
     // attesa, camminata, corsa leggera e corsa si mescolano secondo la velocità; la camminata va a ritroso quando arretra
     const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);A[k]=mixer.clipAction(c);}
+    // camminata formale, composta, da perito del 1924
+    if(A.walkF)A.walk=A.walkF;if(A.idleL)A.idle=A.idleL;if(A.throw){A.throw.setLoop(THREE.LoopOnce);}
     const loco=A.idle&&A.walk&&A.jog;mixer.stopAllAction();
     if(loco){for(const k of['idle','walk','jog'])A[k].play();A.idle.setEffectiveWeight(1);A.walk.setEffectiveWeight(0);A.jog.setEffectiveWeight(0);}
     else if(g.animations[0])mixer.clipAction(g.animations[0]).play();
@@ -130,15 +140,18 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
         A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}
       mixer.update(dt);
       // la destra regge la lanterna un po' avanti, senza farla dondolare troppo; la sinistra colpisce con l'attizzatoio
-      rot(B.RightArm,.22);rot(B.RightForeArm,.25);
+      {const m=loco?1-W[0]:1;rot(B.RightArm,.22*m);rot(B.RightForeArm,.25*m);}
       if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));
       hang(H.lantern,B.RightHand,offL);hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
-  const zom=get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)).then(g=>{
+  const zanim=(async()=>{for(const u of['models/risaliti_anim.json','/_blob/3a4f21d6565b44b44abf3c346c08bcdc']){try{const r=await fetch(u);if(r.ok)return await r.json();}catch(e){}}})();
+  const zom=Promise.all([get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)),zanim]).then(([g,ZA])=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];
     CR.forEach((c,i)=>{const rig=src.getObjectByName(ZOMBIES[i%ZOMBIES.length]);if(!rig)return;
       const k=skClone(rig),wrap=new THREE.Group();wrap.applyMatrix4(rig.parent.matrixWorld);wrap.add(k);
       const p=rig.getWorldPosition(new THREE.Vector3());wrap.position.x-=p.x;wrap.position.z-=p.z;wrap.position.y-=p.y;
       const names=new Set();k.traverse(n=>names.add(n.name));
       const cl=new THREE.AnimationClip('cammina',clip.duration,clip.tracks.filter(tr=>names.has(tr.name.slice(0,tr.name.lastIndexOf('.')))));
-      const holder=new THREE.Group();holder.add(wrap);c.setModel(holder,cl);});});
+      const rn=ZOMBIES[i%ZOMBIES.length],set=ZA&&ZA[rn]?{idle:ZA[rn].zidle,walk:ZA[rn].zwalk,atk:ZA[rn].zatk,rise:ZA[rn].zrise,hit:ZA[rn].zhit}:null;
+      if(set)for(const k in set)set[k]=THREE.AnimationClip.parse(set[k]);
+      const holder=new THREE.Group();holder.add(wrap);c.setModel(holder,cl,set);});});
   return Promise.all([man,zom]);}
