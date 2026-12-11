@@ -76,7 +76,7 @@ DEDUZ.push(
   {id:'d19',when:()=>!!S.flags.ettoreNome,t:"L'ultimo nome deve essere di qualcuno che si consegna da sé. Ettore ha deciso: sarà lui. E chiede che accanto al suo ci sia anche quello del fratello."});
 
 // ---------- creature nuove ----------
-// Leopoldo: il persecutore. Non si distrugge: il fuoco e l'attizzatoio lo fermano per qualche secondo.
+// Leopoldo: il persecutore. Non si distrugge: il fuoco e la spada lo fermano per qualche secondo.
 export const LEO=new Risalito('',0,0,{speed:1.55,noFollow:0});LEO.leo=1;LEO.noBurn=1;
 const mkR=(room,x,z,o={})=>{const c=new Risalito(room,x,z,o);Object.assign(c,o);if(['still','ally','ines','dance','statue'].includes(o.beh)){c.state=o.beh;c.g.position.set(x,0,z);}return c;};
 const DANCE=[[-2,1],[2,1],[-2,-1.6],[2,-1.6]].map(([x,z],i)=>mkR('ball',x,z,{beh:'dance',ph:i*1.6,speed:1.5}));
@@ -183,8 +183,8 @@ mk('aut',{name:'Sala degli automi',h:4.4,floor:Mt.floor,wall:Mt.paperRed,
     box(1.2,.8,.6,Mt.wood,-1.5,.4,-2.8);},
   enter(r,first){if(first)G.card('Atto terzo',"L'ala chiusa");},
   hs:()=>[{x:-1.5,z:-1.4,r:1.1,fn:()=>{if(S.docs.includes('reg1781'))return G.say("L'automa è fermo, la mano aperta e vuota.");
-    G.ask("Un automa in livrea, alto quanto un uomo, gira la testa verso di te con uno scatto. In mano stringe un foglio. Il meccanismo ticchetta.",[{l:"Blocca il meccanismo con l'attizzatoio",f:()=>{if(!S.items.poker){G.damage(1);return G.say("Ci provi a mani nude: le ruote dentate ti mordono le dita.");}
-      sfx.clank();G.say("Infili l'attizzatoio tra le ruote dentate. Il ticchettio si strozza; la mano si apre e il foglio cade.",()=>G.read('reg1781'));}},{l:'Lascia stare'}]);}}]});
+    G.ask("Un automa in livrea, alto quanto un uomo, gira la testa verso di te con uno scatto. In mano stringe un foglio. Il meccanismo ticchetta.",[{l:"Blocca il meccanismo con la spada",f:()=>{if(!S.items.poker){G.damage(1);return G.say("Ci provi a mani nude: le ruote dentate ti mordono le dita.");}
+      sfx.clank();G.say("Infili la lama tra le ruote dentate. Il ticchettio si strozza; la mano si apre e il foglio cade.",()=>G.read('reg1781'));}},{l:'Lascia stare'}]);}}]});
 mk('spi',{name:'Stanza della spinetta',h:4.4,floor:Mt.boards,wall:Mt.paper,
   props(r){box(1.4,.25,.6,M({color:0x5a3a22,roughness:.35}),0,.85,-2.4);for(const x of[-.6,.6])cyl(.04,.05,.7,Mt.wood,x,.35,-2.4,false,6);box(1.2,.03,.18,M({color:0xd8d0bc}),0,.99,-2.2,0);
     chair(0,-1.4,PI);rubble(2,2,5,.4);},

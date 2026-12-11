@@ -1,5 +1,5 @@
 // Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
-import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock,makeSword} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {plant,grass,TREES} from './veg.js';
@@ -224,7 +224,6 @@ atr:{name:'Atrio',amb:{tick:1},
     const ch=add(r,new THREE.Group());ch.position.set(0,5.4,1.5);limb(V(0,0,0),V(0,2.6,0),.015,Mt.dark,ch);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.6,.03,8,32),Mt.brass);ring.rotation.x=PI/2;ring.castShadow=true;ch.add(ring);
     for(let i=0;i<6;i++){const a=i/6*PI*2;limb(V(0,-.05,0),V(Math.cos(a)*.6,0,Math.sin(a)*.6),.01,Mt.brass,ch);const c=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.15,6),Mt.wax);c.position.set(Math.cos(a)*.6,.09,Math.sin(a)*.6);c.castShadow=true;ch.add(c);}
-    const pw=pick('poker',add(r,new THREE.Group()));pw.position.set(-5.8,0,4.8);pw.rotation.z=-.18;limb(V(0,0,0),V(0,.95,0),.012,Mt.iron,pw);limb(V(0,0,0),V(0,.04,.12),.012,Mt.iron,pw);
     r.oil=flask('oilA',5.3,4.8);
     // luna e raggi dalle finestre
     const moon=add(r,new THREE.DirectionalLight(0x7f93b0,.42));moon.position.set(14,10,3);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);
@@ -254,7 +253,6 @@ atr:{name:'Atrio',amb:{tick:1},
     D(-5.4,3,'lib',4.2,3,PI/2),D(5.4,4.5,'bil',0,-2.3,PI),
     D(-3,-5.4,'sal',-2,3.2,0),
     D(5.4,-4.5,'stu',-2,3.1,0,{need:'kStudio',lock:'Chiusa a chiave. Sulla targhetta di ottone: «Studio».',open:"La chiave gira a fatica: la serratura è piena d'acqua."}),
-    {x:-5.4,z:4.8,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');G.say(G.touch?'Un attizzatoio di ferro, pesante abbastanza. Col pulsante «Colpisci» lo usi.':'Un attizzatoio di ferro, pesante abbastanza. Con Spazio (o F) lo usi.');}},
     this.oil];}},
 
 lib:{name:'Biblioteca',
@@ -263,7 +261,12 @@ lib:{name:'Biblioteca',
     table(0,0,2.2,1.2);const di=flat(.4,.28,M({color:0xc8b88f,roughness:1}),-.3,.1,.835);di.rotation.z=.3;candle(.6,.83,.3);
     table(-3,4,1.4,.8);box(.32,.08,.24,M({color:0x1a0a08,roughness:.6}),-3,.87,4,1);
     const pool=add(r,new THREE.Mesh(new THREE.CircleGeometry(1.1,32),M({color:0x050807,roughness:.05,metalness:.6})));pool.rotation.x=-PI/2;pool.position.set(0,.008,-4.4);
-    r.pl=light(0x3a6a50,.6,4,0,.6,-4.4);r.oil=flask('oilL',2.5,-5.1);},
+    r.pl=light(0x3a6a50,.6,4,0,.6,-4.4);r.oil=flask('oilL',2.5,-5.1);
+    // la spada, appesa di traverso alla parete est su due ganci d'ottone, sotto uno stemma di legno
+    const sp=pick('poker',add(r,new THREE.Group()));sp.position.set(4.92,1.55,-1.85);sp.rotation.set(0,-PI/2,-1.2);sp.add(makeSword());
+    for(const k of[.02,.62])box(.08,.035,.035,Mt.brass,4.95,1.55+.36*k-.035,-1.85+.93*k,0);
+    const sh=box(.06,.5,.42,Mt.wood,4.96,2.45,-1.4,0);box(.05,.3,.26,Mt.brass,4.93,2.45,-1.4,0);
+    r.swL=light(0x9a8a6a,.9,3.2,4,2.2,-1.4);},
   update(r,dt,t){r.pl.intensity=RIS.lib.state==='rise'?.6+Math.sin(t*9)*.3:.6;},
   shots:[{in:(x)=>x<0,p:[4.1,4.2,5.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.5,4.2,-5.3],t:[2.5,.8,2.5]}],
   get hs(){return[
@@ -271,6 +274,7 @@ lib:{name:'Biblioteca',
     {x:0,z:0,r:1.6,fn:()=>G.read('diario3')},
     {x:-3,z:4,r:1.3,fn:()=>{if(S.flags.book)return G.say('Non lo riaprirò.');
       G.ask("Sul tavolino, un volume rilegato in tela nera, senza titolo. Qualcosa ti dice di non aprirlo.",[{l:'Aprilo',f:()=>{S.flags.book=1;G.say("Un volume in pelle scura, senza titolo. Leggi la prima riga: «Colui che giace nel salmastro non muore: aspetta che l'acqua torni a chiamarlo». Qualcosa ti si aggrappa dietro gli occhi.",()=>G.damage(1));}},{l:'Lascialo stare'}]);}},
+    {x:4.2,z:-1.4,r:1.1,on:()=>!S.items.poker,fn:()=>{G.give('poker');sfx.draw();G.say(G.touch?"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Col pulsante «Colpisci» la usi; colpendo a tempo, le mosse si concatenano.":"Una spada antica, appesa di traverso alla parete. La lama è pulita e affilata: qualcuno l'ha tenuta oliata fino a poco tempo fa. Con Spazio (o F) la usi; colpendo a tempo, le mosse si concatenano.");}},
     {x:-4.2,z:0,r:1.3,t:"Trattati di idraulica, di agraria, di lingue morte. Alcuni dorsi sono gonfi d'acqua."},
     {x:0,z:-4.4,r:1.8,on:()=>RIS.lib.state==='sleep',t:"Una pozza d'acqua nera. Dal soffitto non gocciola niente."},
     Object.assign({},this.oil,{fn:()=>G.takeOil('oilL',()=>setTimeout(()=>RIS.lib.wake(),1200))})];}},

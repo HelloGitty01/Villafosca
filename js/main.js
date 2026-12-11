@@ -16,13 +16,13 @@ Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch
 // ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
-const ITEMS={busta:'Busta del notaio',poker:'Attizzatoio',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
+const ITEMS={busta:'Busta del notaio',poker:'Spada',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
-let atkT=-9,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
+let atkT=-9,atkDur=.6,combo=0,mv=null,swDone=true,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
 room.group.visible=true;H.g.position.set(0,0,35.4);heading=0;scene.fog.density=room.fog||.026;if(room.fogC){scene.fog.color.setHex(room.fogC);scene.background.setHex(room.fogC);}
 
 // ---------- interfaccia ----------
@@ -109,11 +109,20 @@ function markSel(){const bs=msg.querySelectorAll('.ch button');bs.forEach((b,i)=
 // Spazio: l'azione del momento. Se se ne possono fare più d'una (colpire, lanciare l'olio) compare un menu, e la scena resta ferma finché non scegli
 function action(){if(msgOpen()){if(choices)pickChoice(chSel);else closeMsg();return;}
   if(paused||!alive||!inGame())return;const o=[];
-  if(S.items.poker)o.push({l:"Colpisci con l'attizzatoio",f:strike});
+  if(S.items.poker)o.push({l:'Colpisci con la spada',f:strike});
   if(S.flags.oilKnown)o.push({l:`Lancia olio acceso (nella lanterna: ${Math.round(S.oil)})`,f:throwOil});
   if(!o.length)return;if(o.length===1)return o[0].f();
   keys.clear();say('Che cosa fai?',null,[...o,{l:'Niente'}]);}
-function strike(){if(paused||!alive||!S.items.poker||t-atkT<.7)return;atkT=t;hitDone=false;sfx.clank();}
+// la spada: tre mosse in sequenza se si colpisce a tempo (fendente, rovescio, colpo pesante dall'alto)
+const MOVES=[{k:'swA',ts:1,hit:.5,dmg:1,kb:.3,p:1.1},{k:'swB',ts:1,hit:.5,dmg:1,kb:.45,p:.9},{k:'swC',ts:1.45,hit:.6,dmg:1.5,kb:.8,p:.75}];
+function strike(){if(paused||!alive||!S.items.poker)return;const e=t-atkT;if(e<atkDur*.7)return;
+  combo=e<atkDur+.5&&combo<2?combo+1:0;mv=MOVES[combo];atkT=t;hitDone=false;swDone=false;atkDur=(H.attack&&H.attack(mv.k,mv.ts))||.45;}
+// un Risalito muore al massimo con tre colpi; ne bastano meno se lo prendi alla giusta distanza, alle spalle, mentre barcolla o con il colpo dall'alto
+function swordHit(){const P=H.g.position,c=target(2.3,.3);if(!c)return;const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;
+  let dmg=mv.dmg;dmg+=d>=.75&&d<=1.6?.5:-.25;
+  const ry=c.g.rotation.y;if((-Math.sin(ry))*(-dx/d)+(-Math.cos(ry))*(-dz/d)<-.2)dmg+=.75;
+  if(c.state==='stun')dmg+=.25;dmg=Math.max(1,dmg);
+  const dead=c.wound(t,dmg);sfx.slash();if(!dead)move(C,dx/d*mv.kb,dz/d*mv.kb,.35,colsAt(C.y));}
 function throwOil(){if(paused||!alive||!S.flags.oilKnown||proj)return;if(S.oil<12)return say("La lanterna ha appena l'olio per restare accesa.");
   S.oil-=Math.min(30,S.oil);const P=H.g.position,[fx,fz]=fwdV(),c=target(6,.6);
   proj={sx:P.x+fx*.3,sz:P.z+fz*.3,tx:c?c.g.position.x:P.x+fx*3.5,tz:c?c.g.position.z:P.z+fz*3.5,k:0};projM.visible=true;sfx.whoosh();if(H.play)H.play('throw',.9);}
@@ -239,18 +248,19 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   let spd=0;
   if(jh!==null&&!paused&&alive){let d=jh-heading;d=Math.atan2(Math.sin(d),Math.cos(d));heading+=Math.sign(d)*Math.min(Math.abs(d),9*dt);if(Math.abs(d)>1.2)fwd*=.15;}
   turnV+=((paused||!alive?0:turn*2.4)-turnV)*Math.min(1,dt*(turn?7:10));
-  if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();
+  if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();if(t-atkT<atkDur*.85)spd=0;
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
   H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?0:Math.abs(Math.cos(phase))*.06*sw;
   if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08?sfx.wade:sfx.step)();}
-  // attizzatoio
-  const ap=(t-atkT)/.35;
-  if(ap>=0&&ap<1){H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
-    if(!hitDone&&ap>.55){hitDone=true;const c=target(1.6,.35);if(c){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;c.stun(t);sfx.hit();move(C,dx/d*1.2,dz/d*1.2,.35,colsAt(C.y));}}}
+  // spada
+  const ap=(t-atkT)/atkDur;
+  if(ap>=0&&ap<1&&mv){if(!H.model)H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
+    if(!swDone&&ap>mv.hit-.14){swDone=true;sfx.swish(mv.p);}
+    if(!hitDone&&ap>mv.hit){hitDone=true;swordHit();}}
   else H.armL.rotation.x=-Math.sin(phase)*sw*.8;
-  if(H.rig)H.rig(dt,phase,spd/1.6,ap>=0&&ap<1?ap:-1);
+  if(H.rig)H.rig(dt,phase,spd/1.6,-1);
   // inquadratura fissa
   const lk=keys.has('KeyJ')-keys.has('KeyL'),lp=keys.has('KeyI')-keys.has('KeyK');
   if(lk||lp){lookYaw+=lk*1.2*dt;lookPitch+=lp*.8*dt;lookEnd=t+2.5;}

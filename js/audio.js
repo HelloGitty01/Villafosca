@@ -64,6 +64,17 @@ export const sfx={
       o.connect(lp).connect(g).connect(master);o.start(t+d);o.stop(t+d+3.5);}});},
   rattle:()=>{for(let i=0;i<3;i++)setTimeout(()=>burst(2400+R()*600,5,.3,.06),i*110);},
   clank:()=>burst(1800,3,.35,.15),
+  // spada: il fischio della lama che taglia l'aria, il suono dell'acciaio, il colpo che affonda nella carne bagnata
+  swish:(k=1)=>{if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=2.2;
+    f.frequency.setValueAtTime(500*k,t);f.frequency.exponentialRampToValueAtTime(2600*k,t+.11);f.frequency.exponentialRampToValueAtTime(700*k,t+.3);
+    const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+.32);s.connect(f).connect(g).connect(master);s.start(t,R()*3,.4);},
+  steel:(v=.3,d=1.6)=>{if(!ac)return;const t=ac.currentTime;for(const [f,a] of[[2350,1],[3310,.7],[4870,.5],[6120,.35],[7930,.2]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*(1+(R()-.5)*.01);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a*.18,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d*(1-f/12000));o.connect(g).connect(master);o.start(t);o.stop(t+d+.05);}
+    burst(5200,1.5,v*.8,.08);},
+  slash:()=>{boom(140,50,.75,.28);burst(900,.8,.8,.22,'lowpass');burst(2400,1.2,.35,.12);setTimeout(()=>sfx.steel(.12,.7),10);},
+  draw:()=>{if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=6;f.frequency.setValueAtTime(3000,t);f.frequency.linearRampToValueAtTime(6500,t+.45);
+    const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.05);g.gain.setValueAtTime(.3,t+.38);g.gain.exponentialRampToValueAtTime(.001,t+.5);s.connect(f).connect(g).connect(master);s.start(t,R()*3,.55);
+    setTimeout(()=>sfx.steel(.35,2.2),430);},
   hit:()=>{boom(120,60,.7,.4);burst(1500,2,.7,.2);},
   hurt:()=>{boom(70,28,.8,1.6);burst(300,1,.8,.4,'lowpass');},
   whoosh:()=>burst(500,.8,.4,.4,'lowpass'),

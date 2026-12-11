@@ -1,5 +1,5 @@
 // Villafosca - il perito (protagonista) e i Risaliti
-import {THREE,V,R,M,Mt,scene,limb,move,G} from './core.js';
+import {THREE,V,R,M,Mt,scene,limb,move,G,makeSword} from './core.js';
 import {sfx,risVoice} from './audio.js';
 import {burn,smolder,scorch} from './fx.js';
 const CHAR=new THREE.Color(.035,.028,.022);
@@ -22,14 +22,14 @@ export const H={};
   const lf=new THREE.Mesh(new THREE.BoxGeometry(.13,.02,.13),Mt.dark);L.add(lf);const lb=lf.clone();lb.position.y=-.2;L.add(lb);
   H.glass=new THREE.Mesh(new THREE.BoxGeometry(.1,.18,.1),new THREE.MeshStandardMaterial({color:0,emissive:0xffa64d,emissiveIntensity:4}));H.glass.position.y=-.1;L.add(H.glass);
   const l=H.lamp=new THREE.PointLight(0xffa860,14,16,2);l.position.set(0,-.1,-.12);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.004;l.shadow.normalBias=.03;l.shadow.camera.near=.12;L.add(l);
-  H.poker=new THREE.Group();H.poker.position.set(-.05,-.6,.05);H.poker.visible=false;H.armL.add(H.poker);
-  limb(V(0,0,0),V(0,-.8,-.12),.012,Mt.iron,H.poker);limb(V(0,-.8,-.12),V(0,-.78,-.24),.012,Mt.iron,H.poker);}
+  // la spada (l'oggetto si chiama ancora poker nel salvataggio, per compatibilità con le partite già iniziate)
+  H.poker=new THREE.Group();H.poker.add(makeSword());H.poker.position.set(-.05,-.6,.05);H.poker.rotation.x=Math.PI;H.poker.visible=false;H.armL.add(H.poker);}
 
 // ---------- i Risaliti ----------
 export const CR=[];
 const eyeM=new THREE.MeshBasicMaterial({color:0xa8c898,fog:false});
 export class Risalito{
-  constructor(room,x,z,opt={}){Object.assign(this,{room,hx:x,hz:z,state:'sleep',speed:opt.speed||1.45,riseT:0,stunEnd:0,burnT:0,follow:null,noFollow:opt.noFollow});
+  constructor(room,x,z,opt={}){Object.assign(this,{room,hx:x,hz:z,state:'sleep',speed:opt.speed||1.45,riseT:0,stunEnd:0,burnT:0,follow:null,noFollow:opt.noFollow,hp:3});
     this.mat=M({color:0x0b130f,roughness:.2,metalness:.15});const m=this.mat;
     const g=this.g=new THREE.Group();g.visible=false;g.scale.setScalar(opt.scale||1);scene.add(g);
     limb(V(-.12,0,0),V(-.1,1.0,.05),.05,m,g);limb(V(.12,0,0),V(.1,1.0,-.05),.05,m,g);
@@ -57,21 +57,24 @@ export class Risalito{
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
   glow(hex,i){for(const m of this.mats||[this.mat]){m.emissive.setHex(hex);m.emissiveIntensity=i;}}
   wake(){if(this.state!=='sleep')return;this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
-  stun(t){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+3;}
+  stun(t,d=3){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+d;}
+  // colpito di spada: perde forza secondo il colpo; a zero crolla e non si rialza più
+  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,2.5);return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);return false;}
+    this.state='slain';this.slainT=0;this.follow=null;risVoice('defeated',2,0);return true;}
   ignite(){if(this.state==='ash'||this.state==='burn')return;if(this.noBurn){this.state='stun';this.stunEnd=(this.lastT||0)+6;this.hitT=(this.lastT||0)+1;return;}setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
-  save(){return{room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
-  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
+  save(){return{hp:this.hp,room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
+  load(s){Object.assign(this,{room:s.room,state:s.state,follow:null,hp:s.hp??3});this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
     if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;this.to(s.state==='ash'?'idle':'walk',0);}
-    const a=s.state==='ash';this.char(a?1:0);this.pose(a?1:0);this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
+    const a=s.state==='ash';this.char(a?1:0);this.pose(a||s.state==='slain'?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
   update(dt,t,c){const g=this.g;this.lastT=t;
     if(this.follow&&t>=this.follow.at&&this.state!=='burn'&&this.state!=='gone'){this.room=this.follow.room;g.position.set(this.follow.x,0,this.follow.z);this.follow=null;this.state='hunt';}
     g.visible=this.room===c.cur&&this.state!=='sleep'&&this.state!=='gone';if(!g.visible)return 99;
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
-    if(this.state!=='burn'&&this.state!=='ash')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':'walk'):this.state==='burn'?'walk':this.curA;this.to(k);}
-    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
-      if(this.state!=='burn'&&this.state!=='ash')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
+    if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
+    if(this.A){const k=this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':'walk'):this.state==='burn'?'walk':this.state==='slain'?'hit':this.curA;this.to(k);}
+    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
+      if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
@@ -82,6 +85,7 @@ export class Risalito{
       burn(C.x,C.y+.05,C.z,.3+.35*f,1.75*(1-f*.8),1-b*.35,dt);this.fl.intensity=(5.5-2*b)*(.8+.2*Math.sin(t*23)+.1*R());this.fl.position.y=1.2-.8*f;
       this.sc.visible=true;this.sc.material.opacity=.95*b;
       if(this.burnT>3.6){this.state='ash';this.ashT=0;}}
+    else if(this.state==='slain'){this.slainT+=dt;const f=Math.min(1,Math.max(0,(this.slainT-.25)/.7));this.pose(f*f*(3-2*f));if(this.slainT<.9)g.rotation.y+=Math.sin(t*7)*dt*.6;return 99;}
     else if(this.state==='ash'){this.ashT+=dt;const k=Math.max(0,1-this.ashT/28);this.glow(0x5a1000,.18*k*(.7+.3*Math.sin(t*2.3+this.hx)));
       if(k>0)smolder(C.x,C.y+.3,C.z,k,dt);this.fl.intensity=1.4*k*k;return 99;}
     else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
@@ -110,9 +114,15 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     H.body.add(m);H.model=m;m.updateMatrixWorld(true);
     const B={};m.traverse(n=>{if(n.isBone)B[n.name.replace(/_\d+$/,'')]=n;});
     const mixer=new THREE.AnimationMixer(m);if(g.animations[0])mixer.clipAction(g.animations[0]).play();
-    // lanterna nella destra, attizzatoio nella sinistra
+    // la spada nella destra, come nelle mosse registrate; la lanterna passa nella sinistra
     // la lanterna non è incollata alla mano: pende sotto il pugno, sempre dritta, e oscilla un poco quando si cammina
-    H.g.add(H.lantern);H.lantern.scale.setScalar(1);B.LeftHand.add(H.poker);
+    H.g.add(H.lantern);H.lantern.scale.setScalar(1);
+    {// impugnatura nel pugno: la lama esce dal lato del pollice, lungo la linea delle nocche (dal mignolo all'indice)
+      const hand=B.RightHand,ip=new THREE.Vector3(),pp=new THREE.Vector3(),mp=new THREE.Vector3();hand.add(H.poker);H.poker.position.set(0,0,0);H.poker.rotation.set(0,0,0);
+      const loc=b=>{const w=b.getWorldPosition(new THREE.Vector3());return hand.worldToLocal(w);};
+      if(B.RightHandIndex1&&B.RightHandPinky1&&B.RightHandMiddle1){ip.copy(loc(B.RightHandIndex1));pp.copy(loc(B.RightHandPinky1));mp.copy(loc(B.RightHandMiddle1));
+        const dir=ip.clone().sub(pp).normalize(),fing=mp.clone().normalize();const ws=hand.getWorldScale(new THREE.Vector3()).x||1;
+        H.poker.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);H.poker.position.copy(mp).multiplyScalar(.62).addScaledVector(dir,-.02/ws).addScaledVector(fing.clone().cross(dir).normalize(),.025/ws);H.poker.scale.setScalar(1/ws);}}
     const hw=new THREE.Vector3();let swing=0,swingV=0,lastX=0;
     const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=new THREE.Vector3(),ax=new THREE.Vector3(),hq=new THREE.Quaternion();
     const AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
@@ -137,20 +147,23 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0],tot=[
     H.play=(k,w=1)=>{const a=A[k];if(!a)return;a.reset();a.setEffectiveWeight(w);a.play();};
     H.die=()=>{if(!A.death)return;for(const k of['idle','walk','jog'])A[k]&&A[k].fadeOut(.3);A.death.reset().fadeIn(.2).play();};
     H.revive=()=>{if(!loco)return;A.death&&A.death.stop();for(const k of['idle','walk','jog']){A[k].stop();A[k].play();}W=[1,0,0];};
+    // mosse di spada: fendente, rovescio, colpo pesante. Prendono il corpo intero; camminata e attesa tornano piano alla fine
+    let sw=null;for(const k of['swA','swB','swC'])if(A[k]){A[k].setLoop(THREE.LoopOnce);A[k].clampWhenFinished=true;}
+    H.attack=(k,ts=1)=>{const a=A[k];if(!a)return 0;if(sw&&sw!==a)sw.stop();sw=a;a.reset();a.setEffectiveTimeScale(ts);a.setEffectiveWeight(0);a.play();return a.getClip().duration/ts;};
     H.rig=(dt,ph,amp,atk)=>{
+      let aw=0;if(sw){const d=sw.getClip().duration,p=sw.time/d;aw=p<.1?p/.1:p>.82?Math.max(0,(1-p)/.18):1;if(p>=.999||!sw.isRunning()&&p>.5){sw.stop();sw=null;aw=0;}else sw.setEffectiveWeight(aw);}
       if(loco&&!(A.death&&A.death.isRunning())){const v=Math.abs(amp)*1.6,dir=amp<0?-1:1;
         // pesi: fermo → attesa; fino a 1.6 m/s camminata; oltre, verso la corsa leggera
         const j=Math.min(1,Math.max(0,(v-1.7)/1));const tw=v<.05?[1,0,0]:v<=1.7?[Math.max(0,1-v/.6),Math.min(1,v/.6),0]:[.3*j,1-j,.7*j]; // in corsa un terzo di posa ferma: passi più corti, braccia più composte
         for(let i=0;i<3;i++)W[i]+=(tw[i]-W[i])*Math.min(1,dt*8);
-        A.idle.setEffectiveWeight(W[0]);A.walk.setEffectiveWeight(W[1]);A.jog.setEffectiveWeight(W[2]);
+        const lk=1-aw;A.idle.setEffectiveWeight(W[0]*lk);A.walk.setEffectiveWeight(W[1]*lk);A.jog.setEffectiveWeight(W[2]*lk);
         A.walk.timeScale=dir*Math.max(.55,Math.min(1.5,v/1.35));A.jog.timeScale=Math.max(.7,Math.min(1.3,v/2.9));}
       mixer.update(dt);
-      // la destra regge la lanterna un po' avanti, senza farla dondolare troppo; la sinistra colpisce con l'attizzatoio
-      rot(B.RightArm,.22);rot(B.RightForeArm,.25);
-      if(atk>=0)rot(B.LeftArm,2.6*Math.sin(Math.PI*atk));
-      {B.RightHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
+      // la sinistra regge la lanterna un po' avanti, senza farla dondolare troppo; la destra tiene la spada bassa, la punta verso terra
+      if(!sw){rot(B.LeftArm,.22);rot(B.LeftForeArm,.25);if(H.poker.visible)rot(B.RightHand,.9,AZ);}
+      {B.LeftHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
         swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
-        L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}hang(H.poker,B.LeftHand,offP,atk>=0?2.4*Math.sin(Math.PI*atk):.15);};});
+        L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}};});
   const zanim=(async()=>{for(const u of['models/risaliti_anim.json','/_blob/3a4f21d6565b44b44abf3c346c08bcdc']){try{const r=await fetch(u);if(r.ok)return await r.json();}catch(e){}}})();
   const zom=Promise.all([get(['models/risaliti.glb','/_blob/40f298004a12c8f56eb74cd50dbf992c'],prog(1)),zanim]).then(([g,ZA])=>{
     const src=g.scene;src.updateMatrixWorld(true);const clip=g.animations[0];

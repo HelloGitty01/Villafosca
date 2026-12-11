@@ -196,6 +196,18 @@ export function frame(x,y,z,rot,tex,w=.95,h=1.25){if(tex===T.portrait)tex=QUADRI
 // oggetti raccoglibili: visibili finché la flag non è impostata
 export const PICKS={};
 export function pick(id,obj){PICKS[id]=obj;return obj;}
+// la spada della biblioteca: lama dritta a doppio filo, guardia a croce, impugnatura fasciata di cuoio, pomolo. Lungo +Y, l'impugnatura centrata sull'origine
+const steel=M({color:0xc4c8cc,metalness:.95,roughness:.22}),leather=M({color:0x2a1a10,roughness:.85});
+export function makeSword(){const g=new THREE.Group();
+  const bl=new THREE.Shape();bl.moveTo(-.018,0);bl.lineTo(.018,0);bl.lineTo(.014,.74);bl.lineTo(0,.8);bl.lineTo(-.014,.74);bl.closePath();
+  const bg=new THREE.ExtrudeGeometry(bl,{depth:.006,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:1});bg.translate(0,0,-.003);
+  const blade=new THREE.Mesh(bg,steel);blade.position.y=.11;blade.castShadow=true;g.add(blade);
+  const fuller=new THREE.Mesh(new THREE.BoxGeometry(.006,.5,.011),M({color:0x7c8086,metalness:.9,roughness:.3}));fuller.position.y=.38;g.add(fuller);
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(.2,.018,.03),Mt.brass);guard.position.y=.1;g.add(guard);
+  for(const sx of[-1,1]){const k=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),Mt.brass);k.position.set(sx*.1,.1,0);g.add(k);}
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.016,.018,.17,8),leather);g.add(grip);
+  const pom=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),Mt.brass);pom.position.y=-.1;g.add(pom);
+  return g;}
 export function flask(id,x,z,y=0){const g=new THREE.Group();g.position.set(x,y,z);add(g);
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.22,10),new THREE.MeshStandardMaterial({color:0x6a4010,roughness:.15,metalness:.1,emissive:0x2a1400}));b.position.y=.11;b.castShadow=true;g.add(b);
   const n=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.08,8),M({color:0x8a7050}));n.position.y=.26;g.add(n);
