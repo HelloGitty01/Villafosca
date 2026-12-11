@@ -112,8 +112,18 @@ export const Mt={floor:M({map:T.marble,roughness:.28}),paper:M({map:T.paper,roug
 let RM=null; // stanza in costruzione: {group, cols, flick}
 export function begin(room){RM=room;}
 const add=o=>{RM.group.add(o);return o;};
+// ---------- arredi 3D: i pezzi disegnati qui restano come segnaposto; quando i modelli sono caricati (props.js) vengono nascosti e sostituiti ----------
+export const PROPQ=[];
+// kind: tipo di arredo; x,y,z e ry nella stanza; w,h,d ingombro da riempire; hide: oggetti da nascondere; o.parent: gruppo a cui agganciarlo (per gli arredi che si muovono)
+export function prop(kind,x,y,z,ry,w,h,d,hide=[],o={}){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;(o.parent||RM.group).add(g);PROPQ.push({kind,g,w,h,d,hide,o});return g;}
+// raccoglie gli oggetti aggiunti alla stanza mentre gira fn: servono per nasconderli quando arriva il modello
+export function collect(fn){const n=RM.group.children.length;fn();return RM.group.children.slice(n);}
+const HIDE=new THREE.MeshBasicMaterial({visible:false});export {HIDE};
 // f: 1 = proietta ombre, 2 = ostacolo
 export function box(w,h,d,m,x,y,z,f=3){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=!!(f&1);b.receiveShadow=true;add(b);
+  if(m===Mt.books){const rc=RM.rects&&RM.rects[0],cx=rc?(rc[0]+rc[1])/2:0,cz=rc?(rc[2]+rc[3])/2:0,alongX=w>=d,len=alongX?w:d,dep=alongX?d:w;
+    const ry=alongX?(cz>z?0:Math.PI):(cx>x?Math.PI/2:-Math.PI/2),n=Math.max(1,Math.round(len/.95));
+    for(let i=0;i<n;i++){const off=-len/2+len/n*(i+.5);prop('books',alongX?off:0,-h/2,alongX?0:off,ry,len/n,h,dep,i?[]:[b],{parent:b,hideMat:1});}}
   if((f&2)&&y-h/2<1.8)RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);return b;}
 export function limb(a,b,r,m,parent){const d=b.clone().sub(a),c=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,d.length(),8),m);c.position.copy(a).add(b).multiplyScalar(.5);
   c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());c.castShadow=true;(parent||RM.group).add(c);return c;}
@@ -123,11 +133,12 @@ export function light(color,int,dist,x,y,z){const l=new THREE.PointLight(color,i
 // candela spenta da anni: un mozzicone colato; la luce fioca che resta è quella fredda della notte che entra dalle finestre
 export function candle(x,y,z,big=1){const h=.06+((x*31+z*17)&3)*.03;cyl(.025,.03,h,Mt.wax,x,y+h/2,z,false,8);cyl(.002,.002,.03,Mt.black,x,y+h+.015,z,false,4);
   light(0x6a7890,1.3*big,6,x+.05,y+1.2,z);}
-export function table(x,z,w,d,h=.8,m=Mt.wood){box(w,.06,d,m,x,h,z,1);for(const sx of[-1,1])for(const sz of[-1,1])box(.06,h,.06,m,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),1);RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);}
+export function table(x,z,w,d,h=.8,m=Mt.wood,kind){const parts=collect(()=>{box(w,.06,d,m,x,h,z,1);for(const sx of[-1,1])for(const sz of[-1,1])box(.06,h,.06,m,x+sx*(w/2-.08),h/2,z+sz*(d/2-.08),1);});RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+  const k=kind||(h<.6?'coffee':Math.min(w,d)<.65?'serving':'table');const long=w>=d;prop(k,x,0,z,long?0:Math.PI/2,long?w:d,h+.03,long?d:w,parts);}
 export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.05,.45),Mt.wood);s.position.y=.48;const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.6,.05),Mt.wood);b.position.set(0,.8,.2);
   for(const m of[s,b]){m.castShadow=true;g.add(m);}for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.48,.04),Mt.wood);l.position.set(sx*.19,.24,sz*.19);g.add(l);}
-  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);return g;}
+  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);PROPQ.push({kind:'chair',g,w:.48,h:1,d:.52,hide:[...g.children],o:{}});return g;}
 // porta disegnata sulla parete: rot 0 = parete lungo x (faccia verso +z), PI = faccia verso -z, PI/2 = parete lungo z (faccia verso +x), -PI/2 verso -x
 // porta: o.dbl = a due battenti; o.dir = verso di apertura (-1, il normale: lontano da chi guarda la porta; 1 verso chi guarda)
 export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
@@ -189,7 +200,8 @@ const cx0=(x,x0,x1)=>x===x0?1:-1,cz0=(z,z0,z1)=>z===z0?1:-1;
 // quadri dipinti (ritratti di famiglia e la villa), assegnati a turno alle cornici che usano il ritratto generico
 const TL=new THREE.TextureLoader(),QUADRI=['ottavio','villa','leopoldo','ettore'].map(n=>{const t=TL.load('img/quadri/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;});let qn=0;
 const gilt=M({color:0x6a5428,metalness:.75,roughness:.45});
-export function frame(x,y,z,rot,tex,w=.95,h=1.25){(RM.wallObjs||(RM.wallObjs=[])).push([x,z]);if(tex===T.portrait)tex=QUADRI[qn++%QUADRI.length];const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+let pn=0;export function frame(x,y,z,rot,tex,w=.95,h=1.25){(RM.wallObjs||(RM.wallObjs=[])).push([x,z]);const gen=tex===T.portrait;if(gen)tex=QUADRI[qn++%QUADRI.length];const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+  if(gen&&(pn++%3)){qn--;PROPQ.push({kind:'painting',g,w:w*1.15,h:h*1.1,d:.1,hide:null,o:{pi:pn}});}
   const f=new THREE.Mesh(new THREE.BoxGeometry(w+.22,h+.22,.06),gilt);g.add(f);
   for(const [bw,bh,bx,by] of[[w+.22,.05,0,(h+.17)/2],[w+.22,.05,0,-(h+.17)/2],[.05,h+.22,(w+.17)/2,0],[.05,h+.22,-(w+.17)/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),gilt);b.position.set(bx,by,.02);g.add(b);}
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M({map:tex,roughness:.55}));p.position.z=.04;g.add(p);return g;}
@@ -203,7 +215,8 @@ export function sconce(x,y,z,rot,int=3.2){const g=new THREE.Group();g.position.s
   const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.16),decoBrass);arm.position.set(0,-.06,.1);g.add(arm);
   const sh=new THREE.Mesh(new THREE.CylinderGeometry(.15,.05,.16,8,1,true,-Math.PI/2,Math.PI),decoGlass.clone());sh.position.set(0,.02,.13);sh.rotation.y=Math.PI;g.add(sh);
   for(const dx of[-.07,0,.07]){const r=new THREE.Mesh(new THREE.BoxGeometry(.008,.17,.008),decoBrass);r.position.set(dx*.9,.02,.13+.13-Math.abs(dx)*.5);g.add(r);}
-  const l=new THREE.PointLight(0xffc072,int,12,1.4);l.position.set(0,.12,.32);g.add(l);return{l,b:int,m:sh};}
+  const hid=[...g.children];const l=new THREE.PointLight(0xffc072,int,12,1.4);l.position.set(0,.12,.32);g.add(l);
+  const ref={l,b:int,m:sh};PROPQ.push({kind:'lamp',g,w:.5,h:.85,d:.45,hide:hid,o:{back:1,lamp:ref}});return ref;}
 // la spada della biblioteca: lama dritta a doppio filo, guardia a croce, impugnatura fasciata di cuoio, pomolo. Lungo +Y, l'impugnatura centrata sull'origine
 const steel=M({color:0xc4c8cc,metalness:.95,roughness:.22}),leather=M({color:0x2a1a10,roughness:.85});
 export function makeSword(){const g=new THREE.Group();

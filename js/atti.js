@@ -1,7 +1,7 @@
 // Villafosca - atti dal secondo al sesto: piano nobile, ala chiusa, valli, sotterranei, grotta della Fonte.
 // Le stanze nuove stanno sulla pianta della villa (js/mappa.js): ogni stanza ha un rettangolo [X0,Y0,larghezza,profondità]
 // in metri, la sua scena è centrata su quel rettangolo e le porte si calcolano dal punto della parete in comune.
-import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,table,chair,door,rect,frame,pick,flask,cobweb,rubble} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,table,chair,door,rect,frame,pick,flask,cobweb,rubble,prop,collect} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {ROOMS,DOCS,DEDUZ,RIS,D} from './rooms.js';
@@ -116,10 +116,10 @@ mk('spe',{name:'Sala degli specchi',h:5,floor:Mt.floor,wall:Mt.paperRed,
   hs:r=>[{x:-3.9,z:2.5,r:1,on:()=>!S.flags.specchio,fn:()=>{S.flags.specchio=1;r.gm.opacity=.75;G.scare(1.2);sfx.thud();G.say("Nello specchio, dietro la tua spalla, c'è una figura bagnata che ti guarda. Ti giri: la stanza è vuota. Nello specchio, la figura è ancora lì, e ora è più vicina.");}},
     {x:0,z:4.8,r:1,t:"Tutti gli specchi sono velati di sale, tranne uno, pulito di recente, a altezza d'uomo. Come se qualcuno ci si guardasse ogni notte."}]});
 mk('leo',{name:'Camera di Leopoldo',h:4.6,floor:Mt.boards,wall:Mt.paper,
-  props(r){box(2,.5,2.3,Mt.wood,-2.5,.25,-2.3);box(1.9,.25,2.2,M({color:0x5a5a50,roughness:1}),-2.5,.62,-2.3,1);
+  props(r){prop('bedPlain',-2.5,0,-2.3,0,2.1,1.2,2.4,collect(()=>{box(2,.5,2.3,Mt.wood,-2.5,.25,-2.3);box(1.9,.25,2.2,M({color:0x5a5a50,roughness:1}),-2.5,.62,-2.3,1);}));
     table(2.4,-2.6,1.2,.7);for(let i=0;i<6;i++)cyl(.04,.05,.16,M({color:0x3a5a4a,roughness:.1,transparent:true,opacity:.7}),2+i*.15,.88,-2.6,false,8);
     cyl(.45,.35,.25,M({color:0xb8b2a0,roughness:.6}),.6,.45,1.4,true,16);flat(.7,.7,M({color:0xe0ddd0,roughness:1}),.6,1.4,.58).geometry=new THREE.CircleGeometry(.38,16);
-    box(.8,2,1.2,Mt.wood,4,1,1.5);r.key=pick('kNursery',add(r,new THREE.Group()));r.key.position.set(2.8,.86,-2.4);limb(V(0,0,0),V(.12,0,0),.012,Mt.brass,r.key);
+    prop('cabinet',4,0,1.5,-Math.PI/2,1.2,2,.8,collect(()=>box(.8,2,1.2,Mt.wood,4,1,1.5)));r.key=pick('kNursery',add(r,new THREE.Group()));r.key.position.set(2.8,.86,-2.4);limb(V(0,0,0),V(.12,0,0),.012,Mt.brass,r.key);
     frame(-4.46,2.6,1.2,PI/2,T.portrait,.8,1);},
   hs:()=>[{x:.6,z:1.4,r:1.1,fn:()=>G.read('catino')},
     {x:2.4,z:-1.9,r:1,fn:()=>{if(!S.items.kNursery){G.give('kNursery');G.say("Ricette, flaconi vuoti di laudano e, sotto un fazzoletto, una chiave piccola con un nastro azzurro sbiadito: «nursery».");}else G.say("Flaconi vuoti. Il medico gli dava pochi mesi; lui ne ha vissuti ventisette, in un certo senso.");}},

@@ -1,5 +1,5 @@
 // Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
-import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock,makeSword} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock,makeSword,prop,collect} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {plant,grass,TREES} from './veg.js';
@@ -234,10 +234,10 @@ atr:{name:'Atrio',amb:{tick:1},
     // arredi
     flat(3.4,4.4,M({map:T.rug,roughness:1}),0,2);
     table(-5.55,-1,.6,1.6,.9);frame(-5.92,2.6,-1,PI/2,T.portrait);candle(-5.5,.93,-1.5);
-    box(.62,2.4,.4,Mt.wood,-4.3,1.2,-3.75);
-    const face=add(r,new THREE.Mesh(new THREE.CircleGeometry(.22,24),M({map:T.clock,roughness:.6})));face.position.set(-4.3,2.0,-3.54);
-    box(.4,.9,.02,new THREE.MeshBasicMaterial({color:0x050403}),-4.3,1.15,-3.545,0);
-    const pend=r.pend=add(r,new THREE.Group());pend.position.set(-4.3,1.6,-3.52);
+    prop('clock',-4.3,0,-3.75,0,.66,2.45,.42,collect(()=>box(.62,2.4,.4,Mt.wood,-4.3,1.2,-3.75)),{clockFace:1});
+    const face=add(r,new THREE.Mesh(new THREE.CircleGeometry(.22,24),M({map:T.clock,roughness:.6})));face.position.set(-4.3,2.0,-3.54);face.name='pendolaQ';
+    box(.4,.9,.02,new THREE.MeshBasicMaterial({color:0x050403}),-4.3,1.15,-3.545,0).name='pendolaQ';
+    const pend=r.pend=add(r,new THREE.Group());pend.name='pendolaQ';pend.position.set(-4.3,1.6,-3.52);
     limb(V(0,0,0),V(0,-.55,0),.008,Mt.brass,pend);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.015,16),Mt.brass);disc.rotation.x=PI/2;disc.position.y=-.58;pend.add(disc);
     const ch=add(r,new THREE.Group());ch.position.set(0,5.4,1.5);limb(V(0,0,0),V(0,2.6,0),.015,Mt.dark,ch);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.6,.03,8,32),Mt.brass);ring.rotation.x=PI/2;ring.castShadow=true;ch.add(ring);
@@ -300,7 +300,7 @@ lib:{name:'Biblioteca',
 stu:{name:'Studio',safe:1,
   build(r){rect(-3.5,3.5,-4,4,5.5,Mt.boards,Mt.paperRed);door(-2,3.98,PI);
     flat(1.7,1.7,new THREE.MeshBasicMaterial({map:T.sigil,transparent:true,opacity:.8,depthWrite:false}),-2,3.0,.012);
-    table(1.5,-2,1.6,.8);flat(.3,.4,M({color:0xd8cfb0,roughness:1}),1.1,-1.9,.835);candle(2,.83,-2.1);
+    table(1.5,-2,1.6,.8,.8,Mt.wood,'desk');flat(.3,.4,M({color:0xd8cfb0,roughness:1}),1.1,-1.9,.835);candle(2,.83,-2.1);
     r.shelf=box(.45,3,2.2,Mt.books,3.25,1.5,1.1);box(.45,3,1.8,Mt.books,3.25,1.5,-1.1);box(.05,2.4,1.2,Mt.black,3.47,1.2,.6,0);frame(0,2.2,-3.96,0,T.portrait,.7,.9);
     box(.3,.12,.22,M({color:0xe8e0c8,roughness:1}),2.05,.87,-1.75,1);
     box(1.2,.06,1.2,Mt.wood,-1.5,.03,-2,0);const hr=add(r,new THREE.Mesh(new THREE.TorusGeometry(.08,.012,6,16),Mt.dark));hr.rotation.x=PI/2;hr.position.set(-1.5,.07,-1.55);
@@ -359,10 +359,11 @@ cuc:{name:'Cucina',
 
 dis:{name:'Dispensa',
   build(r){rect(-2,2,-2.5,2.5,4,Mt.tiles,Mt.brick);door(-1.98,-.5,PI/2);
-    for(const sx of[-1,1]){const z0=sx<0?.55:-1.4;box(.45,2.2,sx<0?1.85:4,Mt.wood,sx*1.75,1.1,sx<0?1.38:.3);for(const y of[.5,1.1,1.7])for(let z=z0;z<=2;z+=.42)cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8);}
+    for(const sx of[-1,1]){const z0=sx<0?.55:-1.4,zl=sx<0?1.85:4,zc=sx<0?1.38:.3;const sh=collect(()=>box(.45,2.2,zl,Mt.wood,sx*1.75,1.1,zc));prop('shelf',sx*1.75,0,zc,sx<0?Math.PI/2:-Math.PI/2,zl,2.2,.45,sh);
+      for(const y of[.5,1.1,1.7])for(let z=z0;z<=2;z+=.42){const v=collect(()=>cyl(.1,.09,.28,M({color:[0x5a6a4a,0x6a5a3a,0x4a5a5a][(z*7|0)%3&3]||0x5a6a4a,roughness:.2,transparent:true,opacity:.85}),sx*1.6,y+.14,z,false,8));prop('pot',sx*1.6,y,z,(z*7)%6,.24,.26,.24,v);}}
     for(const x of[-.2,.6])limb(V(x,3,-1.2),V(x,2.35,-1.2),.01,Mt.dark),cyl(.12,.16,.45,M({color:0x6a3a2a}),x,2.15,-1.2,false,8);
     r.jar=add(r,new THREE.Group());r.jar.position.set(1.55,1.24,1.85);const j=new THREE.Mesh(new THREE.CylinderGeometry(.13,.12,.34,10),M({color:0x3a4a3a,roughness:.2}));j.position.y=.17;r.jar.add(j);
-    cyl(.35,.32,.8,Mt.wood,-.9,.4,2,true,10);light(0x9a8a6a,1.2,5,0,2.6,0);},
+    {const v=collect(()=>cyl(.35,.32,.8,Mt.wood,-.9,.4,2,true,10));prop('barrel',-.9,0,2,.4,.72,.85,.72,v);}light(0x9a8a6a,1.2,5,0,2.6,0);},
   update(r,dt,t){if(!S.flags.reg1919){r.jar.rotation.z=Math.sin(t*40)*.05*(Math.sin(t*1.3)>.6?1:0);}},
   shots:[{in:()=>true,p:[-1.5,2.6,-2.1],t:[.6,.6,1.4]}],
   get hs(){return[
@@ -400,17 +401,17 @@ cap:{name:'Sala della musica',safe:1,
   build(r){rect(-5,5,-4,4,6.5,Mt.boards,Mt.paperRed,Mt.dark);door(4,3.98,PI);window_(r,-2,-3.98,0);window_(r,2,-3.98,0);
     flat(1.6,1.6,new THREE.MeshBasicMaterial({map:T.sigil,transparent:true,opacity:.8,depthWrite:false}),4,3,.012);
     // pianoforte a coda, coperchio sollevato
-    const pk=M({color:0x0c0a09,roughness:.25,metalness:.1});box(1.5,.32,2.1,pk,-2.6,.86,-1.2);box(.12,.12,2,pk,-1.86,1.08,-1.25,0);
+    prop('piano',-2.6,0,-1.6,0,1.6,1.4,.75,collect(()=>{const pk=M({color:0x0c0a09,roughness:.25,metalness:.1});box(1.5,.32,2.1,pk,-2.6,.86,-1.2);box(.12,.12,2,pk,-1.86,1.08,-1.25,0);
     const lid=box(1.45,.03,2,pk,-2.6,1.35,-1.35,0);lid.rotation.z=.55;lid.position.x=-2.9;
     box(1.4,.04,.25,M({color:0xd8d0bc,roughness:.4}),-2.6,1.04,-.08,0);for(let i=0;i<20;i++)box(.035,.03,.14,pk,-3.25+i*.07,1.07,-.03,0);
     for(const [x,z] of[[-3.2,-.3],[-2,-.3],[-2.6,-2.1]])cyl(.05,.06,.7,pk,x,.35,z,false,8);
-    box(.6,.5,.35,Mt.wood,-2.6,.25,.6);
+    box(.6,.5,.35,Mt.wood,-2.6,.25,.6);}));
     // leggio con lo spartito, un grammofono, sedie in fila per un concerto mai finito
     limb(V(.2,0,-.6),V(.2,1.2,-.6),.015,Mt.brass);box(.5,.35,.02,Mt.brass,.2,1.25,-.6,0);flat(.36,.26,M({color:0xd8ccae,roughness:1}),.2,-.58,1.27).rotation.x=-.4;
-    box(.5,.5,.5,Mt.wood,3.8,.25,-3.2);cyl(.04,.04,.25,Mt.brass,3.8,.62,-3.2,false,6);const hr=add(r,new THREE.Mesh(new THREE.ConeGeometry(.35,.6,16,1,true),Mt.brass));hr.rotation.z=-1.2;hr.position.set(3.55,.95,-3.2);
+    prop('gramophone',3.8,0,-3.2,-.5,.75,.85,.7,collect(()=>{box(.5,.5,.5,Mt.wood,3.8,.25,-3.2);cyl(.04,.04,.25,Mt.brass,3.8,.62,-3.2,false,6);const hr=add(r,new THREE.Mesh(new THREE.ConeGeometry(.35,.6,16,1,true),Mt.brass));hr.rotation.z=-1.2;hr.position.set(3.55,.95,-3.2);}));
     for(const x of[-.5,.6,1.7])chair(x,1.6,PI);
     // scrittoio con la lettera di Rosa
-    box(1.3,.9,.6,Mt.wood,4.4,.45,0);box(1.3,.9,.08,Mt.wood,4.4,1.35,.26,0);flat(.3,.4,M({color:0xd8ccae,roughness:1}),4.3,0,.91);
+    prop('credenza',4.4,0,.05,Math.PI,1.3,.9,.6,collect(()=>{box(1.3,.9,.6,Mt.wood,4.4,.45,0);box(1.3,.9,.08,Mt.wood,4.4,1.35,.26,0);}));flat(.3,.4,M({color:0xd8ccae,roughness:1}),4.3,0,.91);
     frame(-4.96,2.6,1.5,PI/2,T.portrait,.8,1);light(0x6a7890,1.4,8,0,3,0);},
   enter(r,first){if(first)setTimeout(sfx.piano,700);},
   shots:[{in:(x)=>x<1,p:[4.2,3.6,3.4],t:[-2,1,-1.5]},{in:()=>true,p:[-4.2,3.6,3.4],t:[2.5,1,-1.5]}],
@@ -465,11 +466,11 @@ bal:{name:'Ballatoio',
 
 cam:{name:'Camera del conte',
   build(r){rect(-4,4,-4,4,5.5,Mt.boards,Mt.paperRed);door(0,3.98,PI);
-    box(2,.5,2.4,Mt.wood,0,.25,-2.6);box(1.9,.25,2.3,M({color:0x6a6a5e,roughness:1}),0,.62,-2.6,1);box(1.4,.15,.4,Mt.cloth,0,.82,-3.5,1);
-    for(const [x,z] of[[-.95,-1.45],[.95,-1.45],[-.95,-3.75],[.95,-3.75]])limb(V(x,0,z),V(x,2.3,z),.05,Mt.wood);
+    prop('bed',0,0,-2.6,0,2.1,2.3,2.5,collect(()=>{box(2,.5,2.4,Mt.wood,0,.25,-2.6);box(1.9,.25,2.3,M({color:0x6a6a5e,roughness:1}),0,.62,-2.6,1);box(1.4,.15,.4,Mt.cloth,0,.82,-3.5,1);
+    for(const [x,z] of[[-.95,-1.45],[.95,-1.45],[-.95,-3.75],[.95,-3.75]])limb(V(x,0,z),V(x,2.3,z),.05,Mt.wood);}));
     flat(.3,.4,M({color:0xd8cfb0,roughness:1}),.4,-1.9,.76).rotation.z=-.4;
     table(3.2,0,.8,1.4);flat(.4,.28,M({color:0xc8b88f,roughness:1}),3.2,-.2,.835);candle(3.2,.83,.5);
-    box(.7,2.4,1.6,Mt.wood,-3.6,1.2,.5);
+    prop('cabinet',-3.6,0,.5,Math.PI/2,1.6,2.4,.7,collect(()=>box(.7,2.4,1.6,Mt.wood,-3.6,1.2,.5)));
     cyl(.05,.05,.8,Mt.iron,-3.2,.4,-3.2);cyl(.3,.2,.12,Mt.brass,-3.2,.86,-3.2,false);flat(.5,.5,Mt.black,-3.2,-3.2,.9);
     window_(r,1.5,-3.98,0);light(0x8fa6c8,.9,6,3.3,2.2,-2);},
   shots:[{in:()=>true,p:[-3.4,3.3,3.4],t:[1,.6,-1.5]}],
@@ -484,7 +485,7 @@ cam:{name:'Camera del conte',
 can:{name:'Cantine',water:.12,amb:{drip:1},
   build(r){rect(-5,5,-6,6,3,Mt.stone,Mt.stone,Mt.stone);flat(10,12,Mt.water,0,0,.12);
     for(const x of[-.3,.3])limb(V(x,0,-5.9),V(x,3,-5.9),.03,Mt.wood);for(let y=.3;y<3;y+=.35)limb(V(-.3,y,-5.9),V(.3,y,-5.9),.02,Mt.wood);
-    for(const [x,z] of[[-4.3,-3],[-4.3,-1.8],[-4.3,1],[4.3,-2.5],[4.3,0],[4.3,3.5],[-4.3,4.5]]){cyl(.45,.4,1.1,Mt.wood,x,.55,z);for(const y of[.25,.85])cyl(.47,.47,.06,Mt.iron,x,y,z,false);}
+    for(const [x,z] of[[-4.3,-3],[-4.3,-1.8],[-4.3,1],[4.3,-2.5],[4.3,0],[4.3,3.5],[-4.3,4.5]]){const v=collect(()=>{cyl(.45,.4,1.1,Mt.wood,x,.55,z);for(const y of[.25,.85])cyl(.47,.47,.06,Mt.iron,x,y,z,false);});prop(z>0?'barrelS':'barrel',x,0,z,x*z,.95,1.12,.95,v);}
     box(.5,2,2.6,Mt.wood,4.7,1,-4.8);
     const k=pick('crank',add(r,new THREE.Group()));k.position.set(4.3,1.12,0);limb(V(-.2,0,0),V(.15,0,0),.02,Mt.iron,k);limb(V(.15,0,0),V(.15,0,.18),.02,Mt.iron,k);
     const body=r.body=add(r,new THREE.Group());body.position.set(-1.5,.16,1.5);body.rotation.y=.6;

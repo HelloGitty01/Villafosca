@@ -6,6 +6,7 @@ import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
 import {actsTick} from './atti.js';
 import {drawMap,markVisited} from './mappa.js';
+import {loadProps} from './props.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
@@ -227,7 +228,9 @@ $('nbtn').addEventListener('click',()=>{if(inGame()&&!userPause)openNote();});$(
 $('go').disabled=true;$('ld').textContent='Caricamento dei modelli… 0%';
 Promise.all([loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Math.round(p*100)+'%';}).catch(e=>console.warn('Modelli non caricati, uso le figure semplici',e)),
   loadVeg().then(()=>ROOMS.est.plantTrees(ROOMS.est))])
-  .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';});
+  .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';
+    // gli arredi arrivano dopo, mentre si gioca: fino ad allora restano i pezzi disegnati
+    loadProps().catch(e=>console.warn('Arredi non caricati',e));});
 $('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();themeStop();nextGhost=t+40+R()*40;S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
   say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>{room.enter(room,true,t);roomName();});});
 $('cont').addEventListener('click',()=>{startAudio();themeStop();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
