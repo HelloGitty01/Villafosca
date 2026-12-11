@@ -4,6 +4,7 @@ import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoic
 import {H,CR,loadModels} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
+import {drawMap,markVisited} from './mappa.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
 const $=id=>document.getElementById(id),KEY='villafoscaSave';
@@ -41,6 +42,8 @@ function sayDoc(id,cb){const d=DOCS[id];if(!d)return;if(!S.docs.includes(id))S.d
   const s=document.createElement('small');s.textContent=G.touch?'Muoviti o tocca per chiudere':'Muoviti, o premi E, per chiudere';msg.append(h,b,s);msg.style.display='block';paused=true;onClose=cb||null;sfx.pick();}
 function openNote(){if(paused&&!msgOpen())return;if(msgOpen())closeMsg();const n=$('note'),l=$('nlist');l.innerHTML='';paused=true;n.style.display='flex';
   const sec=(t)=>{const h=document.createElement('h2');h.textContent=t;l.append(h);};
+  sec('Mappa');const mc=document.createElement('div');mc.className='map';l.append(mc);const dm=()=>drawMap(mc,cur);requestAnimationFrame(dm);
+  if(document.fonts)document.fonts.load("16px 'Dancing Script'").then(()=>{if($('note').style.display!=='none')dm();}).catch(()=>{});
   sec('Deduzioni');const dd=DEDUZ.filter(d=>d.when());if(!dd.length){const p=document.createElement('p');p.textContent='Ancora nessuna.';l.append(p);}
   dd.forEach((d,i)=>{const p=document.createElement('p');p.className='ded'+(S.flags['n_'+d.id]?'':' new');p.textContent=d.t;l.append(p);S.flags['n_'+d.id]=1;});
   sec('Oggetti');const it=Object.keys(ITEMS).filter(k=>S.items[k]);if(!it.length){const p=document.createElement('p');p.textContent='Niente.';l.append(p);}
@@ -79,7 +82,7 @@ function useDoor(h){if((h.need&&!S.items[h.need])||(h.req&&!h.req())){const d=do
 function swingThen(h,fn){const d=doorOf(h);if(!d)return fn();paused=true;busy=true;d.anim={t0:t};sfx.creak();setTimeout(fn,700);}
 function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
-function show(id){room.group.visible=false;cur=id;room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z;show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}

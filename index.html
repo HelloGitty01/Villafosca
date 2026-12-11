@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Villafosca</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English&family=Italianno&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English&family=Dancing+Script:wght@500&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -24,6 +24,7 @@ canvas{display:block;touch-action:none}
 #look{top:14px;right:16px;font-size:13px;opacity:0;transition:opacity .3s}
 #rname{top:calc(9vh + 14px);left:0;right:0;text-align:center;opacity:0;transition:opacity 1.2s;font:clamp(17px,3.4vw,24px) 'IM Fell English',Georgia,serif;letter-spacing:.12em;color:#ddd0ad;text-shadow:0 0 8px #000}#rname.show{opacity:.9}
 #dedI{bottom:calc(9vh + 18px);left:0;right:0;text-align:center;opacity:0;transition:opacity 1s;font:italic 17px 'EB Garamond',Georgia,serif;color:#e8d9a8}#dedI.show{opacity:.95}
+#note .map canvas{display:block;margin:2px 0 6px;max-width:100%;box-shadow:0 2px 8px rgba(0,0,0,.6)}#note .mapT{font:italic 15px 'EB Garamond',serif;opacity:.75;margin-top:6px}#note .mapN{font-size:13px!important;opacity:.6;font-style:italic}
 #note p.ded{font-style:italic;line-height:1.45;margin:6px 0 10px;padding-left:10px;border-left:2px solid rgba(207,195,162,.25)}#note p.ded.new{border-left-color:#d9a24a}
 #card{top:32%;left:0;right:0;text-align:center;opacity:0;transition:opacity 1.4s}#card.show{opacity:1}
 #card small{display:block;font-size:14px;letter-spacing:.3em;opacity:.7;margin-bottom:8px}#card div{font-size:clamp(26px,6vw,40px)}
@@ -33,7 +34,7 @@ canvas{display:block;touch-action:none}
 .paper{top:50%;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(600px,90vw)!important;max-height:72vh;overflow:auto;background:#d8cba8 linear-gradient(135deg,rgba(255,255,255,.18),rgba(90,60,20,.18))!important;color:#2a2118!important;border:0!important;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:26px 30px!important;text-shadow:none}
 .paper .dt{font-family:Cinzel,serif;font-size:13px;letter-spacing:.12em;opacity:.7;margin-bottom:14px}
 .paper .db{white-space:pre-line}.paper small{color:#5a4a36}
-.paper.hand .db{font-family:Italianno,cursive;font-size:30px;line-height:1.15}
+.paper.hand .db{font-family:'Dancing Script',cursive;font-weight:500;font-size:23px;line-height:1.4}
 .paper.type .db{font-family:'Special Elite',monospace;font-size:15px;line-height:1.6}
 .paper.print .db{font-family:'EB Garamond',serif;font-size:17px;line-height:1.6}
 #cap{margin-top:8px;display:flex;gap:6px;align-items:center}.capb{pointer-events:auto;font:14px 'EB Garamond',serif;color:#ddd0ad;background:rgba(0,0,0,.35);border:1px solid rgba(207,195,162,.4);padding:5px 10px;min-height:34px;cursor:pointer}.touch .capb .kk{display:none}
@@ -79,15 +80,15 @@ canvas{display:block;touch-action:none}
 <div id="msg"></div><div id="flash"></div><div class="ui" id="rname"></div><div class="ui" id="dedI"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="hit" class="btn2">Colpisci</button><button id="oilB" class="btn2">Olio</button>
-<div class="ov" id="intro"><div class="ft"><span class="bn">build 26</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div>
+<div class="ov" id="intro"><div class="ft"><span class="bn">build 27</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div>
   <h1 class="vh">Villafosca, solo nella nebbia</h1>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button><button id="inst" style="display:none">Installa sul telefono</button><button id="optB">Opzioni</button><button id="exitB" class="mob">Esci</button></div>
   <p class="k" id="ld"></p>
   <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, T per il taccuino, Esc per il menu, i messaggi si chiudono appena ti muovi (o con E o Spazio), P per la pausa, F per colpire, R per lanciare olio, C per una foto, G per registrare o fermare un video. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a destra, che muove il perito nella direzione in cui lo spingi sullo schermo (fino al bordo per correre); i pulsanti Colpisci e Olio compaiono a sinistra solo quando servono; trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
-<div class="ov" id="pause" style="display:none"><div class="ft"><span class="bn">build 26</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button><button id="exitP" class="mob">Esci</button></div>
+<div class="ov" id="pause" style="display:none"><div class="ft"><span class="bn">build 27</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button><button id="exitP" class="mob">Esci</button></div>
 <div class="ov" id="bye" style="display:none;z-index:9;justify-content:center"><img class="logo" src="img/logo.webp" alt="Villafosca"><p>Partita salvata. Puoi chiudere l'app.</p><button id="byeBack">Torna al gioco</button></div>
-<div class="ov" id="opt" style="display:none;z-index:5"><div class="ft"><span class="bn">build 26</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><h1>Opzioni</h1>
+<div class="ov" id="opt" style="display:none;z-index:5"><div class="ft"><span class="bn">build 27</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><h1>Opzioni</h1>
 <p>Visuale</p><div class="row"><button data-cam="cine">Cinematografica</button><button data-cam="spalle">Dalle spalle</button></div>
 <p class="k">In tutte e due puoi guardarti attorno trascinando sullo schermo o con I J K L. In gioco, il tasto V cambia visuale.</p>
 <p>Volume</p><div class="row"><input id="vol" type="range" min="0" max="100" step="5"></div>
@@ -99,8 +100,8 @@ canvas{display:block;touch-action:none}
 <button id="optX">Chiudi</button></div>
 <button id="pbtn" aria-label="Pausa">II</button>
 <div class="ov" id="note"><div class="box"><h1 style="font-size:28px;margin:0">Taccuino</h1><div id="nlist"></div><p style="text-align:right;margin-top:16px"><button id="nclose">Chiudi</button></p></div></div>
-<div class="ov" id="dead"><div class="ft"><span class="bn">build 26</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
-<div class="ov" id="end"><div class="ft"><span class="bn">build 26</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral; alberi di High Quality Work, ElectroNick e Georgeous; animazioni di Quaternius.</p><button id="again">Ricomincia</button></div>
+<div class="ov" id="dead"><div class="ft"><span class="bn">build 27</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
+<div class="ov" id="end"><div class="ft"><span class="bn">build 27</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><p class="k">Modelli 3D da Sketchfab: «Businessman Character [Ankit] Rigged» di ankitanimationstudio, «Polyart Zombies with Animations» di Denys Almaral; alberi di High Quality Work, ElectroNick e Georgeous; animazioni di Quaternius.</p><button id="again">Ricomincia</button></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
