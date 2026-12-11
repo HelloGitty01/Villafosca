@@ -156,6 +156,8 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
     // animazioni registrate (Universal Animation Library di Quaternius, CC0), adattate allo scheletro del perito:
     // attesa, camminata, corsa leggera e corsa si mescolano secondo la velocità; la camminata va a ritroso quando arretra
     const A={};if(ANIM)for(const k in ANIM){const c=THREE.AnimationClip.parse(ANIM[k]);
+      // le spalle restano in posa di riposo: lo scheletro di questo modello le porterebbe indietro, come una gobba
+      c.tracks=c.tracks.filter(tr=>!/Shoulder/.test(tr.name));
       // la corsa della libreria è uno scatto da atleta: per un perito del 1924 si smorza il saltello del bacino
       if(k==='jog')for(const tr of c.tracks)if(/Hips.*position/.test(tr.name)){const v=tr.values;let m=0;for(let i=1;i<v.length;i+=3)m+=v[i];m/=v.length/3;for(let i=1;i<v.length;i+=3)v[i]=m+(v[i]-m)*.35;}
       A[k]=mixer.clipAction(c);}

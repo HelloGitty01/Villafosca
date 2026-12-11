@@ -13,7 +13,12 @@ function shade(r,parent){const m=new THREE.MeshBasicMaterial({color:0,fog:false}
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,1.9,10),m);b.position.y=.95;g.add(b);
   const h=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),m);h.scale.set(.85,1.3,.9);h.position.set(.05,2.02,0);h.rotation.z=.35;g.add(h);
   limb(V(-.16,1.75,0),V(-.3,.6,0),.035,m,g);limb(V(.16,1.75,0),V(.32,.55,.05),.035,m,g);return g;}
-function window_(r,x,z,rot,w=1.4,h=2.2,y=2.2){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(r,g);
+// luce dietro i vetri, vista da fuori: un chiarore di candela non uniforme, più forte in un punto e spento verso i bordi, con le ombre delle tende
+const WINGLOW=[0,1,2,3].map(v=>{const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,128);
+  const cx=14+((v*23)%36),cy=70+((v*31)%40),gr=g.createRadialGradient(cx,cy,2,cx,cy,46+v*6);gr.addColorStop(0,'rgba(255,220,160,1)');gr.addColorStop(.35,'rgba(200,140,70,.55)');gr.addColorStop(1,'rgba(40,20,8,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,128);g.fillStyle='rgba(0,0,0,.55)';for(let i=0;i<5;i++){const x=(i*17+v*9)%64;g.fillRect(x,0,3+((i+v)%3)*3,128);}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;});
+function window_(r,x,z,rot,w=1.4,h=2.2,y=2.2){(r.wallObjs||(r.wallObjs=[])).push([x,z,w/2+.5]);const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(r,g);
   const gl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x4a5a66}));gl.position.z=.02;g.add(gl);
   for(const [bw,bh,bx,by] of[[.08,h,0,0],[w,.08,0,0],[w+.16,.12,0,h/2],[w+.16,.12,0,-h/2],[.12,h,w/2,0],[.12,h,-w/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),Mt.wood);b.position.set(bx,by,.05);g.add(b);}}
 
@@ -89,7 +94,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
       else if(k===3){P(.58,2.1,.06,Mt.wood,-.92,0,.06);P(.58,2.1,.06,Mt.wood,1.0,-.25,.22,.35);}
       else for(const sx of[-1,1])P(.58,2.1,.06,Mt.wood,sx*.92,0,.06);
       // dietro alcuni vetri trema una luce: candele che nessuno dovrebbe aver acceso
-      if(k>=3&&(Math.abs(Math.round(x*7+z*5+y))%3!==1)){r.lit=r.lit||[];const m=new THREE.MeshBasicMaterial({color:0xffa850,fog:false});
+      if(k>=3&&(Math.abs(Math.round(x*7+z*5+y))%3!==1)){r.lit=r.lit||[];const m=new THREE.MeshBasicMaterial({color:0xffa850,fog:false,map:WINGLOW[r.lit.length%WINGLOW.length]});
         const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.08,2),m);gl.position.z=.056;g.add(gl);
         if(arch){const ga=new THREE.Mesh(new THREE.CircleGeometry(.54,16,0,Math.PI),m);ga.position.set(0,1.05,.02);g.add(ga);}
         const sil=new THREE.Group();sil.visible=false;sil.position.z=.06;g.add(sil);const bk=new THREE.MeshBasicMaterial({color:0x050302,fog:false,transparent:true,opacity:0});
@@ -187,7 +192,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
   enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
   update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;
     // finestre: luce di candela che trema; ogni tanto una sagoma passa dietro un vetro, si ferma, se ne va
-    if(r.lit){for(const w of r.lit){const f=w.base*(.62+.2*Math.sin(t*2.1+w.ph)+.12*Math.sin(t*7.7+w.ph*2.3)+.06*Math.sin(t*15.3+w.ph))*(R()<.012?.4:1);w.m.color.setRGB(f,f*.6,f*.28);}
+    if(r.lit){for(const w of r.lit){const f=.62*w.base*(.55+.22*Math.sin(t*2.1+w.ph)+.16*Math.sin(t*7.7+w.ph*2.3)+.1*Math.sin(t*15.3+w.ph)+.08*Math.sin(t*23+w.ph*5))*(R()<.03?.35+R()*.4:1);w.m.color.setRGB(f,f*.8,f*.6);}
       if(!r.sil&&t>(r.silNext||(r.silNext=t+4))){const w=r.lit[(R()*r.lit.length)|0];r.sil={w,t0:t,dir:R()<.5?-1:1,dur:2.4+R()*2.5,stop:R()<.5};w.sil.visible=true;}
       if(r.sil){const S0=r.sil,k=(t-S0.t0)/S0.dur;if(k>=1){S0.w.sil.visible=false;r.sil=null;r.silNext=t+6+R()*10;}
         else{const kk=S0.stop?(k<.35?k/.35*.5:k<.65?.5:.5+(k-.65)/.35*.5):k;S0.w.sil.position.x=S0.dir*(-.3+.6*kk);S0.w.bk.opacity=Math.min(1,k*6,(1-k)*6)*.92;}}}},

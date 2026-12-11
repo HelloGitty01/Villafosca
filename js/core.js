@@ -144,7 +144,7 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.p
   const pv=leaf(o.dbl?w/2:w,-1),pv2=o.dbl?leaf(w/2,1):null;
   RM.doors.push({x,z,y,pivot:pv,pivot2:pv2,dir,anim:null});return g;}
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
-export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
+export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){(RM.rects||(RM.rects=[])).push([x0,x1,z0,z1,h]);const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
   box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);dress(x0,x1,z0,z1,h);}
 // ---------- abbandono: ragnatele negli angoli, crepe e colature sui muri, macchie d'acqua e calcinacci per terra ----------
@@ -189,13 +189,21 @@ const cx0=(x,x0,x1)=>x===x0?1:-1,cz0=(z,z0,z1)=>z===z0?1:-1;
 // quadri dipinti (ritratti di famiglia e la villa), assegnati a turno alle cornici che usano il ritratto generico
 const TL=new THREE.TextureLoader(),QUADRI=['ottavio','villa','leopoldo','ettore'].map(n=>{const t=TL.load('img/quadri/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;});let qn=0;
 const gilt=M({color:0x6a5428,metalness:.75,roughness:.45});
-export function frame(x,y,z,rot,tex,w=.95,h=1.25){if(tex===T.portrait)tex=QUADRI[qn++%QUADRI.length];const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+export function frame(x,y,z,rot,tex,w=.95,h=1.25){(RM.wallObjs||(RM.wallObjs=[])).push([x,z]);if(tex===T.portrait)tex=QUADRI[qn++%QUADRI.length];const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
   const f=new THREE.Mesh(new THREE.BoxGeometry(w+.22,h+.22,.06),gilt);g.add(f);
   for(const [bw,bh,bx,by] of[[w+.22,.05,0,(h+.17)/2],[w+.22,.05,0,-(h+.17)/2],[.05,h+.22,(w+.17)/2,0],[.05,h+.22,-(w+.17)/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),gilt);b.position.set(bx,by,.02);g.add(b);}
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M({map:tex,roughness:.55}));p.position.z=.04;g.add(p);return g;}
 // oggetti raccoglibili: visibili finché la flag non è impostata
 export const PICKS={};
 export function pick(id,obj){PICKS[id]=obj;return obj;}
+// applique art déco: piastra d'ottone a gradini, ventaglio di vetro smerigliato aperto verso l'alto, luce gialla e fioca
+const decoBrass=M({color:0x8a6a2e,metalness:.85,roughness:.35}),decoGlass=new THREE.MeshStandardMaterial({color:0x2a2010,emissive:0xffd27a,emissiveIntensity:1.6,roughness:.6,side:THREE.DoubleSide});
+export function sconce(x,y,z,rot,int=3.2){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);
+  for(const [w,h,d] of[[.17,.34,.02],[.12,.42,.035],[.06,.5,.05]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),decoBrass);b.position.z=d/2;g.add(b);}
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.16),decoBrass);arm.position.set(0,-.06,.1);g.add(arm);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.15,.05,.16,8,1,true,-Math.PI/2,Math.PI),decoGlass.clone());sh.position.set(0,.02,.13);sh.rotation.y=Math.PI;g.add(sh);
+  for(const dx of[-.07,0,.07]){const r=new THREE.Mesh(new THREE.BoxGeometry(.008,.17,.008),decoBrass);r.position.set(dx*.9,.02,.13+.13-Math.abs(dx)*.5);g.add(r);}
+  const l=new THREE.PointLight(0xffc072,int,9,1.6);l.position.set(0,.12,.32);g.add(l);return{l,b:int,m:sh};}
 // la spada della biblioteca: lama dritta a doppio filo, guardia a croce, impugnatura fasciata di cuoio, pomolo. Lungo +Y, l'impugnatura centrata sull'origine
 const steel=M({color:0xc4c8cc,metalness:.95,roughness:.22}),leather=M({color:0x2a1a10,roughness:.85});
 export function makeSword(){const g=new THREE.Group();

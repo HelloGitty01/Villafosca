@@ -1,5 +1,5 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
-import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality} from './core.js';
+import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality,sconce} from './core.js';
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream} from './audio.js';
 import {H,CR,loadModels,bloodTick} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
@@ -14,12 +14,22 @@ addEventListener('touchstart',()=>document.body.classList.add('touch'),{once:tru
 Object.defineProperty(G,'touch',{get:()=>document.body.classList.contains('touch')});
 
 // ---------- costruzione di tutte le stanze (una sola visibile alla volta) ----------
+// stanze della villa con le applique: la luce fioca viene da lì
+const DECO=new Set(['atr','lib','stu','sal','cuc','dis','lav','cap','bil','bal','cam','nin','spe','leo','bag','gua','tor','aut','spi','tea','cmr','sof','ball','acq']);
+const BOX={atr:[-6,6,-6,6,8,3.4],bal:[-6.15,6.15,-2.0,2.0,5]};
+function sconces(r){const b=(r.rects&&r.rects[0])||BOX[r.id];if(!b)return;const [x0,x1,z0,z1,h,yy]=b,y=yy||Math.min(2.35,h-.45),W=x1-x0,D=z1-z0;
+  const inCol=(x,z)=>r.cols.some(c=>Array.isArray(c)?x>c[0]-.15&&x<c[1]+.15&&z>c[2]-.15&&z<c[3]+.15:Math.hypot(x-c.o[0],z-c.o[1])<c.o[2]+.2);
+  const free=(x,z)=>!r.doors.some(d=>Math.hypot(d.x-x,d.z-z)<1.25)&&!(r.wallObjs||[]).some(o=>Math.hypot(o[0]-x,o[1]-z)<(o[2]||1.05))&&!r.H.some(hh=>hh.door&&Math.hypot(hh.x-x,hh.z-z)<1.1);
+  const walls=[[W,(f)=>[x0+W*f,z0+.02,0,0,1]],[W,(f)=>[x0+W*f,z1-.02,Math.PI,0,-1]],[D,(f)=>[x0+.02,z0+D*f,Math.PI/2,1,0]],[D,(f)=>[x1-.02,z0+D*f,-Math.PI/2,-1,0]]].sort((a,b)=>b[0]-a[0]);
+  const max=W*D>60?4:W*D>24?3:2;let n=0;r.sconces=[];
+  for(const [len,at] of walls){if(n>=max)break;const fs=len>7?[.3,.7,.5,.15,.85,.4,.6]:[.5,.3,.7,.2,.8];
+    for(const f of fs){const [x,z,rot,nx,nz]=at(f);if(!free(x,z)||inCol(x+nx*.35,z+nz*.35))continue;r.sconces.push(sconce(x,y,z,rot,W*D>60?4.8:4));n++;break;}}}
 for(const [id,r] of Object.entries(ROOMS)){r.id=id;r.group=new THREE.Group();r.group.visible=false;r.cols=[];r.flick=[];r.doors=[];scene.add(r.group);begin(r);r.build(r);r.H=r.hs;
+  if(DECO.has(id)){begin(r);sconces(r);}
   r.camMeshes=[];r.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.blending!==THREE.AdditiveBlending&&o.material.depthWrite!==false)r.camMeshes.push(o);});}
 const ITEMS={busta:'Busta del notaio',poker:'Spada',brocca:"Brocca d'acqua",grim:'Grimaldello',kCamera:'Chiave della camera',kStudio:'Chiave dello studio',kBotola:'Chiave del lucchetto',crank:'Manovella',kNursery:'Chiave della nursery',kBaule:'Chiave del baule',carillon:'Carillon',marsina:'Marsina di velluto',scafandro:'Scafandro',fiocina:'Fiocina'};
 const fireM=new THREE.Mesh(new THREE.ConeGeometry(.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
 fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0,7,2);scene.add(fireL);
-const dimL=new THREE.PointLight(0xa8aeb6,9,12,1.4);scene.add(dimL);
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
@@ -87,7 +97,7 @@ function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
 const hemi=scene.children.find(o=>o.isHemisphereLight);
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?1.7:(room.hemi||6.5);for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?1.7:(room.hemi||(room.sconces&&room.sconces.length>1?3.2:5.5));for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -280,7 +290,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   {const fv=s0===SHOULDER?(OPT.cm?62:56):50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);
   // luce: niente lanterna. Ogni stanza ha la sua penombra; attorno al perito resta solo il chiarore che serve a vedere dove si mette i piedi
   const scared=t<scareEnd;
-  dimL.position.set(P.x,P.y+2.6,P.z);dimL.intensity=(room.water?8:9)*(scared?.6+.4*R():1)*(cur==='est'?0:1);
+  if(room.sconces)room.sconces.forEach((c,i)=>{const f=(.93+.04*Math.sin(t*9+i*2)+.03*Math.sin(t*23+i))*(R()<.004?.3:1)*(scared?.5+.5*R():1);c.l.intensity=c.b*f;c.m.material.emissiveIntensity=1.6*f;});
   for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6),a=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*d.dir*(1-Math.pow(1-k,3));d.pivot.rotation.y=a;if(d.pivot2)d.pivot2.rotation.y=-a;if(d.anim.shake&&k>=1)d.anim=null;}
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
   if(room.update)room.update(room,dt,t,{paused,threat,P});
