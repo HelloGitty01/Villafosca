@@ -124,6 +124,8 @@ export class Risalito{
     if(this.A){const k=this.state==='emerge'?(this.emT<.5?'idle':'walk'):this.state==='rise'?'rise':this.state==='down'?'fall':this.state==='getup'?'getup':this.state==='grab'||this.state==='pounce'?'atk':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
     if(this.mixer){const ts={down:1,getup:1,grab:.25,pounce:1.4,rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.deathK?(this.slainT<9?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
+    if(this.acc&&g.visible){const q=this.acc,v=q.v;q.sm.getVertexPosition(q.vi,v);q.sm.localToWorld(v);g.worldToLocal(v);q.A.position.copy(v);
+      if(q.skirt){const hip=Math.max(.3,v.y*.56);q.skirt.scale.set(q.u,hip,q.u);q.skirt.position.set(0,-v.y+hip/2,0);}}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
@@ -154,6 +156,31 @@ export class Risalito{
       if(dist<.85&&Math.abs(C.y-P.y)<1){if(this.grabTry&&G.grab&&G.grab(this)){this.grabTry=false;return dist;}G.hurt(this,dist);}}
     return dist;}}
 
+
+// ogni gruppo di annegati porta i segni della sua notte: parrucche incipriate per gli invitati del Ballo, maschere per i comici,
+// croste di sale per le salinaie, terra per gli sterratori, cappelli da pescatore; Ettore nella sua vestaglia, Ines vestita da sposa
+function dress(c,k){let sm=null,best=0;k.traverse(n=>{if(n.isSkinnedMesh&&n.skeleton.bones.length>best){best=n.skeleton.bones.length;sm=n;}});if(!sm)return;
+  // il punto più alto della testa, seguito vertice per vertice mentre il corpo si muove: gli accessori stanno sempre lì sopra
+  const pa=sm.geometry.attributes.position;let vi=0,my=-1e9;for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y>my){my=y;vi=i;}}
+  c.g.updateMatrixWorld(true);const top=new THREE.Vector3();sm.getVertexPosition(vi,top);sm.localToWorld(top);const box=new THREE.Box3().setFromObject(c.model);
+  const H0=Math.max(.5,top.y-box.min.y),u=H0/1.75; // proporzioni del corpo: 1 = un uomo di 1,75 m
+  const A=new THREE.Group();c.g.add(A);c.acc={sm,vi,A,u,v:new THREE.Vector3()};
+  const tint=(hex,k2,rough)=>{for(const m of c.mats){m.color.lerp(new THREE.Color(hex),k2);if(rough!==undefined)m.roughness=rough;}c.base=c.mats.map(m=>m.color.clone());};
+  // coordinate degli accessori: origine sulla sommità del capo, -z davanti al viso, y in alto
+  const put=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x*u,y*u,z*u);m.scale.set(sx*u,sy*u,sz*u);m.castShadow=true;A.add(m);return m;};
+  if(c.beh==='dance'){tint(0xe6e0d4,.35);const wm=new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.95}),S=new THREE.SphereGeometry(1,12,10);
+    put(S,wm,0,-.06,.02,.135,.1,.14);for(const s of[-1,1])for(const y of[-.12,-.2])put(S,wm,s*.12,y,.04,.055,.055,.055);put(S,wm,0,-.2,.15,.05,.05,.05);}
+  else if(c.beh==='statue'){tint(0x4a3a3a,.3);const mk=put(new THREE.SphereGeometry(1,16,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xf2eee4,roughness:.35}),0,-.14,-.075,.085,.11,.05);mk.rotation.x=-Math.PI/2;
+    for(const s of[-1,1]){const e=put(new THREE.CircleGeometry(1,10),new THREE.MeshBasicMaterial({color:0x050505}),s*.035,-.11,-.128,.016,.012,1);e.rotation.y=Math.PI;}}
+  else if(c.room==='ser'||c.room==='sln'){tint(0xd8d8cc,.55,1);put(new THREE.SphereGeometry(1,12,8,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:0xcfc8b4,roughness:1}),0,-.05,.01,.125,.11,.13);}
+  else if(c.room==='pom'||c.room==='gal'){tint(0x5a4a32,.45,1);put(new THREE.CylinderGeometry(1,1.04,1,14),new THREE.MeshStandardMaterial({color:0x3a3028,roughness:1}),0,-.01,.01,.12,.07,.125);}
+  else if(c.room==='cas'){tint(0x3a4a44,.3);const hm=new THREE.MeshStandardMaterial({color:0x2a2620,roughness:.9});put(new THREE.CylinderGeometry(1,1,1,20),hm,0,-.03,0,.27,.015,.27);put(new THREE.CylinderGeometry(1,1.08,1,14),hm,0,.02,0,.11,.1,.11);}
+  else if(c.beh==='ally'){tint(0x6a2e2a,.5);for(const m of c.mats){m.emissive.setHex(0x0a1a2a);m.emissiveIntensity=.6;}c.base=c.mats.map(m=>m.color.clone());c.acc=null;A.removeFromParent();}
+  else if(c.beh==='ines'){tint(0xf0ece2,.7);const dm=new THREE.MeshStandardMaterial({color:0xeee8dc,roughness:.8,emissive:0x1a2622,emissiveIntensity:.6,side:THREE.DoubleSide});
+    // l'abito segue il corpo da sotto il capo fino a terra; il velo scende dalla testa sulle spalle
+    c.acc.skirt=put(new THREE.CylinderGeometry(.2,.62,1,18,1,true),dm,0,0,0,1,1,1);
+    put(new THREE.ConeGeometry(.24,.75,16,1,true),new THREE.MeshStandardMaterial({color:0xf4f2ea,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}),0,-.33,.05,1,1,1);}
+  else{c.acc=null;A.removeFromParent();}}
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
 let ANIM=null;
 export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot=[5059132,3443228,6384292];
@@ -178,7 +205,13 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
       if(B.RightHandIndex1&&B.RightHandPinky1&&B.RightHandMiddle1){ip.copy(loc(B.RightHandIndex1));pp.copy(loc(B.RightHandPinky1));mp.copy(loc(B.RightHandMiddle1));
         const dir=ip.clone().sub(pp).normalize(),fing=mp.clone().normalize();const ws=hand.getWorldScale(new THREE.Vector3()).x||1;
         H.poker.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);H.poker.position.copy(mp).multiplyScalar(.62).addScaledVector(dir,-.02/ws).addScaledVector(fing.clone().cross(dir).normalize(),.025/ws);H.poker.scale.setScalar(1/ws);}}
-    const hw=new THREE.Vector3();let swing=0,swingV=0,lastX=0;
+    const hw=new THREE.Vector3();let swing=0,swingV=0,lastX=0;const lk=new THREE.Vector3();let lookY=0,lookP=0;
+    // sangue dei Risaliti sulla giacca: macchie verde scuro che restano addosso
+    const stainM=new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(18,34,16,.85)';
+      for(let i=0;i<9;i++){g.beginPath();g.arc(32+(Math.random()-.5)*30,32+(Math.random()-.5)*30,3+Math.random()*9,0,7);g.fill();}return new THREE.CanvasTexture(c);})(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
+    let stains=0;H.stain=()=>{const bone=B.Spine2||B.Spine1;if(!bone||stains>=7)return;stains++;H.g.updateMatrixWorld(true);
+      const p=H.g.localToWorld(new THREE.Vector3((Math.random()-.5)*.24,1.12+Math.random()*.32,-.15)),f=H.g.localToWorld(new THREE.Vector3(0,0,-1)).sub(H.g.getWorldPosition(new THREE.Vector3()));
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(.09+Math.random()*.08,.09+Math.random()*.08),stainM);s.position.copy(p);scene.add(s);s.lookAt(p.clone().add(f));s.rotateZ(Math.random()*6);bone.attach(s);};
     const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=new THREE.Vector3(),ax=new THREE.Vector3(),hq=new THREE.Quaternion();
     const AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
     function rot(b,a,A=AX){if(!b||!a)return;b.parent.getWorldQuaternion(q);ax.copy(A).applyQuaternion(H.g.quaternion).applyQuaternion(q.invert());b.quaternion.premultiply(q2.setFromAxisAngle(ax,a));}
@@ -218,6 +251,11 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
       mixer.update(dt);
       // la sinistra regge la lanterna un po' avanti, senza farla dondolare troppo; la destra tiene la spada bassa, la punta verso terra
       if(!sw&&H.poker.visible)rot(B.RightHand,.9,AZ);
+      // lo sguardo: testa e collo si girano piano verso l'oggetto o la minaccia più vicina (H.look, un punto nel mondo)
+      {let ty=0,tp=0;if(H.look&&!sw){lk.copy(H.look);H.g.worldToLocal(lk);const yaw=Math.atan2(-lk.x,-lk.z),dist=Math.hypot(lk.x,lk.z);
+          if(Math.abs(yaw)<1.9){ty=Math.max(-1.05,Math.min(1.05,yaw));tp=Math.max(-.45,Math.min(.35,Math.atan2(lk.y-1.62,Math.max(.4,dist))));}}
+        lookY+=(ty-lookY)*Math.min(1,dt*3.5);lookP+=(tp-lookP)*Math.min(1,dt*3.5);
+        if(B.Neck){rot(B.Neck,lookY*.45,AY);rot(B.Neck,lookP*.4,AX);}if(B.Head){rot(B.Head,lookY*.55,AY);rot(B.Head,lookP*.6,AX);}}
       {B.LeftHand.getWorldPosition(hw);H.g.worldToLocal(hw);const L=H.lantern;const acc=(hw.z-lastX)/Math.max(dt,.001);lastX=hw.z;
         swingV+=(-swing*30-swingV*3-acc*.6)*dt;swing+=swingV*dt;swing=Math.max(-.5,Math.min(.5,swing));
         L.position.set(hw.x,hw.y-.04,hw.z);L.rotation.set(swing,0,0);}};});
@@ -236,5 +274,5 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
       const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(sc);
       // Leopoldo si riconosce: più alto degli altri e più scuro, quasi nero, come chi è stato nell'acqua più a lungo
       if(c.leo)k.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.multiplyScalar(.45);n.material.color.b*=1.25;}});
-      c.setModel(holder,null,set);});});
+      c.setModel(holder,null,set);if(!c.beast)dress(c,k);});});
   return Promise.all([man,zom]);}

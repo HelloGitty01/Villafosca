@@ -144,3 +144,41 @@ sfx.patter=(v=.05)=>{for(let i=0;i<6+(Math.random()*4|0);i++)setTimeout(()=>burs
 sfx.squeak=(v=.035)=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(3000+Math.random()*600,t);
   o.frequency.exponentialRampToValueAtTime(4700,t+.04);o.frequency.exponentialRampToValueAtTime(2500,t+.13);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.15);
   o.connect(g).connect(master);o.start(t);o.stop(t+.2);};
+// tuono: un boato basso e lungo, che rotola lontano
+sfx.thunder=(near=.6)=>{if(!ac)return;burst(160+Math.random()*80,.7,.5*near,3.2+Math.random()*1.5,'lowpass');setTimeout(()=>burst(90,.6,.35*near,2.4,'lowpass'),300+Math.random()*500);boom(55,28,.5*near,2.8);};
+// passi secondo il pavimento: legno che scricchiola, marmo e piastrelle col tacco, pietra granulosa, erba
+sfx.stepK=(k,run)=>{const v=run?1.3:1;
+  if(k==='wood'){burst(180,1,.3*v,.1,'lowpass');burst(900,2,.05*v,.04);if(Math.random()<.07&&ac){const t=ac.currentTime,o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';
+    o.frequency.setValueAtTime(150+Math.random()*60,t);o.frequency.exponentialRampToValueAtTime(95,t+.3);f.type='bandpass';f.frequency.value=650;f.Q.value=4;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.34);
+    o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.4);}}
+  else if(k==='marble'){burst(3000,3,.09*v,.035);burst(220,1,.22*v,.06,'lowpass');}
+  else if(k==='tile'){burst(2200,2.5,.08*v,.04);burst(240,1,.22*v,.07,'lowpass');}
+  else if(k==='grass'){burst(3500,.6,.07*v,.12,'highpass');burst(200,1,.14*v,.08,'lowpass');}
+  else{burst(520,.8,.26*v,.09);burst(1800,1,.05*v,.06);}};
+// una porta che sbatte lontano, in un'altra parte della casa
+sfx.farDoor=()=>{boom(70,32,.12,1.1);burst(300,.8,.08,.5,'lowpass');};
+// la marea: una risacca lunga e bassa, sotto i pavimenti
+sfx.tide=()=>{if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(140,t);f.frequency.linearRampToValueAtTime(420,t+2.5);f.frequency.linearRampToValueAtTime(120,t+6);
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+2.6);g.gain.exponentialRampToValueAtTime(.0001,t+6.5);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+6.6);};
+
+// musica di zona: un accordo sospeso che respira piano, diverso per la casa, l'ala chiusa, le valli, i sotterranei e la grotta.
+// Quando un Risalito ti vede, l'accordo si incrina (le voci si scordano) e il filtro si apre
+const ZONES={casa:{f:[73.42,110,174.6],lp:650,v:.05},ovest:{f:[87.3,130.8,207.6],lp:800,v:.045,pluck:[523.3,587.3,659.3,698.5,784,880,1046.5]},
+  valli:{f:[82.4,123.5,196],lp:520,v:.05},sotto:{f:[65.4,69.3,98],lp:420,v:.06},grotta:{f:[61.7,87.3,123.5,174.6],lp:600,v:.06}};
+let zg=null,zoneName='';
+export function zoneMusic(name){if(!ac||name===zoneName)return;zoneName=name;const t=ac.currentTime;
+  if(zg){const old=zg;old.g.gain.setTargetAtTime(.0001,t,1.2);setTimeout(()=>old.o.forEach(o=>{try{o.stop();}catch(e){}}),7000);zg=null;}
+  const Z=ZONES[name];if(!Z)return;const g=ac.createGain();g.gain.value=.0001;g.gain.setTargetAtTime(Z.v,t,2.5);const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Z.lp;lp.Q.value=.7;lp.connect(g);g.connect(master);
+  const os=[],vo=[];Z.f.forEach((f,i)=>{for(const d of[-5,5]){const o=ac.createOscillator();o.type=i?'triangle':'sine';o.frequency.value=f;o.detune.value=d;o._d=d;const og=ac.createGain();og.gain.value=.5/Z.f.length;o.connect(og).connect(lp);o.start();os.push(o);vo.push(o);}});
+  const lfo=ac.createOscillator();lfo.frequency.value=.11;const lg=ac.createGain();lg.gain.value=Z.v*.35;lfo.connect(lg).connect(g.gain);lfo.start();os.push(lfo);
+  zg={g,o:os,vo,Z,lp,next:0,th:0};}
+export function zoneTick(threat){if(!zg||!ac)return;const t=ac.currentTime;
+  if(Math.abs(threat-zg.th)>.04){zg.th=threat;zg.vo.forEach((o,i)=>o.detune.setTargetAtTime(o._d+(i%2?1:-1)*threat*48,t,.6));zg.lp.frequency.setTargetAtTime(zg.Z.lp*(1+threat*1.6),t,.8);zg.g.gain.setTargetAtTime(zg.Z.v*(1-.5*threat),t,1);}
+  // nell'ala chiusa, ogni tanto, una nota di carillon da qualche parte
+  if(zg.Z.pluck&&t>zg.next){zg.next=t+2.5+Math.random()*4;const f=zg.Z.pluck[(Math.random()*zg.Z.pluck.length)|0],o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*(1+threat*.03*(Math.random()-.5));
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.025,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g).connect(master);o.start(t);o.stop(t+1.7);}}
+// respiro affannato di chi è ferito
+sfx.breath=()=>{burst(1100,1.2,.05,.45);setTimeout(()=>burst(700,1,.04,.6),650);};
+// una nota di spinetta: corda pizzicata, secca
+sfx.note=k=>{if(!ac)return;const f=[261.6,293.7,329.6,349.2,392,440,493.9,523.3][k%8],t=ac.currentTime;for(const [m,v] of[[1,.12],[2,.05],[3,.03]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f*m;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.9/m);o.connect(g).connect(master);o.start(t);o.stop(t+1);}};

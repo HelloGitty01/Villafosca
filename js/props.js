@@ -56,7 +56,7 @@ function load(name,blob){if(cache[name])return cache[name];
 // modello pronto all'uso: girato col fronte verso +z, appoggiato a terra e centrato; per i dipinti, un quadro alla volta
 function template(scene,yaw,box,sub){const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);
   const src=sub||scene;inner.add(sub?sub.clone():src.clone());inner.rotation.y=yaw;
-  inner.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;}});
+  inner.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
   root.updateMatrixWorld(true);let b;
   if(box){b=new THREE.Box3();const m=new THREE.Matrix4().makeRotationY(yaw);
     for(const x of[box.min[0],box.max[0]])for(const y of[box.min[1],box.max[1]])for(const z of[box.min[2],box.max[2]])b.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(m));}
@@ -73,6 +73,7 @@ function place(q,tp,mode){const {w,h,d,o}=q;let g=q.g;
     const sy=m.scale.y*sz.y,sz2=m.scale.z*sz.z;
     m.position.x=n>1?-w/2+ww*(i+.5):0;
     if(o.back){m.position.z=sz2/2;m.position.y=-sy/2;}  // appesi al muro: il retro sulla parete, centrati in altezza
+    if(q.kind==='lamp'||q.kind==='painting'||q.kind==='pot'||q.kind==='cheese')m.traverse(x=>{if(x.isMesh)x.castShadow=false;});
     g.add(m);
     if(q.kind==='basket')m.traverse(x=>{if(x.isMesh&&!x.material.userData.dk){x.material=x.material.clone();x.material.color.setRGB(1.1,.95,.7);x.material.userData.dk=1;}});
     if(q.kind==='pot')m.traverse(x=>{if(x.isMesh&&!x.material.userData.dk){x.material=x.material.clone();x.material.color.setRGB(.42,.36,.3);x.material.userData.dk=1;}});

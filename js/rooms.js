@@ -19,7 +19,7 @@ const WINGLOW=[0,1,2,3].map(v=>{const c=document.createElement('canvas');c.width
   g.fillStyle=gr;g.fillRect(0,0,64,128);g.fillStyle='rgba(0,0,0,.55)';for(let i=0;i<5;i++){const x=(i*17+v*9)%64;g.fillRect(x,0,3+((i+v)%3)*3,128);}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;});
 function window_(r,x,z,rot,w=1.4,h=2.2,y=2.2){(r.wallObjs||(r.wallObjs=[])).push([x,z,w/2+.5]);const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(r,g);
-  const gl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x4a5a66}));gl.position.z=.02;g.add(gl);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:0x4a5a66}));gl.position.z=.02;g.add(gl);(r.wins||(r.wins=[])).push({x,z,rot,y,gl});
   for(const [bw,bh,bx,by] of[[.08,h,0,0],[w,.08,0,0],[w+.16,.12,0,h/2],[w+.16,.12,0,-h/2],[.12,h,w/2,0],[.12,h,-w/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.1),Mt.wood);b.position.set(bx,by,.05);g.add(b);}}
 
 export const RIS={
@@ -191,7 +191,7 @@ est:{name:'Parco',fog:.022,fogC:0x343c44,amb:{wolves:1},
     Q.hooks.push(l=>{r.grass.count=Math.round(r.grass.userData.full*Q.grass);const ms=[1024,1536,2048][l];if(moon.shadow.mapSize.x!==ms){moon.shadow.mapSize.set(ms,ms);if(moon.shadow.map){moon.shadow.map.dispose();moon.shadow.map=null;}}
       r.group.children.forEach(o=>{if(o.isInstancedMesh&&o!==r.grass)o.castShadow=l>0;});});},
   plantTrees(r){if(r.planted||!Object.keys(TREES).length)return;r.planted=1;for(const k in r.trees)for(const im of plant(k,r.trees[k],k==='cypress'?.5:k==='poplar'?.4:1))add(r,im);},
-  enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);}},
+  enter(r,first){ROOMS.est.plantTrees(r);if(first){G.card('Atto primo','Villafosca');setTimeout(sfx.howl,3500);setTimeout(()=>G.film&&G.film('c1'),2600);}},
   update(r,dt,t){if(r.grass)r.grass.userData.wind.value=t;
     // finestre: luce di candela che trema; ogni tanto una sagoma passa dietro un vetro, si ferma, se ne va
     if(r.lit){for(const w of r.lit){const f=.62*w.base*(.55+.22*Math.sin(t*2.1+w.ph)+.16*Math.sin(t*7.7+w.ph*2.3)+.1*Math.sin(t*15.3+w.ph)+.08*Math.sin(t*23+w.ph*5))*(R()<.03?.35+R()*.4:1);w.m.color.setRGB(f,f*.8,f*.6);}
@@ -509,7 +509,7 @@ can:{name:'Cantine',water:.12,amb:{drip:1},
     r.cols.push({o:[-1.5,1.5,.6]});
     for(let x=-.7;x<=.71;x+=.2)limb(V(x,0,5.95),V(x,2.4,5.95),.025,Mt.iron);box(1.6,.08,.08,Mt.iron,0,2.4,5.95,1);
     light(0x6a8a70,4,9,0,2.6,-5.5);light(0x6a8a70,4,9,0,2.6,3);},
-  enter(r,first){if(first)G.card('Atto secondo','Le cantine');},
+  enter(r,first){if(first)G.card('Atto quinto',"Sotto l'acqua");},
   shots:[{in:(x,z)=>z<0,p:[-4.4,2.6,5.4],t:[1,.3,-3]},{in:()=>true,p:[4.4,2.6,-5.4],t:[-1,.3,3]}],
   get hs(){return[
     D(0,-5.3,'stu',2.2,-.9,PI,{r:1.1,label:'Sali'}),
@@ -560,7 +560,7 @@ san:{name:'Grotta della Fonte',amb:{drip:1,deep:1},
     r.tent=[];for(let i=0;i<6;i++){const a=i/6*PI*2;let p=new THREE.Group();p.position.set(Math.sin(a)*1.8,.5,Math.cos(a)*1.8);p.rotation.y=a;E.add(p);const chain=[];
       for(let s=0;s<6;s++){const rad=.28-s*.04;const c=new THREE.Mesh(new THREE.CylinderGeometry(rad*.8,rad,.9,8),em);c.position.y=.45;p.add(c);chain.push(p);const n=new THREE.Group();n.position.y=.9;p.add(n);p=n;}
       r.tent.push(chain);}},
-  enter(r,first){if(first){G.card('Atto terzo','La grotta della Fonte');setTimeout(()=>RIS.san1.wake(),6000);setTimeout(()=>RIS.san2.wake(),11000);}},
+  enter(r,first){if(first){G.card('Atto sesto','La grotta della Fonte');setTimeout(()=>RIS.san1.wake(),6000);setTimeout(()=>RIS.san2.wake(),11000);}},
   update(r,dt,t){const E=r.ent;E.position.y+=(-1.6-E.position.y)*dt*.15;E.rotation.y=Math.sin(t*.1)*.4;
     r.tent.forEach((ch,i)=>ch.forEach((s,k)=>{s.rotation.x=Math.sin(t*.8+i+k*.6)*.35+.25;s.rotation.z=Math.cos(t*.6+i*2+k*.5)*.2;}));
     r.eyes.forEach((e,i)=>e.scale.setScalar(.7+.3*Math.sin(t*2+i)));r.pg.intensity=11+Math.sin(t*.7)*3;},

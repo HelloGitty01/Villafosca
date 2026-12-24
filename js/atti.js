@@ -117,7 +117,7 @@ mk('spe',{name:'Sala degli specchi',h:5,floor:Mt.floor,wall:Mt.damask,
     for(const [x,z,ry] of[[-4.97,-2,PI/2],[-4.97,2.1,PI/2],[4.97,1,-PI/2],[0,5.97,PI],[-2.5,-5.97,0],[2.5,-5.97,0]]){const g=new THREE.Group();g.position.set(x,2,z);g.rotation.y=ry;add(r,g);
       const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.6,.08),Mt.brass);g.add(fr);
       const m=new Reflector(new THREE.PlaneGeometry(1.3,2.4),{textureWidth:res/2,textureHeight:res,color:0x9aa2a2,clipBias:.003});m.position.z=.05;g.add(m);
-      const ob=m.onBeforeRender;m.onBeforeRender=function(...a){if(MIR.busy)return;MIR.busy=1;try{ob.apply(this,a);}finally{MIR.busy=0;}};
+      const ob=m.onBeforeRender;m.onBeforeRender=function(...a){if(MIR.busy||(Q.level===0&&(MIR.f=(MIR.f||0)+1)%3))return;MIR.busy=1;try{ob.apply(this,a);}finally{MIR.busy=0;}};
       // velo di sale sul bordo
       const v=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),new THREE.MeshBasicMaterial({map:SALT(),transparent:true,depthWrite:false}));v.position.z=.052;g.add(v);}
     r.ghost=add(r,new THREE.Group());r.ghost.position.set(-4.2,.2,2.1);r.ghost.rotation.y=PI/2;const gm=new THREE.MeshBasicMaterial({color:0x9ab0a0,transparent:true,opacity:.0});
@@ -179,7 +179,7 @@ ROOMS.sof={name:'Soffitta',
   get hs(){return[D(3,-.3,'gua',.3,-1,0,{r:.9,label:'Scendi'}),
     {x:0,z:-2.4,r:1.1,fn:()=>{if(S.flags.leoAwake)return G.say("Il baule di Ottavio è aperto. Il doppiofondo è vuoto.");if(!S.items.kBaule)return G.say("Un baule col monogramma O.F. È chiuso a chiave.");
       G.say("La chiave della culla entra nel baule di Ottavio. Sotto vestiti di un altro secolo, un doppiofondo; dentro, un volume rilegato in pelle.",()=>G.read('manoscritto',()=>{S.flags.leoAwake=1;S.flags.atto2end=1;G.scare(2);sfx.rumble();
-        setTimeout(()=>G.say("Da qualche parte sotto di te una porta sbatte. Poi dei passi: non trascinati, come quelli degli altri. Passi decisi, che salgono le scale."),600);}));}},
+        setTimeout(()=>G.film('c2',()=>G.say("Da qualche parte sotto di te una porta sbatte. Poi dei passi: non trascinati, come quelli degli altri. Passi decisi, che salgono le scale.")),600);}));}},
     this.oil];}};
 mk('tor',{name:'Torretta',h:5.5,floor:Mt.boards,wall:Mt.brick,
   props(r){const pl=r.plan=add(r,new THREE.Group());pl.position.set(0,1,-.3);cyl(.08,.1,1,Mt.brass,0,.5,-.3,true,8);
@@ -190,8 +190,7 @@ mk('tor',{name:'Torretta',h:5.5,floor:Mt.boards,wall:Mt.brick,
   update(r,dt,t){r.plan.rotation.y+=dt*(S.flags.planetario?.05:.25);},
   lights:[[0,0,2.2,0x8a98b8]],
   hs:()=>[{x:0,z:.6,r:1.1,fn:()=>{if(S.flags.planetario)return G.say("Il planetario è fermo sul 14 novembre. Dietro, il pannello aperto lascia passare aria fredda.");
-    const ok=S.docs.includes('manoscritto');G.ask(ok?"Un planetario delle maree: si può fissare un giorno, e la luna e l'acqua si allineano. Il manoscritto parla della «gran marea di novembre».":"Un planetario delle maree, con le date incise sui cerchi. Non sai quale cercare.",
-      [{l:'14 novembre',f:()=>{S.flags.planetario=1;sfx.clank();sfx.rumble();G.say("Fissi il 14 novembre. La luna di ottone si allinea con la marea più alta, e dietro il planetario un pannello di legno scivola di lato.");}},{l:'2 marzo',f:()=>{sfx.clank();G.say("I cerchi girano a vuoto, poi tornano dove erano.");}},{l:'Lascia stare'}]);}},
+    G.puzzle('planetario').then(ok=>{if(!ok)return;S.flags.planetario=1;sfx.clank();sfx.rumble();G.say("Fissi il 14 novembre. La luna di ottone si allinea con la marea più alta, e dietro il planetario un pannello di legno scivola di lato.");});}},
     {x:-1.6,z:0,r:1,t:"Dalla loggia si vedono il parco e, oltre il muro, le valli sommerse nella nebbia. Laggiù brilla qualcosa: il faro."}]});
 // ballatoio: la porta della nursery diventa vera; camera di Ettore
 extend('bal',{meshes:true,drop:h=>!h.door&&h.x===3&&h.z===-1.4,hs:()=>[{x:-5,z:.8,r:1,t:"I ritratti degli antenati sono in fila sul ballatoio. Uno manca: resta solo il chiodo e un rettangolo più chiaro sulla carta da parati. Sulla targhetta: «Ines, la Sposa»."}]});
@@ -208,8 +207,8 @@ mk('aut',{name:'Sala degli automi',h:4.4,floor:Mt.floor,wall:Mt.paperRed,
 mk('spi',{name:'Stanza della spinetta',h:4.4,floor:Mt.boards,wall:Mt.stripe,
   props(r){box(1.4,.25,.6,M({color:0x5a3a22,roughness:.35}),0,.85,-2.4);for(const x of[-.6,.6])cyl(.04,.05,.7,Mt.wood,x,.35,-2.4,false,6);box(1.2,.03,.18,M({color:0xd8d0bc}),0,.99,-2.2,0);
     chair(0,-1.4,PI);rubble(2,2,5,.4);prop('cupboard',-2.6,0,-1.8,PI/2,.98,1.7,.75,collect(()=>box(.75,1.7,.98,Mt.wood,-2.6,.85,-1.8)));},
-  hs:()=>[{x:0,z:-1.5,r:1,fn:()=>{S.flags.spinetta=1;sfx.piano();
-    G.say("Sfiori i tasti e la spinetta suona da sola quattro note, sempre le stesse. Sul rullo di carta forato qualcuno ha scritto, sotto ogni nota, una lettera: I — N — E — S.",()=>{if(S.docs.includes('lapide')&&!S.flags.nomeInes){S.flags.nomeInes=1;G.say("Ines. La Sposa della lapide cancellata.");}});}}]});
+  hs:()=>[{x:0,z:-1.5,r:1,fn:()=>{if(S.flags.spinetta)return G.say("La spinetta tace. Sul rullo, sotto i quattro buchi: I — N — E — S.");G.puzzle('spinetta').then(ok=>{if(!ok)return;S.flags.spinetta=1;
+    G.say("Le quattro note suonano da sole, ancora e ancora. Sotto ogni buco del rullo, scritta a mano, compare una lettera: I — N — E — S.",()=>{if(S.docs.includes('lapide')&&!S.flags.nomeInes){S.flags.nomeInes=1;G.say("Ines. La Sposa della lapide cancellata.");}});});}}]});
 mk('tea',{name:'Teatrino',h:5.5,floor:Mt.boards,wall:M({color:0x4a1a1a,roughness:.9}),
   props(r){box(8,.5,2,Mt.wood,0,.25,-2.5);box(8,.1,.1,Mt.brass,0,.52,-1.5,0);
     for(const s of[-1,1])box(1.6,4.6,.2,M({color:0x6a1010,roughness:.9}),s*3.2,3,-1.6,0);box(8,1,.2,M({color:0x6a1010,roughness:.9}),0,4.9,-1.6,0);
@@ -276,9 +275,9 @@ mk2('pom',{name:'Casa delle pompe',w:12,d:10,h:6,floor:Mt.stone,wall:Mt.brick,wa
   hs:()=>[D(0,4.4,'val',-5,-13.5,PI,{r:1,label:'Esci'}),
     {x:-2,z:-3,r:1.2,t:"Sulla parete, a vernice: «PRIMA L'ACQUA — POI IL VAPORE — ULTIMA LA RUOTA». Sotto, segni di unghie nel mattone."},
     {x:0,z:2.6,r:1.1,fn:()=>{if(S.flags.pompe)return G.say("Le pompe girano. Sotto la villa, l'acqua sta scendendo.");
-      G.ask("Tre leve: rossa (ruota), azzurra (acqua), gialla (vapore). Le pompe sono ferme da trent'anni.",[{l:'Azzurra, gialla, rossa',f:()=>{S.flags.pompe=1;S.flags.drained=1;sfx.rumble();
-        G.say("Le ruote tossiscono, poi girano. Un tonfo profondo corre nelle condotte verso la villa: sotto la casa, l'acqua comincia a scendere. Dietro una ruota, un foglio incastrato nel ferro.",()=>G.read('reg1750'));}},
-        {l:'Rossa, azzurra, gialla',f:()=>{sfx.clank();G.damage(1);G.say("La ruota parte a secco e scaraventa un getto di vapore. Le leve tornano a posto da sole.");}},{l:'Lascia stare'}]);}}]});
+      G.puzzle('leve').then(r=>{if(r==='ok'){S.flags.pompe=1;S.flags.drained=1;sfx.rumble();
+        G.say("Le ruote tossiscono, poi girano. Un tonfo profondo corre nelle condotte verso la villa: sotto la casa, l'acqua comincia a scendere. Dietro una ruota, un foglio incastrato nel ferro.",()=>G.read('reg1750'));}
+        else if(r==='bad'){sfx.clank();G.damage(1);G.say("La ruota parte a secco e scaraventa un getto di vapore. Le leve tornano a posto da sole.");}});}}]});
 mk2('cim',{name:'Cimitero dei Fosca',w:14,d:12,h:8,open:1,floor:Mt.grass,
   props(r){flat(14,12,Mt.grass,0,0,0);r.cols.push([-8,-7,-6,6],[7,8,-6,6],[-7,7,-7,-6],[-7,7,6,7]);for(let i=0;i<9;i++){const x=-5+(i%3)*2.4,z=-3+Math.floor(i/3)*2;box(.7,1,.18,Mt.stone,x,.5,z);}
     box(4,3.6,3.4,Mt.stone,4.5,1.8,-3.5);box(1.2,2.2,.1,Mt.black,4.5,1.1,-1.78,0);for(const x of[3,4.5,6])box(.6,.4,2,Mt.stone,x,3.8,-3.5,0);
@@ -357,7 +356,7 @@ extend('san',{meshes:false,drop:h=>(h.door&&h.door.to==='gal')||h.label==='La st
     if(S.flags.ettoreAlly)G.say("Leopoldo esce dall'acqua alle tue spalle e ti afferra per il bavero, verso la Fonte. Una mano bagnata lo ferma: Ettore. I due fratelli si guardano, ventisette anni dopo, nello stesso punto. Leopoldo ti lascia andare.");
     else{G.damage(1);G.say("Leopoldo esce dall'acqua alle tue spalle e ti trascina verso la Fonte. Riesci a liberarti all'ultimo, ferito. Lui resta lì, a guardarti, ad aspettare.");}}},
   {x:0,z:-6.4,r:1.4,label:'La stele',on:()=>S.flags.inesFree,fn:()=>{const ch=[];
-    if(goodReady())ch.push({l:'Leggi i nomi',f:()=>G.say("Leggi i nomi, uno per uno: Tonino; gli invitati del Ballo; i comici; le salinaie; gli sterratori; Ines, per ultima tra loro. Poi Ettore scrive il suo con il dito sull'acqua, e accanto quello del fratello, e si lascia andare nella Fonte prendendo Leopoldo per mano.",()=>G.ending('nomi'))});
+    if(goodReady())ch.push({l:'Leggi i nomi',f:()=>G.say("Leggi i nomi, uno per uno: Tonino; gli invitati del Ballo; i comici; le salinaie; gli sterratori; Ines, per ultima tra loro. Poi Ettore scrive il suo con il dito sull'acqua, e accanto quello del fratello, e si lascia andare nella Fonte prendendo Leopoldo per mano.",()=>G.film('c3',()=>G.ending('nomi')))});
     ch.push({l:"Cancella l'ultima riga con la spada",f:()=>{if(S.items.poker)G.say("Appoggi la punta della spada sull'ultima riga e la incidi, lettera per lettera, finché la pietra non dice più niente. Sotto di te qualcosa di immenso si ritira nel buio, e l'acqua con lui.",()=>G.ending('alba'));
       else G.say("Graffi la pietra con le unghie, ma la scritta resta. Alle tue spalle l'acqua comincia a salire.",()=>G.ending('ospite'));}});
     ch.push({l:"Leggi l'ultima riga ad alta voce",f:()=>G.say("Leggi l'ultima riga. È un invito. La superficie della Fonte si apre come una porta, e una voce che è tutte le voci ti dice: benvenuto.",()=>G.ending('ospite'))});

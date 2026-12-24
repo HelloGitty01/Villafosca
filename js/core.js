@@ -171,7 +171,7 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.p
   const pv=leaf(o.dbl?w/2:w,-1),pv2=o.dbl?leaf(w/2,1):null;
   RM.doors.push({x,z,y,pivot:pv,pivot2:pv2,dir,anim:null,n:[Math.sin(rot),Math.cos(rot)]});return g;}
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
-export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){(RM.rects||(RM.rects=[])).push([x0,x1,z0,z1,h]);const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
+export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){(RM.rects||(RM.rects=[])).push([x0,x1,z0,z1,h]);if(!RM.stepK)RM.stepK=floor===Mt.boards||floor===Mt.wood?'wood':floor===Mt.floor?'marble':floor===Mt.tiles?'tile':'stone';const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
   const ws=[box(w+.6,h,t,wall,cx,h/2,z0-t/2),box(w+.6,h,t,wall,cx,h/2,z1+t/2),box(t,h,d,wall,x0-t/2,h/2,cz),box(t,h,d,wall,x1+t/2,h/2,cz)];
   if(wall.userData.panel){const [pw,ph]=wall.userData.panel,vr=Math.max(1,Math.round(h/(ph*(ph<3?2:1.35))));
