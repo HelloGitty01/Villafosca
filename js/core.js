@@ -125,6 +125,22 @@ export function box(w,h,d,m,x,y,z,f=3){const b=new THREE.Mesh(new THREE.BoxGeome
     const ry=alongX?(cz>z?0:Math.PI):(cx>x?Math.PI/2:-Math.PI/2),n=Math.max(1,Math.round(len/.95));
     for(let i=0;i<n;i++){const off=-len/2+len/n*(i+.5);prop('books',alongX?off:0,-h/2,alongX?0:off,ry,len/n,h,dep,i?[]:[b],{parent:b,hideMat:1});}}
   if((f&2)&&y-h/2<1.8)RM.cols.push([x-w/2,x+w/2,z-d/2,z+d/2]);return b;}
+// armadio: il modello 3D più due ante che, quando ne esce qualcosa, si spalancano su un interno buio
+let WN=0;
+export function wardrobe(x,z,ry,w=1.2,h=2.2,d=.7,kind){const sw=Math.abs(Math.sin(ry))>.5;
+  prop(kind||(WN++%2?'wardrobe2':'cabinet'),x,0,z,ry,w,h,d,collect(()=>box(sw?d:w,h,sw?w:d,Mt.wood,x,h/2,z)));
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
+  const ins=new THREE.Mesh(new THREE.PlaneGeometry(w-.08,h-.14),new THREE.MeshBasicMaterial({color:0x030302}));ins.position.set(0,h/2+.04,d/2+.008);ins.visible=false;g.add(ins);
+  const lv=[];for(const s of[-1,1]){const p=new THREE.Group();p.position.set(s*(w/2-.02),0,d/2+.02);g.add(p);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w/2-.03,h-.12,.03),Mt.wood);m.position.set(-s*(w/4-.01),h/2+.04,0);m.castShadow=true;p.add(m);
+    const k=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),Mt.brass);k.position.set(-s*(w/2-.1),h/2,.03);p.add(k);p.visible=false;lv.push(p);}
+  const n=[Math.sin(ry),Math.cos(ry)],c={x:x+n[0]*d/2,z:z+n[1]*d/2,n,cab:1,ins,lv,opened:0};(RM.cabs=RM.cabs||[]).push(c);return c;}
+// materasso ammuffito appoggiato in piedi contro un muro (il muro è dalla parte di +x locale)
+export function leanMattress(x,z,ry){const P=new THREE.Group();P.position.set(x,0,z);P.rotation.y=ry;add(P);
+  const g=prop('mattress',0,.95,0,0,1.9,.2,1.25,[],{parent:P});g.rotation.z=Math.PI/2-.2;
+  const c=Math.cos(ry),s=Math.sin(ry),wx=Math.abs(c)*.6+Math.abs(s)*1.3,wz=Math.abs(s)*.6+Math.abs(c)*1.3;RM.cols.push([x-wx/2,x+wx/2,z-wz/2,z+wz/2]);return P;}
+// apertura delle ante (k da 0 a 1)
+export function cabOpen(c,k){c.ins.visible=k>0;c.lv[0].visible=c.lv[1].visible=k>0;const a=1.9*(1-Math.pow(1-k,3));c.lv[0].rotation.y=-a;c.lv[1].rotation.y=a;}
 export function limb(a,b,r,m,parent){const d=b.clone().sub(a),c=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,d.length(),8),m);c.position.copy(a).add(b).multiplyScalar(.5);
   c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());c.castShadow=true;(parent||RM.group).add(c);return c;}
 export function flat(w,d,m,x,z,y=.005){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);p.rotation.x=-Math.PI/2;p.position.set(x,y,z);p.receiveShadow=true;return add(p);}
@@ -157,13 +173,23 @@ export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.p
 // stanza rettangolare: pavimento, soffitto, quattro pareti con collisioni
 export function rect(x0,x1,z0,z1,h,floor,wall,ceil=Mt.plaster){(RM.rects||(RM.rects=[])).push([x0,x1,z0,z1,h]);const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t=.3;
   box(w+.6,.2,d+.6,floor,cx,-.1,cz,0);box(w+.6,.3,d+.6,ceil,cx,h+.15,cz,1);
-  box(w+.6,h,t,wall,cx,h/2,z0-t/2);box(w+.6,h,t,wall,cx,h/2,z1+t/2);box(t,h,d,wall,x0-t/2,h/2,cz);box(t,h,d,wall,x1+t/2,h/2,cz);dress(x0,x1,z0,z1,h);}
+  const ws=[box(w+.6,h,t,wall,cx,h/2,z0-t/2),box(w+.6,h,t,wall,cx,h/2,z1+t/2),box(t,h,d,wall,x0-t/2,h/2,cz),box(t,h,d,wall,x1+t/2,h/2,cz)];
+  if(wall.userData.panel){const [pw,ph]=wall.userData.panel,vr=Math.max(1,Math.round(h/(ph*(ph<3?2:1.35))));
+    // UV in metri: il pannello si ripete lungo il muro e, in altezza, si allunga quanto basta
+    ws.forEach((b,i)=>{const len=i<2?w+.6:d,uv=b.geometry.attributes.uv;for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*len/pw,uv.getY(k)*vr);uv.needsUpdate=true;});}
+  dress(x0,x1,z0,z1,h);}
 // ---------- abbandono: ragnatele negli angoli, crepe e colature sui muri, macchie d'acqua e calcinacci per terra ----------
 function canvasT(sz,draw){const c=document.createElement('canvas');c.width=c.height=sz;draw(c.getContext('2d'),sz);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const WEB=canvasT(256,(g,S)=>{g.strokeStyle='rgba(235,235,225,.75)';g.lineWidth=1;const cx=S/2,cy=0,n=13;
   for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*S*.6,cy+Math.sin(a)*S*.6);g.stroke();}
   for(let r=10;r<S*.55;r*=1.17){g.beginPath();for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI,rr=r*(1+(Math.random()-.5)*.14),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(i)g.quadraticCurveTo(cx+Math.cos(a-.12)*rr*.9,cy+Math.sin(a-.12)*rr*.9,x,y);else g.moveTo(x,y);}g.stroke();}
   g.strokeStyle='rgba(235,235,225,.3)';for(let i=0;i<5;i++){g.beginPath();g.moveTo(Math.random()*S,Math.random()*S*.3);g.lineTo(Math.random()*S,S*(.3+Math.random()*.7));g.stroke();}});
+// ---------- pareti modulari: pannelli 3D "cotti" in texture (colore + rilievo), un pannello ogni pw metri ----------
+const WTL=new THREE.TextureLoader();
+function wallMat(n,pw,ph,tint){const c=WTL.load('tex/wall_'+n+'_c.jpg'),nm=WTL.load('tex/wall_'+n+'_n.jpg');c.colorSpace=THREE.SRGBColorSpace;
+  for(const t of[c,nm]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
+  const m=M({map:c,normalMap:nm,normalScale:new THREE.Vector2(1.1,1.1),color:tint,roughness:.82});m.userData.panel=[pw,ph];return m;}
+Mt.damask=wallMat('damask',4,4,0xa89c90);Mt.stripe=wallMat('stripe',2,2.25,0xa89a8a);Mt.carved=wallMat('carved',4,4,0xb0a090);
 const CRACK=canvasT(256,(g,S)=>{g.strokeStyle='rgba(20,14,10,.8)';const br=(x,y,a,l,w)=>{if(l<6||w<.3)return;g.lineWidth=w;g.beginPath();g.moveTo(x,y);let px=x,py=y;
     for(let k=0;k<5;k++){px+=Math.cos(a)*l/5+(Math.random()-.5)*5;py+=Math.sin(a)*l/5+(Math.random()-.5)*5;g.lineTo(px,py);}g.stroke();
     br(px,py,a+(Math.random()-.5)*.9,l*.7,w*.75);if(Math.random()<.6)br(x+(px-x)*.5,y+(py-y)*.5,a+(Math.random()<.5?-1:1)*(.5+Math.random()*.6),l*.5,w*.6);};

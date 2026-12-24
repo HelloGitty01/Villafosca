@@ -1,5 +1,5 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
-import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality,sconce} from './core.js';
+import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality,sconce,cabOpen} from './core.js';
 import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream,vigMusic} from './audio.js';
 import {H,CR,loadModels,bloodTick} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
@@ -7,6 +7,7 @@ import {loadVeg} from './veg.js';
 import {actsTick} from './atti.js';
 import {drawMap,markVisited} from './mappa.js';
 import {loadProps} from './props.js';
+import {loadMice,miceEnter,miceUpdate} from './mice.js';
 import {playVignette,hasVignette,vignetteOpen} from './vignette.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
 {
@@ -37,14 +38,15 @@ fireM.visible=false;scene.add(fireM);const fireL=new THREE.PointLight(0xff7a2a,0
 const projM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffb060}));projM.visible=false;scene.add(projM);
 
 let busy=false,cur='est',room=ROOMS.est,paused=true,alive=true,heading=.35,inv=0,t=0,onClose=null,near=null,fadeTo=0;
-let atkT=-9,atkDur=.6,combo=0,mv=null,swDone=true,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
+let held=null,rollT=-9,rollDur=.8,rollDir=0,shoveT=-9,atkT=-9,atkDur=.6,combo=0,mv=null,swDone=true,hitDone=true,proj=null,fire=null,scareEnd=0,deadT=0,lastSnap=null,phase=0,lastStep=0,nextTick=0,tickN=0,nextBeat=0,nextDrip=0,nextHowl=20,threat=false,lastShot=null,zoom=1,lookYaw=0,lookPitch=0,dragId=null,dragX=0,dragY=0,lookEnd=0;
 room.group.visible=true;H.g.position.set(0,0,35.4);heading=0;scene.fog.density=room.fog||.026;if(room.fogC){scene.fog.color.setHex(room.fogC);scene.background.setHex(room.fogC);}
 
 // ---------- interfaccia ----------
-const msg=$('msg'),hitB=$('hit');
+const msg=$('msg'),hitB=$('hit'),hintEl=$('hint'),dodgeB=$('dodge');
+G.hint=s=>{hintEl.textContent=s;hintEl.style.opacity=s?1:0;};
 const msgOpen=()=>msg.style.display==='block';
 function updHud(){$('inv').textContent=Object.keys(ITEMS).filter(k=>S.items[k]).map(k=>ITEMS[k]).join(' · ');
-  hitB.classList.toggle('have',!!S.items.poker);H.poker.visible=!!S.items.poker;}
+  hitB.classList.add('have');hitB.textContent=S.items.poker?'Colpisci':'Spingi';H.poker.visible=!!S.items.poker;}
 function refreshPicks(){for(const id in PICKS)PICKS[id].visible=!S.flags[id];}
 let choices=null,chSel=0,msgArmed=false,userPause=false,prePause=false;
 function say(text,cb,ch){msgArmed=false;msg.className='';msg.innerHTML='';msg.append(text);choices=ch||null;
@@ -101,14 +103,14 @@ function go(d){paused=true;busy=true;fadeTo=1;
   setTimeout(()=>{enter(d.to,d.x,d.z,d.h,true,d.y);fadeTo=0;setTimeout(()=>{busy=false;if(!msgOpen())paused=false;},250);},450);}
 const hemi=scene.children.find(o=>o.isHemisphereLight);
 // i Risaliti escono dalle porte della stanza in cui si svegliano
-G.roomInfo=id=>{const r=ROOMS[id];return r?{doors:r.doors,water:r.water||0,out:!!(r.outdoor||id==='est'||/^(val|ter|pom|cim|dar|sln|cas)$/.test(id))}:{};};
-G.openDoor=d=>{d.anim={t0:t};};
+G.roomInfo=id=>{const r=ROOMS[id];return r?{doors:r.doors,cabs:r.cabs||[],water:r.water||0,out:!!(r.outdoor||id==='est'||/^(val|ter|pom|cim|dar|sln|cas)$/.test(id))}:{};};
+G.openDoor=d=>{d.anim={t0:t};if(d.cab)d.opened=1;};
 // la prima volta che la spada colpisce Leopoldo, il perito capisce che non lo potrà abbattere
-G.leoHit=()=>{if(S.flags.leoHitMsg)return;S.flags.leoHitMsg=1;setTimeout(()=>G.say("La lama lo apre, e lui non cade. È Leopoldo: la Fonte lo tiene in piedi. La spada può fermarlo per qualche istante, il tempo di scappare. Non di più."),700);};
+G.leoHit=()=>{if(S.flags.leoHitMsg)return;S.flags.leoHitMsg=1;setTimeout(()=>G.say("Leopoldo crolla in ginocchio, poi a terra. Dalle ferite non esce una goccia di sangue: la Fonte lo tiene insieme. Si rialzerà. Adesso è il momento di scappare."),900);};
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}for(const c of room.cabs||[]){c.anim=null;cabOpen(c,c.opened?1:0);}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();miceEnter(room,id);scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
-  if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
+  if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&c.state!=='down'&&c.state!=='getup'&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
   armAll();S.flags['v_'+id]=1;if(room.enter)room.enter(room,first,t);snapshot();}
 function snapshot(){const P=H.g.position;
@@ -128,17 +130,32 @@ function trigger(h){if(h.door)useDoor(h);else if(h.fn)h.fn();else say(h.t);}
 function markSel(){const bs=msg.querySelectorAll('.ch button');bs.forEach((b,i)=>b.classList.toggle('sel',!G.touch&&i===chSel));}
 // Spazio: chiude i messaggi o sceglie; altrimenti, se hai la spada, colpisce
 function action(){if(msgOpen()){if(choices)pickChoice(chSel);else closeMsg();return;}
-  if(paused||!alive||!inGame())return;if(S.items.poker)strike();}
+  if(held){struggle();return;}
+  if(paused||!alive||!inGame())return;if(S.items.poker)strike();else shove();}
+// presa: un Risalito ti afferra. Premi Spazio (o Colpisci) ripetutamente per liberarti, prima che ti morda
+G.grab=c=>{if(held||t<inv||!alive||t-rollT<rollDur)return false;held={c,n:0,until:t+2.6,need:S.items.poker?5:7};c.state='grab';inv=t+99;risVoice('attack',0,0);sfx.thud();
+  G.hint(G.touch?'Ti ha afferrato! Tocca «Liberati» più volte':'Ti ha afferrato! Premi Spazio più volte per liberarti');hitB.textContent='Liberati!';return true;};
+function struggle(){if(!held)return;held.n++;sfx.slash&&sfx.thud();H.g.rotation.z=(held.n%2?.06:-.06);if(held.n>=held.need)release(true);}
+function release(free){const g=held;held=null;H.g.rotation.z=0;hitB.textContent=S.items.poker?'Colpisci':'Spingi';G.hint('');const c=g.c,C=c.g.position,P=H.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;
+  if(free){c.state='hunt';c.stun(t,1.8);move(C,dx/d*1.3,dz/d*1.3,.35,colsAt(C.y));inv=t+1;sfx.slash();}
+  else{c.state='hunt';c.atkT=t+.4;inv=t+1.6;if(H.play&&S.hp>1)H.play('hit',.8);move(P,-dx/d*1,-dz/d*1,.3,colsAt(P.y));G.damage(1);}}
+// a mani nude: una spinta (un gancio) che lo allontana e lo fa barcollare, senza ferirlo
+function shove(){if(t-shoveT<1.1||t-atkT<atkDur)return;shoveT=t;mv={k:'hook',ts:1.3,hit:.42,dmg:0,kb:1.4,p:.7,shove:1};atkT=t;hitDone=false;swDone=false;combo=0;atkDur=(H.attack&&H.attack('hook',1.3))||.6;}
+// schivata: una capriola in avanti (o all'indietro, se arretri); per un attimo non ti prendono
+function dodge(){if(paused||!alive||!inGame()||held||t-rollT<rollDur+.35)return;rollT=t;rollDur=(H.attack&&H.attack('roll',1.35))||.7;rollDir=(keys.has('ArrowDown')||keys.has('KeyS'))?-1:1;inv=Math.max(inv,t+rollDur*.8);sfx.swish(.6);}
 // la spada: tre mosse in sequenza se si colpisce a tempo (fendente, rovescio, colpo pesante dall'alto)
-const MOVES=[{k:'swA',ts:1,hit:.5,dmg:1,kb:.3,p:1.1},{k:'swB',ts:1,hit:.5,dmg:1,kb:.45,p:.9},{k:'swC',ts:1.45,hit:.6,dmg:1.5,kb:.8,p:.75}];
+const MOVES=[{k:'swA',ts:1,hit:.5,dmg:1,kb:.3,p:1.1},{k:'swB',ts:1,hit:.5,dmg:1,kb:.45,p:.9},{k:'swC',ts:1.45,hit:.6,dmg:1.5,kb:.8,p:.75,heavy:1}];
+// affondo: partendo di corsa, la lama arriva lontano e spinge indietro
+const LUNGE={k:'swD',ts:1.15,hit:.42,dmg:1.5,kb:1.1,p:.95,reach:2.9,lunge:1.5,heavy:1};let lastSpd=0;
 function strike(){if(paused||!alive||!S.items.poker)return;const e=t-atkT;if(e<atkDur*.7)return;
-  combo=e<atkDur+.5&&combo<2?combo+1:0;mv=MOVES[combo];atkT=t;hitDone=false;swDone=false;atkDur=(H.attack&&H.attack(mv.k,mv.ts))||.45;}
+  if(lastSpd>2&&!(e<atkDur+.5)){combo=-1;mv=LUNGE;}else{combo=e<atkDur+.5&&combo<2&&combo>=0?combo+1:0;mv=MOVES[combo];}atkT=t;hitDone=false;swDone=false;atkDur=(H.attack&&H.attack(mv.k,mv.ts))||.45;}
 // un Risalito muore al massimo con tre colpi; ne bastano meno se lo prendi alla giusta distanza, alle spalle, mentre barcolla o con il colpo dall'alto
-function swordHit(){const P=H.g.position,c=target(2.3,.3);if(!c)return;const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;
+function swordHit(){const P=H.g.position,c=target(mv.reach||(mv.shove?1.7:2.3),.3);if(!c)return;
+  if(mv.shove){const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;sfx.thud();c.stun(t,c.leo?.7:1.3);move(C,dx/d*mv.kb,dz/d*mv.kb,.35,colsAt(C.y));return;}const C=c.g.position,dx=C.x-P.x,dz=C.z-P.z,d=Math.hypot(dx,dz)||1;
   let dmg=mv.dmg;dmg+=d>=.75&&d<=1.6?.5:-.25;
   const ry=c.g.rotation.y;if((-Math.sin(ry))*(-dx/d)+(-Math.cos(ry))*(-dz/d)<-.2)dmg+=.75;
   if(c.state==='stun')dmg+=.25;dmg=Math.max(1,dmg);
-  const dead=c.wound(t,dmg);sfx.slash();if(!dead)move(C,dx/d*mv.kb,dz/d*mv.kb,.35,colsAt(C.y));}
+  const dead=c.wound(t,dmg,mv.heavy);sfx.slash();if(!dead)move(C,dx/d*mv.kb,dz/d*mv.kb,.35,colsAt(C.y));}
 
 // ---------- input ----------
 const inGame=()=>$('intro').style.display==='none'&&$('dead').style.display!=='flex'&&$('end').style.display!=='flex';
@@ -192,7 +209,7 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
   if(choices&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code)){if(!e.repeat){const n=choices.length,up=['ArrowUp','ArrowLeft','KeyW','KeyA'].includes(e.code);chSel=(chSel+(up?n-1:1))%n;markSel();}return;}
-  if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')strike();}keys.add(e.code);});
+  if(!e.repeat){if(['KeyE','Space','Enter'].includes(e.code))action();if(choices&&/^Digit[1-4]$/.test(e.code))pickChoice(+e.code.slice(5)-1);if(e.code==='KeyF')(held?struggle():S.items.poker?strike():shove());if(e.code==='KeyQ'||e.code==='KeyR')dodge();}keys.add(e.code);});
 addEventListener('keyup',e=>keys.delete(e.code));
 const stick=$('stick'),knob=$('knob');
 function stickMove(e){const r=stick.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/50,dy=(e.clientY-r.top-r.height/2)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
@@ -201,7 +218,7 @@ stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture
 stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e);});
 const stickEnd=e=>{if(e.pointerId!==sid)return;sid=null;jx=jy=0;knob.style.transform='';};
 stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
-for(const [b,f] of[[hitB,strike]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
+for(const [b,f] of[[hitB,action],[dodgeB,()=>dodge()]])b.addEventListener('pointerdown',e=>{e.preventDefault();resume();f();});
 msg.addEventListener('pointerdown',e=>{e.preventDefault();closeMsg();});
 const cv=renderer.domElement;
 const ptrs=new Map();let pinch=0;
@@ -227,7 +244,7 @@ async function deliver(blob,name){const f=new File([blob],name,{type:blob.type})
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 let wantShot=false,rec=null,recT0=0,recTick=0;
 function photo(){if(!inGame())return;wantShot=true;sfx.pick();const fl=$('flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),60);}
-function grab(){wantShot=false;renderer.domElement.toBlob(b=>{if(b)deliver(b,'villafosca-'+stamp()+'.png');},'image/png');}
+function grabShot(){wantShot=false;renderer.domElement.toBlob(b=>{if(b)deliver(b,'villafosca-'+stamp()+'.png');},'image/png');}
 function video(){if(rec){rec.stop();return;}if(!inGame()||!window.MediaRecorder)return say('Questo browser non permette di registrare video.');
   const st=renderer.domElement.captureStream(30),as=audioStream();if(as)as.getAudioTracks().forEach(tr=>st.addTrack(tr));
   const mt=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
@@ -244,7 +261,7 @@ Promise.all([loadModels(p=>{$('ld').textContent='Caricamento dei modelli… '+Ma
   loadVeg().then(()=>ROOMS.est.plantTrees(ROOMS.est))])
   .finally(()=>{$('ld').textContent='';$('go').disabled=false;if(saved)$('cont').style.display='inline-block';
     // gli arredi arrivano dopo, mentre si gioca: fino ad allora restano i pezzi disegnati
-    loadProps().catch(e=>console.warn('Arredi non caricati',e));});
+    loadProps().catch(e=>console.warn('Arredi non caricati',e)).then(()=>loadMice()).then(()=>miceEnter(room,cur)).catch(e=>console.warn('Topi non caricati',e));});
 $('go').addEventListener('click',()=>{if(inMenu){try{localStorage.removeItem(KEY);sessionStorage.setItem('vfNew','1');}catch(e){}location.reload();return;}inMenu=true;startAudio();themeStop();nextGhost=t+40+R()*40;S.docs=['incarico'];updHud();$('intro').style.display='none';paused=false;S.flags.v_est=1;armAll();snapshot();
   say("Valli di Malacqua, 14 novembre 1924. Il Demanio mi ha mandato a fare l'inventario di Villafosca, la villa dei conti Fosca, disabitata da ventisette anni: da quando i due fratelli sparirono nella palude. Il vetturino mi ha lasciato al cancello ed è ripartito senza aspettare la mancia. È notte, e la nebbia sale dalle valli.",()=>{room.enter(room,true,t);roomName();});});
 $('cont').addEventListener('click',()=>{startAudio();themeStop();hold(false);inMenu=true;$('intro').style.display='none';restore(saved);});
@@ -274,7 +291,10 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   let spd=0;
   if(jh!==null&&!paused&&alive){let d=jh-heading;d=Math.atan2(Math.sin(d),Math.cos(d));heading+=Math.sign(d)*Math.min(Math.abs(d),9*dt);if(Math.abs(d)>1.2)fwd*=.15;}
   turnV+=((paused||!alive?0:turn*2.4)-turnV)*Math.min(1,dt*(turn?7:10));
-  if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();if(t-atkT<atkDur*.85)spd=0;
+  if(!paused&&alive){heading+=turnV*dt;spd=fwd>0?fwd*(run?3:1.6):fwd*.9;if(S.hp<2)spd*=.75;if(room.slow)spd*=room.slow();if(t-atkT<atkDur*.85)spd=0;if(held)spd=0,turnV=0;
+    if(t-rollT<rollDur){const k=(t-rollT)/rollDur;spd=rollDir*(k<.75?3.4:1.2);}
+    else if(mv===LUNGE&&t-atkT<atkDur*.45)spd=mv.lunge/(atkDur*.45);
+    lastSpd=spd;
     move(P,-Math.sin(heading)*spd*dt,-Math.cos(heading)*spd*dt,.3,colsAt(P.y));if(room.ground)P.y=room.ground(P.x,P.z,P.y);}
   // rete di sicurezza: se per qualunque motivo il perito si trova fuori dalle pareti della stanza, torna all'ultimo punto valido
   if(room.rects&&room.rects.length&&!room.ground){const inside=room.rects.some(q=>P.x>q[0]-.05&&P.x<q[1]+.05&&P.z>q[2]-.05&&P.z<q[3]+.05);
@@ -322,9 +342,11 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   // luce: niente lanterna. Ogni stanza ha la sua penombra; attorno al perito resta solo il chiarore che serve a vedere dove si mette i piedi
   const scared=t<scareEnd;
   if(room.sconces)room.sconces.forEach((c,i)=>{const f=(.93+.04*Math.sin(t*9+i*2)+.03*Math.sin(t*23+i))*(R()<.004?.3:1)*(scared?.5+.5*R():1);c.l.intensity=c.b*f;c.m.material.emissiveIntensity=1.6*f;});
+  for(const c of room.cabs||[])if(c.anim){const k=Math.min(1,(t-c.anim.t0)/.55);cabOpen(c,k);if(k>=1)c.anim=null;}
   for(const d of room.doors)if(d.anim){const k=Math.min(1,(t-d.anim.t0)/.6),a=d.anim.shake?Math.sin(k*Math.PI*6)*.03*(1-k):-1.35*d.dir*(1-Math.pow(1-k,3));d.pivot.rotation.y=a;if(d.pivot2)d.pivot2.rotation.y=-a;if(d.anim.shake&&k>=1)d.anim=null;}
   for(const c of room.flick){c.l.intensity=c.b*(.8+.2*Math.sin(t*11+c.l.position.x)+.1*R());c.f.scale.x=1+.15*Math.sin(t*13);}
   if(room.update)room.update(room,dt,t,{paused,threat,P});
+  miceUpdate(dt,t,P,room,paused);
   // suoni d'ambiente
   if(t>nextTick){if(room.amb&&room.amb.tick)sfx.tick(tickN++%2);nextTick=Math.ceil(t);}
   if(room.amb&&room.amb.drip&&t>nextDrip){sfx.drip();nextDrip=t+1.2+R()*4;}
@@ -342,6 +364,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
       fireL.position.set(fire.x,y0+.7,fire.z);fireL.intensity=(4+Math.sin(t*23)+R()*.6)*k;
       for(const c of CR)if(c.room===cur&&c.active&&Math.hypot(c.g.position.x-fire.x,c.g.position.z-fire.z)<1.1)c.ignite();}}
   // Risaliti
+  if(held&&!paused){if(t>held.until||!alive)release(false);else{const C=held.c.g.position;H.g.rotation.z=Math.sin(t*30)*.03;}}
   let dist=99;threat=false;
   for(const c of CR){const d=c.update(dt,t,{cur,P,moving:Math.abs(spd)>.1,running:Math.abs(spd)>2.2,colsFor:colsAt,ground:room.ground&&room.ground.bind(room),route:room.route&&room.route.bind(room),paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
   setGrowl(threat?Math.max(0,1-dist/9)*.3:0);
@@ -353,7 +376,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   // presenze: quando il protagonista è solo, ogni tanto un respiro nel buio
   if(!threat&&!paused&&alive&&t>nextGhost){if(nextGhost)ghost();nextGhost=t+55+R()*70;}
   setMusic(threat&&alive?(dist<4?1:.7):0);musicUpdate();
-  hitB.classList.toggle('ctx',threat&&alive&&dist<4.5);
+  hitB.classList.toggle('ctx',(threat&&alive&&dist<4.5)||!!held);dodgeB.classList.toggle('ctx',threat&&alive&&dist<6&&!held);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
   fxUpdate(paused?0:dt);if(!paused)bloodTick(dt,cur);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();vigTick();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
   {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
@@ -365,7 +388,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   if(!paused&&alive&&!busy){let hit=null,best=99;for(const h of room.H){const d=Math.hypot(P.x-h.x,P.z-h.z);if(d>h.r+.4){fired.delete(h);continue;}
       if(d<h.r&&d<best&&!fired.has(h)&&!(h.on&&!h.on())&&(h.lvl||0)===(P.y>1.5?1:0)){best=d;hit=h;}}
     if(hit){fired.add(hit);trigger(hit);}}
-  u.uTime.value=t;composer.render();if(wantShot)grab();});
+  u.uTime.value=t;composer.render();if(wantShot)grabShot();});
 // ---------- app installabile: icona sul telefono, schermo intero, funziona anche offline ----------
 {const ib=$('inst');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});

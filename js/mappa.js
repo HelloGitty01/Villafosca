@@ -10,7 +10,7 @@ const PLAN={
     cuc:[4,-6,10,8],dis:[14,-6,4,5],lav:[14,-1.6,6.4,6],ball:[-28,1,12,8.75],acq:[-28,-4,12,5],ser:[-28,-12,12,8]}},
   sopra:{title:'Piano superiore',out:OUT.slice(0,2).concat([OUT[4]]),rooms:{bal:[-6.3,2,12.6,4.6],cam:[-7,-6,8,8],nin:[1,-6,8,8],spe:[-16,2,10,12],leo:[-16,-6,9,8],
     bag:[9,-6,5,8],gua:[6,2,8,7],tor:[-20.5,9.75,4.5,4.5],aut:[-22,3,6,6.75],spi:[-28,3,6,6.75],tea:[-28,-4,8,7],cmr:[-20,-4,4,7]}},
-  soffitta:{title:'Soffitta',out:[OUT[0]],rooms:{sof:[-8,0,14,8]}},
+  soffitta:{title:'Soffitta',out:[OUT[0]],rooms:{sof:[0,0,14,8]}},
   sotto:{title:'Sotterranei',out:[],rooms:{can:[7,3.3,10,12],ghi:[17,6,5,6],gal:[9.5,15.3,5,12],poz:[10,27.3,4,4],vil:[2,31.3,20,10],pal:[7,41.3,10,8],san:[7.5,49.3,9,9]}},
   valli:{title:'Le valli, fuori dal muro del parco',out:[],rooms:{val:[-4,-4,8,8],ter:[-4,-14,8,6],pom:[-15,-12,7,6],cim:[8,-4,8,8],dar:[-16,-3,7,6],sln:[-27,-12,8,7],cas:[-27,-3,7,6],far:[-26,6,5,5]}}};
 const DOORS=[['bal','spe'],['bal','gua'],['spe','leo'],['spe','tor'],['gua','bag'],['gua','sof'],['tor','aut'],['aut','spi'],['aut','tea'],['tea','cmr'],['cmr','ball'],['ball','acq'],['acq','ser'],['ser','val'],

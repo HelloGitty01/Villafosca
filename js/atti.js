@@ -1,7 +1,13 @@
 // Villafosca - atti dal secondo al sesto: piano nobile, ala chiusa, valli, sotterranei, grotta della Fonte.
 // Le stanze nuove stanno sulla pianta della villa (js/mappa.js): ogni stanza ha un rettangolo [X0,Y0,larghezza,profondità]
 // in metri, la sua scena è centrata su quel rettangolo e le porte si calcolano dal punto della parete in comune.
-import {THREE,V,R,S,G,M,Mt,T,box,limb,flat,cyl,light,table,chair,door,rect,frame,pick,flask,cobweb,rubble,prop,collect} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,Q,box,limb,flat,cyl,light,table,chair,door,rect,frame,pick,flask,cobweb,rubble,prop,collect,wardrobe,leanMattress} from './core.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+const MIR={busy:0};
+let saltT=null;const SALT=()=>{if(saltT)return saltT;const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,64,20,32,64,80);gr.addColorStop(0,'rgba(210,214,206,0)');gr.addColorStop(.6,'rgba(210,214,206,.08)');gr.addColorStop(1,'rgba(200,204,196,.55)');g.fillStyle=gr;g.fillRect(0,0,64,128);
+  for(let i=0;i<260;i++){g.fillStyle='rgba(220,222,214,'+(Math.random()*.25)+')';g.fillRect(Math.random()*64,Math.random()*128,1,1);}
+  return saltT=new THREE.CanvasTexture(c);};
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {ROOMS,DOCS,DEDUZ,RIS,D} from './rooms.js';
@@ -82,7 +88,7 @@ const mkR=(room,x,z,o={})=>{const c=new Risalito(room,x,z,o);Object.assign(c,o);
 const DANCE=[[-2,1],[2,1],[-2,-1.6],[2,-1.6]].map(([x,z],i)=>mkR('ball',x,z,{beh:'dance',ph:i*1.6,speed:1.5}));
 const COMICI=[[-1.5,-1.6],[1.2,-2.6],[0,-3]].map(([x,z])=>mkR('tea',x,z,{beh:'statue'}));
 const SALIN=[[-3,1],[2.5,-1],[0,2.5]].map(([x,z])=>mkR('ser',x,z,{beh:'blind',speed:1.4}));
-const OTHERS={aut:mkR('aut',-1.5,-2,{beh:'still'}),acq:mkR('acq',3.5,-.8,{beh:'still'}),bag:mkR('bag',0,-2.6,{speed:1.4}),
+const OTHERS={aut:mkR('aut',1.2,-2,{beh:'still'}),acq:mkR('acq',3.5,-.8,{beh:'still'}),bag:mkR('bag',0,-2.6,{speed:1.4}),
   ter:mkR('ter',3,2,{speed:1.3}),pom1:mkR('pom',-3,-2,{speed:1}),pom2:mkR('pom',3,-3,{speed:1}),pom3:mkR('pom',0,3,{speed:1}),
   cas1:mkR('cas',-2,-2,{speed:1.6}),cas2:mkR('cas',2.5,1,{speed:1.6}),sln1:mkR('sln',-6,-3,{beh:'blind',speed:1.4}),sln2:mkR('sln',5,4,{beh:'blind',speed:1.4}),
   ghi:mkR('ghi',0,-1.5,{speed:1.2}),vil1:mkR('vil',-4,2,{beh:'still'}),vil2:mkR('vil',3,-3,{beh:'still'}),vil3:mkR('vil',5,4,{beh:'still'}),
@@ -104,22 +110,29 @@ G.beh=(c,dt,t,ctx,dist)=>{const C=c.g.position,P=ctx.P;
 
 // ---------- ATTO SECONDO: il piano nobile ----------
 const grimDoorOpen=()=>S.items.grim;
-mk('spe',{name:'Sala degli specchi',h:5,floor:Mt.floor,wall:Mt.paperRed,
+mk('spe',{name:'Sala degli specchi',h:5,floor:Mt.floor,wall:Mt.damask,
   props(r,w,d,h){const mm=M({color:0x9aa6a8,roughness:.05,metalness:.95});
-    for(const [x,z,ry] of[[-4.97,-2,PI/2],[-4.97,2.5,PI/2],[4.97,1,-PI/2],[0,5.97,PI],[-2.5,-5.97,0],[2.5,-5.97,0]]){const g=new THREE.Group();g.position.set(x,2,z);g.rotation.y=ry;add(r,g);
-      const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.6,.08),Mt.brass);g.add(fr);const m=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),mm);m.position.z=.05;g.add(m);}
-    r.ghost=add(r,new THREE.Group());r.ghost.position.set(-4.85,.2,2.5);r.ghost.rotation.y=PI/2;const gm=new THREE.MeshBasicMaterial({color:0x9ab0a0,transparent:true,opacity:.0});
+    // specchi veri: riflettono il perito, i Risaliti e la stanza. Risoluzione bassa e un solo livello di riflesso, per i telefoni
+    const res=Q.level>=2?512:256;
+    for(const [x,z,ry] of[[-4.97,-2,PI/2],[-4.97,2.1,PI/2],[4.97,1,-PI/2],[0,5.97,PI],[-2.5,-5.97,0],[2.5,-5.97,0]]){const g=new THREE.Group();g.position.set(x,2,z);g.rotation.y=ry;add(r,g);
+      const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.6,.08),Mt.brass);g.add(fr);
+      const m=new Reflector(new THREE.PlaneGeometry(1.3,2.4),{textureWidth:res/2,textureHeight:res,color:0x9aa2a2,clipBias:.003});m.position.z=.05;g.add(m);
+      const ob=m.onBeforeRender;m.onBeforeRender=function(...a){if(MIR.busy)return;MIR.busy=1;try{ob.apply(this,a);}finally{MIR.busy=0;}};
+      // velo di sale sul bordo
+      const v=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),new THREE.MeshBasicMaterial({map:SALT(),transparent:true,depthWrite:false}));v.position.z=.052;g.add(v);}
+    r.ghost=add(r,new THREE.Group());r.ghost.position.set(-4.2,.2,2.1);r.ghost.rotation.y=PI/2;const gm=new THREE.MeshBasicMaterial({color:0x9ab0a0,transparent:true,opacity:.0});
     const b=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,8),gm);b.position.y=.9;r.ghost.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),gm);hd.position.y=1.8;r.ghost.add(hd);r.gm=gm;
     for(let i=0;i<5;i++)cyl(.04,.04,.25,Mt.brass,-3+i*1.5,4.6,0,false,6);rubble(3,3,6,.5);},
   update(r,dt){r.gm.opacity=Math.max(0,r.gm.opacity-dt*.5);},
   lights:[[0,0,3.4]],
-  hs:r=>[{x:-3.9,z:2.5,r:1,on:()=>!S.flags.specchio,fn:()=>{S.flags.specchio=1;r.gm.opacity=.75;G.scare(1.2);sfx.thud();G.say("Nello specchio, dietro la tua spalla, c'è una figura bagnata che ti guarda. Ti giri: la stanza è vuota. Nello specchio, la figura è ancora lì, e ora è più vicina.");}},
+  hs:r=>[{x:-3.9,z:2.1,r:1,on:()=>!S.flags.specchio,fn:()=>{S.flags.specchio=1;r.gm.opacity=.75;G.scare(1.2);sfx.thud();G.say("Nello specchio, dietro la tua spalla, c'è una figura bagnata che ti guarda. Ti giri: la stanza è vuota. Nello specchio, la figura è ancora lì, e ora è più vicina.");}},
     {x:0,z:4.8,r:1,t:"Tutti gli specchi sono velati di sale, tranne uno, pulito di recente, a altezza d'uomo. Come se qualcuno ci si guardasse ogni notte."}]});
-mk('leo',{name:'Camera di Leopoldo',h:4.6,floor:Mt.boards,wall:Mt.paper,
+mk('leo',{name:'Camera di Leopoldo',h:4.6,floor:Mt.boards,wall:Mt.stripe,
   props(r){prop('bedPlain',-2.5,0,-2.3,0,2.1,1.2,2.4,collect(()=>{box(2,.5,2.3,Mt.wood,-2.5,.25,-2.3);box(1.9,.25,2.2,M({color:0x5a5a50,roughness:1}),-2.5,.62,-2.3,1);}));
     table(2.4,-2.6,1.2,.7);for(let i=0;i<6;i++)cyl(.04,.05,.16,M({color:0x3a5a4a,roughness:.1,transparent:true,opacity:.7}),2+i*.15,.88,-2.6,false,8);
     cyl(.45,.35,.25,M({color:0xb8b2a0,roughness:.6}),.6,.45,1.4,true,16);flat(.7,.7,M({color:0xe0ddd0,roughness:1}),.6,1.4,.58).geometry=new THREE.CircleGeometry(.38,16);
-    prop('cabinet',4,0,1.5,-Math.PI/2,1.2,2,.8,collect(()=>box(.8,2,1.2,Mt.wood,4,1,1.5)));r.key=pick('kNursery',add(r,new THREE.Group()));r.key.position.set(2.8,.86,-2.4);limb(V(0,0,0),V(.12,0,0),.012,Mt.brass,r.key);
+    wardrobe(4.08,1.5,-PI/2,1.2,2.1,.8);r.key=pick('kNursery',add(r,new THREE.Group()));r.key.position.set(2.8,.86,-2.4);limb(V(0,0,0),V(.12,0,0),.012,Mt.brass,r.key);
+    prop('mattress',-2.5,.42,-2.3,PI/2,2.15,.2,1.75,[]);prop('armchair',-3.9,0,2.4,PI/2,.62,.86,.66,collect(()=>box(.66,.86,.62,Mt.wood,-3.9,.43,2.4)));
     frame(-4.46,2.6,1.2,PI/2,T.portrait,.8,1);},
   hs:()=>[{x:.6,z:1.4,r:1.1,fn:()=>G.read('catino')},
     {x:2.4,z:-1.9,r:1,fn:()=>{if(!S.items.kNursery){G.give('kNursery');G.say("Ricette, flaconi vuoti di laudano e, sotto un fazzoletto, una chiave piccola con un nastro azzurro sbiadito: «nursery».");}else G.say("Flaconi vuoti. Il medico gli dava pochi mesi; lui ne ha vissuti ventisette, in un certo senso.");}},
@@ -131,34 +144,39 @@ mk('nin',{name:'Nursery',h:4.4,floor:Mt.boards,wall:M({color:0x8a9a90,roughness:
     for(let i=0;i<5;i++){const t=add(r,new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.16),M({color:[0x8a3a2a,0x3a5a8a,0x8a7a2a][i%3]})));t.position.set(-3+i*.3,.08,2.5+R()*.4);t.rotation.y=R()*3;}
     cobweb(-3.6,3.9,-3.6,PI/4,1.2);
     // il lettino di ferro della bambinaia, contro la parete
-    prop('bedIron',-2.9,0,-2.4,0,.95,1.2,2,[]);r.cols.push([-3.4,-2.4,-3.4,-1.4]);},
+    prop('bedIron',-2.9,0,-2.4,0,.95,1.2,2,[]);r.cols.push([-3.4,-2.4,-3.4,-1.4]);prop('mattress',-2.9,.42,-2.4,PI/2,1.85,.18,.85,[]);
+    prop('dresser2',3.68,0,1.2,-PI/2,1.45,.64,.6,collect(()=>box(.6,.64,1.45,Mt.wood,3.68,.32,1.2)));},
   update(r,dt,t){r.cradle.rotation.z=Math.sin(t*1.6)*.12;},
   enter(r,first){if(first)setTimeout(()=>sfx.piano(),600);},
   hs:()=>[{x:0,z:-.7,r:1.1,fn:()=>{if(!S.items.kBaule){G.give('kBaule');G.say("La culla dondola da sola. Dentro, sul cuscino umido, c'è una chiave di ferro con un cartellino: «baule di O.».");}else G.say("La culla continua a dondolare. Nessuno la tocca.");}},
     {x:2.8,z:-2.7,r:1,fn:()=>{if(!S.items.carillon){G.give('carillon');sfx.piano();G.say("Un carillon. Giri la chiavetta e suona un minuetto: la stessa musica del «Ballo della Marea» sullo spartito della sala della musica. Lo prendi.");}else G.say("Il carillon è con te.");}}]});
 mk('bag',{name:'Bagno padronale',h:4.2,floor:Mt.tiles,wall:Mt.tiles,
-  props(r){box(1.1,.6,2.2,M({color:0xdcd8cc,roughness:.3}),0,.3,-2.4);r.tub=flat(.9,2,Mt.water,0,-2.4,S.flags.vasca?.08:.58);
-    for(const [x,z] of[[-.45,-1.4],[.45,-1.4],[-.45,-3.4],[.45,-3.4]])cyl(.05,.07,.1,Mt.brass,x,.05,z,false,6);box(.6,.9,.4,M({color:0xdcd8cc,roughness:.3}),1.9,.45,2.5);},
+  props(r){prop('tub',0,0,-2.4,PI/2,2.2,.68,1.1,collect(()=>{box(1.1,.6,2.2,M({color:0xdcd8cc,roughness:.3}),0,.3,-2.4);for(const [x,z] of[[-.45,-1.4],[.45,-1.4],[-.45,-3.4],[.45,-3.4]])cyl(.05,.07,.1,Mt.brass,x,.05,z,false,6);}));
+    r.tub=flat(.86,1.9,Mt.water,0,-2.4,S.flags.vasca?.08:.58);
+    prop('sinkB',1.7,0,3.72,PI,.62,1.07,.45,collect(()=>box(.6,.9,.4,M({color:0xdcd8cc,roughness:.3}),1.7,.45,3.72)));wardrobe(-2.17,1.2,PI/2,1,2,.6);},
   update(r,dt){const w=S.flags.vasca?.08:.58;r.tub.position.y+=(w-r.tub.position.y)*Math.min(1,dt*.6);},
   hs:()=>[{x:0,z:-1,r:1.1,fn:()=>{if(S.flags.vasca)return G.say("La vasca è vuota. Sul fondo, un alone di sale a forma di corpo.");
     G.ask("La vasca è piena fino all'orlo di acqua torbida. In superficie salgono bolle, piano. Qualcosa respira, là sotto.",[{l:'Togli il tappo',f:()=>{S.flags.vasca=1;sfx.splash();G.scare(1);
       G.say("Tiri la catenella. L'acqua scende gorgogliando e con lei scende qualcosa di scuro, che si stringe nello scarico come un'anguilla. Sul fondo resta un foglio arrotolato in tela cerata.",()=>{G.read('reg1766');setTimeout(()=>RIS.bag.wake(),2500);});}},{l:'Lascia stare'}]);}}]});
-mk('gua',{name:'Guardaroba',h:4.2,floor:Mt.boards,wall:Mt.paper,
-  props(r){for(const z of[-2.6,-1,.6])box(.6,2.4,1.4,Mt.wood,-3.6,1.2,z);for(let i=0;i<5;i++){const m=add(r,new THREE.Group());m.position.set(3.2,0,-2.6+i*1.1);
+mk('gua',{name:'Guardaroba',h:4.2,floor:Mt.boards,wall:Mt.carved,
+  props(r){for(const z of[-2.78,.45,1.92])wardrobe(-3.66,z,PI/2,1.4,2.4,.6);for(let i=0;i<5;i++){const m=add(r,new THREE.Group());m.position.set(3.2,0,-2.6+i*1.1);
       const b=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,1,8),M({color:[0x3a2a4a,0x5a1a1a,0x2a3a2a,0x6a5a3a,0x1a1a2a][i],roughness:.8}));b.position.y=1.2;m.add(b);
       const p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,6),Mt.wood);p.position.y=.6;m.add(p);}
     box(.9,.08,.9,Mt.wood,0,3.9,-1.8,0);limb(V(-.3,0,-1.8),V(-.3,3.9,-1.8),.03,Mt.wood);limb(V(.3,0,-1.8),V(.3,3.9,-1.8),.03,Mt.wood);for(let y=.3;y<3.9;y+=.4)limb(V(-.3,y,-1.8),V(.3,y,-1.8),.02,Mt.wood);},
   hs:()=>[{x:3,z:.6,r:1,fn:()=>{if(!S.items.marsina){G.give('marsina');G.say("Abiti da sera del Settecento, mangiati dalle tarme. Una marsina di velluto è intatta, profumata di cipria. La indossi sopra la giacca: ti sta a pennello, come se ti aspettasse.");}else G.say("Manichini senza testa, in fila, come ospiti in attesa di entrare.");}},
-    D(0,-1.3,'sof',0,3,PI,{r:.9,label:'Sali',open:"Una scala a pioli porta a una botola nel soffitto: la soffitta."})]});
+    D(0,-1.3,'sof',3,.5,PI,{r:.9,label:'Sali',open:"Una scala a pioli porta a una botola nel soffitto: la soffitta."})]});
 ROOMS.sof={name:'Soffitta',
   build(r){const w=14,d=8;rect(-w/2,w/2,-d/2,d/2,3.2,Mt.boards,Mt.boards,Mt.wood);
     for(let x=-6;x<=6;x+=2)box(.2,.2,8,Mt.wood,x,3,0,0);
     for(const [x,z] of[[-4,-2.5],[-1.5,2.6],[2.5,-2.8],[5,2]])box(1,.7,.6,Mt.wood,x,.35,z);
-    for(const [x,z] of[[-5.5,1.5],[1,-1.5],[4,.5]]){const m=add(r,new THREE.Group());m.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,.9,8),M({color:0xb8ac90,roughness:1}));b.position.y=1.1;m.add(b);const p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.1,6),Mt.wood);p.position.y=.55;m.add(p);}
+    for(const [x,z] of[[-5.5,1.5],[1,-1.5],[5.2,-1.2]]){const m=add(r,new THREE.Group());m.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,.9,8),M({color:0xb8ac90,roughness:1}));b.position.y=1.1;m.add(b);const p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.1,6),Mt.wood);p.position.y=.55;m.add(p);}
     box(1.4,.8,.8,M({color:0x3a2416,roughness:.7}),0,.4,-3.2);box(1.46,.08,.86,Mt.brass,0,.8,-3.2,0);
-    cobweb(-6.6,2.8,-3.6,PI/4,1.3);cobweb(6.6,2.8,3.6,-3*PI/4,1.3);light(0x6a7890,2,12,0,2.6,0);r.oil=flask('oilSof',5,2,.7);},
+    prop('dresser',-3.2,0,3.6,PI,1,.66,.5,collect(()=>box(1,.66,.5,Mt.wood,-3.2,.33,3.6)));leanMattress(-6.65,-1.2,PI);
+    cobweb(-6.6,2.8,-3.6,PI/4,1.3);cobweb(6.6,2.8,3.6,-3*PI/4,1.3);light(0x6a7890,2,12,0,2.6,0);r.oil=flask('oilSof',5,2,.7);
+    // la botola sopra la scala a pioli del guardaroba
+    box(1,.04,1,Mt.black,3,.02,-.3,0);for(const s of[-1,1])box(.06,.06,1.1,Mt.wood,3+s*.53,.03,-.3,0);},
   shots:[{in:(x)=>x<0,p:[5.5,2.7,3.4],t:[-2,.5,-2]},{in:()=>true,p:[-5.5,2.7,3.4],t:[2,.5,-2]}],
-  get hs(){return[D(0,3.3,'gua',.3,-1,0,{r:.9,label:'Scendi'}),
+  get hs(){return[D(3,-.3,'gua',.3,-1,0,{r:.9,label:'Scendi'}),
     {x:0,z:-2.4,r:1.1,fn:()=>{if(S.flags.leoAwake)return G.say("Il baule di Ottavio è aperto. Il doppiofondo è vuoto.");if(!S.items.kBaule)return G.say("Un baule col monogramma O.F. È chiuso a chiave.");
       G.say("La chiave della culla entra nel baule di Ottavio. Sotto vestiti di un altro secolo, un doppiofondo; dentro, un volume rilegato in pelle.",()=>G.read('manoscritto',()=>{S.flags.leoAwake=1;S.flags.atto2end=1;G.scare(2);sfx.rumble();
         setTimeout(()=>G.say("Da qualche parte sotto di te una porta sbatte. Poi dei passi: non trascinati, come quelli degli altri. Passi decisi, che salgono le scale."),600);}));}},
@@ -181,15 +199,15 @@ ROOMS.cam.name='Camera di Ettore';
 
 // ---------- ATTO TERZO: l'ala chiusa ----------
 mk('aut',{name:'Sala degli automi',h:4.4,floor:Mt.floor,wall:Mt.paperRed,
-  props(r){for(const [x,z] of[[1.8,1.8],[-2,1.2],[2.2,-1.6]]){const g=add(r,new THREE.Group());g.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,1,8),M({color:0x7a6a4a,roughness:.5,metalness:.5}));b.position.y=1.1;g.add(b);const p=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,.5),Mt.wood);p.position.y=.3;g.add(p);}
-    box(1.2,.8,.6,Mt.wood,-1.5,.4,-2.8);},
+  props(r){for(const [x,z] of[[1.8,1.8],[-2,1.2],[-2.3,-.5]]){const g=add(r,new THREE.Group());g.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,1,8),M({color:0x7a6a4a,roughness:.5,metalness:.5}));b.position.y=1.1;g.add(b);const p=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,.5),Mt.wood);p.position.y=.3;g.add(p);}
+    box(1.2,.8,.6,Mt.wood,1.2,.4,-2.8);},
   enter(r,first){if(first)G.card('Atto terzo',"L'ala chiusa");},
-  hs:()=>[{x:-1.5,z:-1.4,r:1.1,fn:()=>{if(S.docs.includes('reg1781'))return G.say("L'automa è fermo, la mano aperta e vuota.");
+  hs:()=>[{x:1.2,z:-1.4,r:1.1,fn:()=>{if(S.docs.includes('reg1781'))return G.say("L'automa è fermo, la mano aperta e vuota.");
     G.ask("Un automa in livrea, alto quanto un uomo, gira la testa verso di te con uno scatto. In mano stringe un foglio. Il meccanismo ticchetta.",[{l:"Blocca il meccanismo con la spada",f:()=>{if(!S.items.poker){G.damage(1);return G.say("Ci provi a mani nude: le ruote dentate ti mordono le dita.");}
       sfx.clank();G.say("Infili la lama tra le ruote dentate. Il ticchettio si strozza; la mano si apre e il foglio cade.",()=>G.read('reg1781'));}},{l:'Lascia stare'}]);}}]});
-mk('spi',{name:'Stanza della spinetta',h:4.4,floor:Mt.boards,wall:Mt.paper,
+mk('spi',{name:'Stanza della spinetta',h:4.4,floor:Mt.boards,wall:Mt.stripe,
   props(r){box(1.4,.25,.6,M({color:0x5a3a22,roughness:.35}),0,.85,-2.4);for(const x of[-.6,.6])cyl(.04,.05,.7,Mt.wood,x,.35,-2.4,false,6);box(1.2,.03,.18,M({color:0xd8d0bc}),0,.99,-2.2,0);
-    chair(0,-1.4,PI);rubble(2,2,5,.4);},
+    chair(0,-1.4,PI);rubble(2,2,5,.4);prop('cupboard',-2.6,0,-1.8,PI/2,.98,1.7,.75,collect(()=>box(.75,1.7,.98,Mt.wood,-2.6,.85,-1.8)));},
   hs:()=>[{x:0,z:-1.5,r:1,fn:()=>{S.flags.spinetta=1;sfx.piano();
     G.say("Sfiori i tasti e la spinetta suona da sola quattro note, sempre le stesse. Sul rullo di carta forato qualcuno ha scritto, sotto ogni nota, una lettera: I — N — E — S.",()=>{if(S.docs.includes('lapide')&&!S.flags.nomeInes){S.flags.nomeInes=1;G.say("Ines. La Sposa della lapide cancellata.");}});}}]});
 mk('tea',{name:'Teatrino',h:5.5,floor:Mt.boards,wall:M({color:0x4a1a1a,roughness:.9}),
@@ -201,27 +219,27 @@ mk('tea',{name:'Teatrino',h:5.5,floor:Mt.boards,wall:M({color:0x4a1a1a,roughness
   hs:()=>[{x:2.5,z:-1,r:1,t:"Le maschere sono di cuoio vero. Sotto, la pelle è bianca di sale."}]});
 mk('cmr',{name:'Camerini',h:4,floor:Mt.boards,wall:Mt.paper,
   props(r){for(const z of[-1.8,1])box(.6,.8,1.4,Mt.wood,1.6,.4,z);for(const z of[-1.8,1]){const m=add(r,new THREE.Mesh(new THREE.PlaneGeometry(.6,.8),M({color:0x9aa6a8,roughness:.05,metalness:.9})));m.position.set(1.97,1.4,z);m.rotation.y=-PI/2;}
-    box(1,.1,1.2,Mt.wood,-1.2,2.4,-3.1,0);},
+    box(1,.04,1.3,Mt.black,-1.2,.02,2.7,0);for(const s of[-1,1])limb(V(-1.2+s*.55,0,2.05),V(-1.2+s*.55,1,2.05),.025,Mt.wood);box(1.2,.06,.06,Mt.wood,-1.2,1,2.05,0);},
   hs:()=>[{x:1.1,z:-1.8,r:1,fn:()=>G.read('reg1773')},
-    D(-1.2,-2.9,'ball',-4.6,3.4,PI,{r:.9,label:'Scendi',open:"Una scala di servizio scende al piano di sotto. Da laggiù arriva musica: un clavicembalo."})]});
-mk('ball',{name:'Sala da ballo',h:7,floor:Mt.floor,wall:Mt.paperRed,water:.1,amb:{drip:1},
+    D(-1.2,2.2,'ball',2.8,-2.6,PI,{r:.9,label:'Scendi',open:"Una scala di servizio scende al piano di sotto. Da laggiù arriva musica: un clavicembalo."})]});
+mk('ball',{name:'Sala da ballo',h:7,floor:Mt.floor,wall:Mt.damask,water:.1,amb:{drip:1},
   props(r){flat(12,8.75,Mt.water,0,0,.1);for(const x of[-3,3]){const ch=add(r,new THREE.Group());ch.position.set(x,5.6,0);for(let i=0;i<8;i++){const a=i/8*PI*2;const c=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.25,6),Mt.brass);c.position.set(Math.cos(a)*.6,0,Math.sin(a)*.6);ch.add(c);}
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.6,.03,6,24),Mt.brass);ring.rotation.x=PI/2;ch.add(ring);}
     box(1.6,1,.8,M({color:0x2a1a10,roughness:.3}),4.6,.5,3.4);r.lid=box(1.5,.04,.7,M({color:0x2a1a10}),4.6,1.2,3.3,0);r.lid.rotation.x=-.6;},
   update(r,dt,t){const was=G.music;G.music=(t%12)<8;if(was&&!G.music)sfx.clank();if(!was&&G.music)sfx.piano();},
   enter(r,first){if(first)G.say("Il pavimento è sommerso di un palmo d'acqua. Al centro, coppie di invitati in parrucca danzano senza musica, o meglio: finché il clavicembalo suona. Quando si ferma, si fermano anche loro, e si voltano.");},
   shots:[{in:(x,z)=>z>0,p:[-5.4,4.5,-3.8],t:[2,.5,3]},{in:()=>true,p:[5.4,4.5,3.9],t:[-2,.5,-3]}],
-  hs:()=>[D(-4.6,3.9,'cmr',-1.2,-2.2,PI,{r:.9,label:'Sali'}),{x:4.6,z:2.6,r:1,t:"Un clavicembalo meccanico. Il rullo si carica da solo, suona e si ferma, suona e si ferma, da centosessant'anni."},
+  hs:()=>[D(2.8,-3.6,'cmr',-1.2,1.4,0,{r:.9,label:'Sali'}),{x:4.6,z:2.6,r:1,t:"Un clavicembalo meccanico. Il rullo si carica da solo, suona e si ferma, suona e si ferma, da centosessant'anni."},
     {x:-4,z:-3,r:1.1,on:()=>S.items.carillon&&!S.flags.carBall,fn:()=>{S.flags.carBall=1;sfx.piano();G.say("Carichi il carillon e lo tieni alto. Il minuetto si mescola al clavicembalo: ora, anche quando il cembalo tace, gli invitati continuano a danzare.");}}]});
 mk('acq',{name:'Galleria degli acquari',h:4.4,floor:Mt.stone,wall:Mt.stone,
   props(r){const gm=new THREE.MeshStandardMaterial({color:0x1a3a32,roughness:.05,metalness:.2,transparent:true,opacity:.55});
-    for(const x of[-4,0,4]){box(2.6,2.4,.9,gm,x,1.6,-2.05,0);box(2.8,.4,1.1,Mt.iron,x,.2,-2.05);box(2.8,.12,1.1,Mt.iron,x,2.86,-2.05,0);}
-    r.cols.push([-5.5,5.5,-2.5,-1.5]);light(0x3a7a6a,3,6,3.5,1.4,-1.6);},
+    for(const x of[-3.8,3.8]){box(3.2,2.4,.9,gm,x,1.6,-2.05,0);box(3.4,.4,1.1,Mt.iron,x,.2,-2.05);box(3.4,.12,1.1,Mt.iron,x,2.86,-2.05,0);}
+    r.cols.push([-5.5,-2.1,-2.5,-1.5],[2.1,5.5,-2.5,-1.5]);light(0x3a7a6a,3,6,3.5,1.4,-1.6);},
   enter(r,first){if(first)setTimeout(()=>{G.scare(1.6);sfx.thud();G.say("Nella vasca grande, immobile tra le anguille, c'è una donna in abito da sposa. Ha gli occhi chiusi. Poi li apre.");},2500);},
   hs:()=>[{x:-4,z:-1,r:1,t:"Anguille, centinaia, nella vasca. Si muovono tutte insieme, come un'unica cosa."}]});
 mk('ser',{name:'Serra palustre',h:6,floor:Mt.stone,wall:M({color:0x2a3a32,roughness:.2,metalness:.3,transparent:true,opacity:.35}),ceil:M({color:0x2a3a32,transparent:true,opacity:.3}),fog:.05,fogC:0x26302c,
   props(r){for(let i=0;i<40;i++){const x=-5.5+R()*11,z=-3.5+R()*7;if(Math.abs(x)<1&&z>2)continue;const h=1+R()*1.6;limb(V(x,0,z),V(x+(R()-.5)*.3,h,z+(R()-.5)*.3),.02,M({color:0x4a5a2a,roughness:1}));}
-    for(const [x,z] of[[-3,-2],[3,2],[0,-2.5]])cyl(.5,.4,.6,Mt.brick,x,.3,z);},
+    for(const [x,z] of[[-3,-2],[3,2],[2,-2.6]])cyl(.5,.4,.6,Mt.brick,x,.3,z);},
   enter(r,first){if(first)G.say("Una serra di vetri rotti, invasa dalle canne. Da qualche parte, voci di donna cantano piano. Cammina piano: chi corre, qui, viene sentito.");},
   hs:()=>[D(0,-3.4,'val',0,13.4,0,{r:1,label:'Esci',open:"Una porta di vetro dà sull'esterno: argini, acqua bassa, nebbia. Le valli.",ask:1})]});
 

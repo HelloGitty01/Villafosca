@@ -27,7 +27,26 @@ const F={
   pot:['clay_pot','759b8c68c64f689477419b492c338463',0,'fit'],
   barrel:['old_wooden_barrel','eb1b3a384ccde4a4a3bb68504256a469',0,'fit'],
   barrelS:['small_wooden_barrel','edf28c641e9f1a0acb6c7e421d7b64d6',0,'fit'],
-  painting:['dipinti','0cff98ea282a04b99f707966b19c4f49',0,'fit']};
+  painting:['dipinti','0cff98ea282a04b99f707966b19c4f49',0,'fit',null,null,'var'],
+  // mobili d'epoca (un solo file, ogni mobile è un gruppo di pezzi): fronte verso +x nel file
+  cupboard:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube(118|081)_|^Cylinder017_/],
+  wardrobe2:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube04[13]_|^Cylinder01[23]_/],
+  dresser:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube0(32|84)_|^Cylinder008_/],
+  dresser2:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube0(55|38)_|^Cylinder003_/],
+  sideboard:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube0(02|85|91)_|^Cylinder001_/],
+  deskR:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube02[23]_/],
+  armchair:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'fit',null,/^Cube(101|040)_|^Cylinder031_/],
+  sofa:['retro','c9dd7a023f8674c768a820d752e01a07',-PI/2,'xyz',null,/^Cube1(04|09|24)_/],
+  // acquai d'acciaio per cucine e servizi, lavabo e vasca di ceramica per i bagni
+  sinkM:['sink_metal','4178b5da904c32b9f114c1b22326054d',-PI/2,'xyz'],
+  sinkB:['sink_bath','f769a1deabbb98246ffe1ca9d8aaa008',0,'fit'],
+  tub:['tub','9989c6aa9b95b2487a66a9b189490a8b',0,'xyz'],
+  basket:['baskets','587a92f37aeca754d7b5098c151ce156',0,'fit',null,null,'var'],
+  mattress:['mattress','fac769445fe8d9b088e540414e87d3d0',0,'xyz'],
+  cheese:['cheese','e4099e107391c75c7995ac81132a19aa',0,'fit',null,null,'var']};
+// un gruppo di pezzi del file, con le loro posizioni
+function pickSub(scene,rx){scene.updateMatrixWorld(true);const grp=new THREE.Group();
+  scene.traverse(n=>{if(n.isMesh&&rx.test(n.name)){const c=n.clone();c.applyMatrix4(n.parent.matrixWorld);grp.add(c);}});return grp.children.length?grp:null;}
 
 const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
 const cache={};
@@ -55,6 +74,7 @@ function place(q,tp,mode){const {w,h,d,o}=q;let g=q.g;
     m.position.x=n>1?-w/2+ww*(i+.5):0;
     if(o.back){m.position.z=sz2/2;m.position.y=-sy/2;}  // appesi al muro: il retro sulla parete, centrati in altezza
     g.add(m);
+    if(q.kind==='basket')m.traverse(x=>{if(x.isMesh&&!x.material.userData.dk){x.material=x.material.clone();x.material.color.setRGB(1.1,.95,.7);x.material.userData.dk=1;}});
     if(q.kind==='pot')m.traverse(x=>{if(x.isMesh&&!x.material.userData.dk){x.material=x.material.clone();x.material.color.setRGB(.42,.36,.3);x.material.userData.dk=1;}});
     if(o.lamp){m.traverse(x=>{if(x.isMesh&&/Vidro|Emiss/i.test(x.material.name||'')){x.material=x.material.clone();x.material.emissive=new THREE.Color(0xffc27a);x.material.emissiveIntensity=.9;o.lamp.m=x;}});}}
   for(const x of q.hide||[]){if(o.hideMat&&x.isMesh)x.material=HIDE;else x.visible=false;}
@@ -67,8 +87,8 @@ export async function loadProps(){
   for(const k of kinds){const f=F[k];if(!f)continue;
     let g;try{g=await load(f[0],f[1]);}catch(e){continue;}
     const qs=PROPQ.filter(q=>q.kind===k&&!q.done);
-    if(k==='painting'){const subs=[];g.scene.traverse(n=>{if(n.isMesh)subs.push(n);});if(!subs.length)continue;
-      const tps=subs.map(s=>{s.updateMatrixWorld(true);const c=s.clone();c.applyMatrix4(s.parent.matrixWorld);return template(g.scene,0,null,c);});
-      qs.forEach((q,i)=>place(q,tps[(q.o.pi*7+i)%tps.length],'fit'));}
-    else{const tp=template(g.scene,f[2],f[4]);qs.forEach(q=>place(q,tp,f[3]));}
+    if(f[6]==='var'){const subs=[];g.scene.traverse(n=>{if(n.isMesh)subs.push(n);});if(!subs.length)continue;
+      const tps=subs.map(s=>{s.updateMatrixWorld(true);const c=s.clone();c.applyMatrix4(s.parent.matrixWorld);return template(g.scene,f[2],null,c);});
+      qs.forEach((q,i)=>place(q,tps[((q.o.v!==undefined?q.o.v:(q.o.pi||0)*7+i))%tps.length],f[3]));}
+    else{const sub=f[5]?pickSub(g.scene,f[5]):null;if(f[5]&&!sub)continue;const tp=template(g.scene,f[2],f[4],sub);qs.forEach(q=>place(q,tp,f[3]));}
     await new Promise(r=>setTimeout(r,30));}}

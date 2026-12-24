@@ -66,19 +66,19 @@ export class Risalito{
     this.flame=mesh(new THREE.ConeGeometry(.4,1.6,10,1,true),new THREE.MeshBasicMaterial({color:0xff8a30,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),g,0,1);
     this.flame.castShadow=false;this.flame.visible=false;this.sc=scorch(1.9);this.sc.position.y=.03;this.sc.visible=false;g.add(this.sc);this.base=[this.mat.color.clone()];this.fl=new THREE.PointLight(0xff7a2a,0,7,2);this.fl.position.y=1.2;g.add(this.fl);
     CR.push(this);}
-  get active(){return this.state==='hunt'||this.state==='stun';}
+  get active(){return /^(hunt|stun|down|getup|grab|pounce)$/.test(this.state);}
   // sostituisce il corpo procedurale con un modello animato
   setModel(obj,clip,set){for(const ch of[...this.g.children])if(ch!==this.flame&&ch!==this.fl)ch.visible=false;
     const w=this.model=new THREE.Group();w.add(obj);w.rotation.y=Math.PI;this.g.add(w);this.mats=[];
     obj.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;n.material=n.material.clone();n.material.color.multiply(new THREE.Color(.62,.78,.68));n.material.roughness=.35;this.mats.push(n.material);}});this.base=this.mats.map(m=>m.color.clone());
     this.mixer=new THREE.AnimationMixer(obj);
-    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit','death1','death2'])if(this.A[k]){this.A[k].setLoop(THREE.LoopOnce);this.A[k].clampWhenFinished=true;}
+    if(set){this.A={};for(const k in set)this.A[k]=this.mixer.clipAction(set[k]);for(const k of['atk','hit','death1','death2','fall','getup'])if(this.A[k]){this.A[k].setLoop(THREE.LoopOnce);this.A[k].clampWhenFinished=true;}
       // attacco e colpo subito accelerati per stare nei tempi del gioco; la risalita è la caduta a terra vista al contrario: da sdraiato si rimette in piedi
       if(this.A.atk)this.A.atk.timeScale=set.atk.duration/1.5;if(this.A.hit)this.A.hit.timeScale=set.hit.duration/1.1;
-      if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;this.A.rise.timeScale=-2.3;}this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
+      if(this.A.rise){this.A.rise.setLoop(THREE.LoopOnce);this.A.rise.clampWhenFinished=true;this.A.rise.timeScale=-2.3;}if(this.A.getup)this.A.getup.timeScale=-2.1;if(this.A.fall)this.A.fall.timeScale=1.3;this.curA=null;this.to('walk',0);if(this.A.walk)this.A.walk.time=Math.random()*this.A.walk.getClip().duration;}
     else{this.act=this.mixer.clipAction(clip);this.act.play();this.act.time=Math.random()*clip.duration;}}
   // animazioni registrate dei Risaliti (Universal Animation Library 2, CC0): passaggio morbido da una all'altra
-  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(n.timeScale<0)n.time=Math.min(this.riseT0||6,n.getClip().duration);if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
+  to(k,f=.3){if(!this.A||this.curA===k||!this.A[k])return;const n=this.A[k];n.reset().setEffectiveWeight(1).fadeIn(f).play();if(n.timeScale<0)n.time=k==='getup'?n.getClip().duration:Math.min(this.riseT0||6,n.getClip().duration);if(this.curA)this.A[this.curA].fadeOut(f);this.curA=k;}
   // carbonizzazione: b da 0 (intatto) a 1 (carbone)
   char(b){(this.mats||[this.mat]).forEach((m,i)=>{m.color.copy(this.base[i]).lerp(CHAR,b);m.roughness=.35+.65*b;m.metalness=.15*(1-b);});}
   pose(f){const w=this.model||this.tor;w.rotation.x=(this.model?0:-.45)+f*1.5;w.position.y=(this.model?0:1)+f*.14;}
@@ -87,22 +87,31 @@ export class Risalito{
   // se non ci sono porte vicine, sfonda il pavimento (o la terra) e lascia una buca
   wake(){if(this.state!=='sleep')return;const info=G.roomInfo?G.roomInfo(this.room):{};
     if(!this.fromPool&&!(info.water>.05)){let best=null,bd=7.5;for(const d of info.doors||[]){const dd=Math.hypot(d.x-this.hx,d.z-this.hz);if(dd<bd){bd=dd;best=d;}}
-      if(best&&best.n){const n=best.n;this.state='emerge';this.emT=0;this.emFrom=[best.x+n[0]*.25,best.z+n[1]*.25];this.emTo=[best.x+n[0]*1.6,best.z+n[1]*1.6];
+      // un armadio vicino ha la precedenza su una porta: le ante si spalancano e ne esce
+      for(const c of info.cabs||[]){if(c.opened)continue;const dd=Math.hypot(c.x-this.hx,c.z-this.hz)*.6;if(dd<bd){bd=dd;best=c;}}
+      if(best&&best.n){const n=best.n,i0=best.cab?-.3:.25,i1=best.cab?1.2:1.6;this.state='emerge';this.emT=0;this.emFrom=[best.x+n[0]*i0,best.z+n[1]*i0];this.emTo=[best.x+n[0]*i1,best.z+n[1]*i1];
         this.g.position.set(this.emFrom[0],0,this.emFrom[1]);this.g.rotation.y=Math.atan2(-n[0],-n[1]);G.openDoor&&G.openDoor(best);sfx.creak();setTimeout(sfx.thud,400);return;}
       hole(this.room,this.hx,this.hz,info.out);}
     this.state='rise';this.riseT=0;this.g.position.set(this.hx,-2.6,this.hz);sfx.splash();setTimeout(sfx.thud,600);}
+  // a terra: crolla, resta giù un po', poi si rimette in piedi
+  knock(t,d){this.state='down';this.downEnd=t+d;this.downT=0;risVoice('defeated',2,0);setTimeout(()=>sfx.thud(),380);}
   stun(t,d=3){if(this.state!=='stun')risVoice('defeated',2,0);this.hitT=t+.9;this.state='stun';this.stunEnd=t+d;}
   // sangue: schizzi a ogni colpo; quando muore, una pozza che si allarga piano sotto il corpo
   bleed(dead,instant){const C=this.g.position;if(!instant)spray(this.room,C.x,C.y+1.1,C.z,dead?14:7);
     if(!dead)return;if(!this.pool){this.pool=new THREE.Mesh(poolGeo,bloodMat());this.pool.renderOrder=1;this.g.add(this.pool);}
     this.pool.visible=true;this.pool.position.set(0,.014,(R()-.5)*.4);this.pool.rotation.y=R()*6.3;this.poolMax=1.6+R()*.9;this.poolS=instant?this.poolMax:.15;this.pool.scale.setScalar(this.poolS/this.g.scale.x);}
   // colpito di spada: perde forza secondo il colpo; a zero crolla e non si rialza più
-  wound(t,dmg){if(this.noBurn||this.noKill){this.stun(t,this.leo?4:2.5);this.bleed(0);if(this.leo&&G.leoHit)G.leoHit();return false;}this.hp-=dmg;if(this.hp>0){this.stun(t,dmg>=1.5?2.2:1.4);this.bleed(0);return false;}
+  // Leopoldo non sanguina: incassa e barcolla, e solo dopo parecchi colpi crolla, stordito, per poi rialzarsi
+  wound(t,dmg,heavy){if(this.leo){if(this.state==='down'||this.state==='getup')return false;this.leoHits=(this.leoHits||0)+(heavy?2:1);
+      if(this.leoHits>=5){this.leoHits=0;this.knock(t,6.5);if(G.leoHit)G.leoHit();}else{this.stun(t,.5);this.hitT=t+.5;}return false;}
+    if(this.noBurn||this.noKill){this.stun(t,2.5);this.bleed(0);return false;}
+    if(this.state==='down')dmg+=1;this.hp-=dmg;
+    if(this.hp>0){if(heavy&&!this.beast&&this.state!=='down'&&R()<.55)this.knock(t,2+R()*1.2);else this.stun(t,dmg>=1.5?2.2:1.4);this.bleed(0);return false;}
     this.state='slain';this.slainT=0;this.follow=null;risVoice('defeated',2,0);
     if(this.A){const ks=['death1','death2'].filter(k=>this.A[k]);this.deathK=ks[(R()*ks.length)|0];if(this.deathK)this.A[this.deathK].timeScale=1.1+R()*.6;}
     this.g.rotation.y+=(R()-.5)*1.4;this.bleed(1);return true;}
   ignite(){if(this.state==='ash'||this.state==='burn')return;if(this.noBurn){this.state='stun';this.stunEnd=(this.lastT||0)+6;this.hitT=(this.lastT||0)+1;return;}setTimeout(()=>risVoice('defeated',2,0),250);this.state='burn';this.burnT=0;this.follow=null;sfx.ignite();}
-  save(){return{hp:this.hp,dk:this.deathK,room:this.room,state:this.state==='rise'?'hunt':this.state==='burn'?'ash':this.state==='stun'?'hunt':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
+  save(){return{hp:this.hp,dk:this.deathK,room:this.room,state:/^(rise|stun|down|getup|grab|pounce|emerge)$/.test(this.state)?'hunt':this.state==='burn'?'ash':this.state,x:this.g.position.x,z:this.g.position.z,ry:this.g.rotation.y};}
   load(s){Object.assign(this,{room:s.room,state:s.state,follow:null,hp:s.hp??3});if(this.pool)this.pool.visible=false;this.g.position.set(s.x,0,s.z);this.g.rotation.y=s.ry;this.g.scale.y=this.g.scale.x;this.glow(0,0);this.flame.visible=false;this.fl.intensity=0;
     if(this.A){this.curA&&this.A[this.curA].stop();this.curA=null;if(s.state==='slain'&&(this.A.death1||this.A.death2)){this.deathK=s.dk||(this.A.death1?'death1':'death2');this.to(this.deathK,0);this.A[this.deathK].time=this.A[this.deathK].getClip().duration;this.mixer.update(0);this.bleed(1,true);}else this.to(s.state==='ash'?'idle':'walk',0);}
     const a=s.state==='ash';this.char(a?1:0);this.pose(a||(s.state==='slain'&&!this.A)?1:0);this.slainT=9;this.sc.visible=a;this.sc.material.opacity=.95;this.ashT=a?14:0;if(this.mixer)this.mixer.timeScale=1;}
@@ -112,14 +121,22 @@ export class Risalito{
     const C=g.position,P=c.P,dist=Math.hypot(P.x-C.x,P.z-C.z);
     this.arms[0].rotation.x=Math.sin(t*2.7)*.4;this.arms[1].rotation.x=-Math.sin(t*2.7)*.4;this.head.rotation.z=Math.sin(t*1.3)*.3+(R()<.01?.6:0);
     if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.tor.rotation.x=this.state==='stun'?-.95:-.45;
-    if(this.A){const k=this.state==='emerge'?(this.emT<.5?'idle':'walk'):this.state==='rise'?'rise':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
-    if(this.mixer){const ts={rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.deathK?(this.slainT<9?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
+    if(this.A){const k=this.state==='emerge'?(this.emT<.5?'idle':'walk'):this.state==='rise'?'rise':this.state==='down'?'fall':this.state==='getup'?'getup':this.state==='grab'||this.state==='pounce'?'atk':this.state==='stun'?(this.hitT>t?'hit':'idle'):this.state==='hunt'?(this.atkT>t?'atk':this.speed>2.2&&this.A.run?'run':'walk'):this.state==='burn'?'walk':this.state==='slain'?(this.deathK||'hit'):this.curA;this.to(k);}
+    if(this.mixer){const ts={down:1,getup:1,grab:.25,pounce:1.4,rise:this.A?.8:.5,stun:this.A?1:.12,hunt:this.A?1:.9+.5*Math.abs(Math.sin(t*2.7)),burn:.3,ash:0,slain:this.deathK?(this.slainT<9?1:0):this.slainT<.6?.8:0}[this.state]??1;this.mixer.update(c.paused?0:dt*ts);
       if(this.state!=='burn'&&this.state!=='ash'&&this.state!=='slain')this.model.rotation.x+=((this.state==='stun'?.35:0)-this.model.rotation.x)*Math.min(1,dt*6);}
     if(c.paused)return dist;
     if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
     else if(this.state==='emerge'){this.emT+=dt;const k=Math.min(1,Math.max(0,(this.emT-.5)/1.4));C.x=this.emFrom[0]+(this.emTo[0]-this.emFrom[0])*k;C.z=this.emFrom[1]+(this.emTo[1]-this.emFrom[1])*k;if(this.emT>1.9)this.state='hunt';}
     else if(this.state==='stun'){if(t>this.stunEnd)this.state='hunt';}
+    else if(this.state==='down'){this.downT+=dt;if(!this.A)this.pose(Math.min(1,this.downT*2));if(t>this.downEnd){this.state='getup';this.getT=0;}}
+    else if(this.state==='getup'){this.getT+=dt;const du=this.A&&this.A.getup?this.A.getup.getClip().duration/2.1:1.2;if(!this.A)this.pose(Math.max(0,1-this.getT/du));if(this.getT>du){this.state='hunt';this.atkT=t+.5;}}
+    else if(this.state==='grab'){let da=Math.atan2(-(P.x-C.x),-(P.z-C.z))-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*8);
+      if(dist>.75){const l=dist||1;C.x=P.x-(P.x-C.x)/l*.7;C.z=P.z-(P.z-C.z)/l*.7;}}
+    else if(this.state==='pounce'){// il balzo della bestia: un arco basso verso dove eri un attimo fa
+      this.pT+=dt;const k=Math.min(1,this.pT/.5),nx=this.pF[0]+(this.pTo[0]-this.pF[0])*k,nz=this.pF[1]+(this.pTo[1]-this.pF[1])*k;move(C,nx-C.x,nz-C.z,.35,c.colsFor(0));C.y=Math.sin(k*Math.PI)*.6;
+      if(!this.pHit&&dist<1.05&&Math.abs(C.y-P.y)<1.2){this.pHit=1;G.hurt(this,dist);}
+      if(k>=1){C.y=0;this.state='stun';this.stunEnd=t+.9;this.hitT=0;this.pCool=t+4+R()*2;}}
     else if(this.state==='burn'){this.burnT+=dt;const b=Math.min(1,this.burnT/3.6),f=b<.4?0:1-(1-(b-.4)/.6)**2;
       // brucia in piedi, barcolla, poi crolla a terra e le fiamme si allargano e si abbassano
       this.char(b);this.glow(0xff3a08,((1-b)*.7+.12)*(.65+.35*Math.sin(t*27+Math.sin(t*9))));this.pose(f);g.rotation.y+=Math.sin(t*5)*dt*(1-f);
@@ -132,8 +149,9 @@ export class Risalito{
     else if(this.state==='hunt'&&c.alive){const rt=c.route&&c.route(C,P),tx=rt?rt[0]:P.x,tz=rt?rt[1]:P.z,dx=tx-C.x,dz=tz-C.z,l=Math.hypot(dx,dz)||1,v=this.speed*(.55+.45*Math.abs(Math.sin(t*2.7)))*dt;
       if(rt||dist>.7)move(C,dx/l*v,dz/l*v,.35,c.colsFor(C.y));if(c.ground)C.y=c.ground(C.x,C.z,C.y);
       let da=Math.atan2(-dx,-dz)-g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));g.rotation.y+=da*Math.min(1,dt*5);
-      if(dist<1.6&&Math.abs(C.y-P.y)<1&&!(this.atkT>t-.6))this.atkT=t+1.3;
-      if(dist<.85&&Math.abs(C.y-P.y)<1)G.hurt(this,dist);}
+      if(this.beast&&dist>2.4&&dist<4.6&&t>(this.pCool||0)&&Math.abs(da)<.5&&Math.abs(C.y-P.y)<.5){this.state='pounce';this.pT=0;this.pHit=0;this.pF=[C.x,C.z];const k=Math.min(1,(dist+.4)/dist);this.pTo=[C.x+(P.x-C.x)*k,C.z+(P.z-C.z)*k];risVoice('attack',0,0);return dist;}
+      if(dist<1.6&&Math.abs(C.y-P.y)<1&&!(this.atkT>t-.6)){this.atkT=t+1.3;this.grabTry=!this.beast&&R()<(this.leo?.45:.3);}
+      if(dist<.85&&Math.abs(C.y-P.y)<1){if(this.grabTry&&G.grab&&G.grab(this)){this.grabTry=false;return dist;}G.hurt(this,dist);}}
     return dist;}}
 
 // ---------- modelli 3D (Sketchfab): il perito e i Risaliti ----------
@@ -142,7 +160,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
   const prog=i=>e=>{done[i]=e.loaded;onProgress&&onProgress((done[0]+done[1]+done[2])/(tot[0]+tot[1]+tot[2]));};
   // nel repository i modelli stanno in models/; nell'artifact di Claude sono serviti come asset
   const get=(urls,pr)=>L.loadAsync(urls[0],pr).catch(e=>urls.length>1?get(urls.slice(1),pr):Promise.reject(e));
-  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/e3f1a8c28354d9d10bcd6bf88c8c7573']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
+  const anim=(async()=>{for(const u of['models/perito_anim.json','/_blob/86dcf6f44320e30aba31f86231743b3f']){try{const r=await fetch(u);if(r.ok)return ANIM=await r.json();}catch(e){}}})();
   const man=Promise.all([get(['models/perito.glb','/_blob/1ac9e43e0144ba9e8c858d0cd762b098'],prog(0)),anim]).then(([g])=>{
     const m=g.scene;m.rotation.y=Math.PI;m.scale.setScalar(.97);
     // il perito: completo nero, barba e baffi; i colori sono già nel modello
@@ -187,7 +205,7 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
     H.die=()=>{if(!A.death)return;for(const k of['idle','walk','jog'])A[k]&&A[k].fadeOut(.3);A.death.reset().fadeIn(.2).play();};
     H.revive=()=>{if(!loco)return;A.death&&A.death.stop();for(const k of['idle','walk','jog']){A[k].stop();A[k].play();}W=[1,0,0];};
     // mosse di spada: fendente, rovescio, colpo pesante. Prendono il corpo intero; camminata e attesa tornano piano alla fine
-    let sw=null;for(const k of['swA','swB','swC'])if(A[k]){A[k].setLoop(THREE.LoopOnce);A[k].clampWhenFinished=true;}
+    let sw=null;for(const k of['swA','swB','swC','swD','hook','roll'])if(A[k]){A[k].setLoop(THREE.LoopOnce);A[k].clampWhenFinished=true;}
     H.attack=(k,ts=1)=>{const a=A[k];if(!a)return 0;if(sw&&sw!==a)sw.stop();sw=a;a.reset();a.setEffectiveTimeScale(ts);a.setEffectiveWeight(0);a.play();return a.getClip().duration/ts;};
     H.rig=(dt,ph,amp,atk)=>{
       let aw=0;if(sw){const d=sw.getClip().duration,p=sw.time/d;aw=p<.1?p/.1:p>.82?Math.max(0,(1-p)/.18):1;if(p>=.999||!sw.isRunning()&&p>.5){sw.stop();sw=null;aw=0;}else sw.setEffectiveWeight(aw);}
@@ -209,10 +227,10 @@ export function loadModels(onProgress){const L=new GLTFLoader(),done=[0,0,0],tot
     const by=(G0,n)=>G0.animations.find(a=>a.name===n);let plain=0;
     CR.forEach((c,i)=>{const beast=w&&!c.beh&&!c.noBurn&&!c.noKill&&(plain++%3===2);let set,k,sc;
       if(beast){k=skClone(w.scene);const d=by(w,'death');
-        set={idle:by(w,i%2?'idle':'idle2'),walk:by(w,'walk'),atk:by(w,i%2?'atk1':'atk2'),rise:d&&d.clone(),hit:by(w,'hit2'),death1:d};sc=1.12+(i*37%9)/100;c.riseT0=2.6;c.beast=1;}
+        set={idle:by(w,i%2?'idle':'idle2'),walk:by(w,'walk'),atk:by(w,i%2?'atk1':'atk2'),rise:d&&d.clone(),hit:by(w,'hit2'),death1:d,fall:d&&d.clone(),getup:d&&d.clone()};sc=1.12+(i*37%9)/100;c.riseT0=2.6;c.beast=1;}
       else{k=skClone(g.scene);
         // la risalita usa una copia della caduta: la stessa clip darebbe la stessa azione, e la morte verrebbe riprodotta al contrario
-        set={idle:by(g,i%2?'idle1':'idle2'),walk:by(g,'walk'),atk:by(g,['atk1','atk2','atk3'][i%3]),rise:by(g,'death1')&&by(g,'death1').clone(),hit:by(g,'hit'),death1:by(g,'death1'),death2:by(g,'death2'),run:by(g,'run'),roar:by(g,'roar')};sc=.93+(i*37%13)/100;}
+        set={idle:by(g,i%2?'idle1':'idle2'),walk:by(g,'walk'),atk:by(g,['atk1','atk2','atk3'][i%3]),rise:by(g,'death1')&&by(g,'death1').clone(),hit:by(g,'hit'),death1:by(g,'death1'),death2:by(g,'death2'),fall:by(g,'death2')&&by(g,'death2').clone(),getup:by(g,'death2')&&by(g,'death2').clone(),run:by(g,'run'),roar:by(g,'roar')};sc=.93+(i*37%13)/100;}
       for(const n in set)if(!set[n])delete set[n];
       if(c.leo)sc=1.1;
       const holder=new THREE.Group();holder.add(k);holder.scale.setScalar(sc);

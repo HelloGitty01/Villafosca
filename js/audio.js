@@ -139,3 +139,8 @@ export function themeStop(){if(!theme||theme.paused)return;clearInterval(themeFa
 export function setVolume(v){VOL=v;if(ac)master.gain.setTargetAtTime(.6*v,ac.currentTime,.05);if(theme&&!theme.paused)theme.volume=.75*v;}
 // uscita audio per la registrazione dei video
 let recDest=null;export function audioStream(){if(!ac)return null;if(!recDest){recDest=ac.createMediaStreamDestination();master.connect(recDest);}return recDest.stream;}
+// topi: zampette veloci sul pavimento e, ogni tanto, uno squittio
+sfx.patter=(v=.05)=>{for(let i=0;i<6+(Math.random()*4|0);i++)setTimeout(()=>burst(3800+Math.random()*4200,5,v*(.5+Math.random()*.7),.016),i*38+Math.random()*18);};
+sfx.squeak=(v=.035)=>{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(3000+Math.random()*600,t);
+  o.frequency.exponentialRampToValueAtTime(4700,t+.04);o.frequency.exponentialRampToValueAtTime(2500,t+.13);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.15);
+  o.connect(g).connect(master);o.start(t);o.stop(t+.2);};
