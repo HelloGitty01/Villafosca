@@ -127,7 +127,8 @@ export class Risalito{
     if(this.acc&&g.visible){const q=this.acc,v=q.v;q.sm.getVertexPosition(q.vi,v);q.sm.localToWorld(v);g.worldToLocal(v);q.A.position.copy(v);
       if(q.skirt){const hip=Math.max(.3,v.y*.56);q.skirt.scale.set(q.u,hip,q.u);q.skirt.position.set(0,-v.y+hip/2,0);}}
     if(c.paused)return dist;
-    if(this.beh&&G.beh){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
+    // i comportamenti di gruppo (danza, statue, cieche...) valgono solo da vivi e in piedi: un Risalito abbattuto resta a terra
+    if(this.beh&&G.beh&&!/^(slain|ash|burn|down|getup|stun|grab|pounce|emerge|rise)$/.test(this.state)){const rb=G.beh(this,dt,t,c,dist);if(rb!==undefined)return rb;}
     if(this.state==='rise'){this.riseT+=dt;C.y=Math.min(0,-2.6+this.riseT*1.05);if(C.y>=0)this.state='hunt';}
     else if(this.state==='emerge'){this.emT+=dt;const k=Math.min(1,Math.max(0,(this.emT-.5)/1.4));C.x=this.emFrom[0]+(this.emTo[0]-this.emFrom[0])*k;C.z=this.emFrom[1]+(this.emTo[1]-this.emFrom[1])*k;if(this.emT>1.9)this.state='hunt';}
     else if(this.state==='stun'){if(t>this.stunEnd)this.state='hunt';}

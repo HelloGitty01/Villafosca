@@ -113,17 +113,22 @@ const grimDoorOpen=()=>S.items.grim;
 mk('spe',{name:'Sala degli specchi',h:5,floor:Mt.floor,wall:Mt.damask,
   props(r,w,d,h){const mm=M({color:0x9aa6a8,roughness:.05,metalness:.95});
     // specchi veri: riflettono il perito, i Risaliti e la stanza. Risoluzione bassa e un solo livello di riflesso, per i telefoni
-    const res=Q.level>=2?512:256;
-    for(const [x,z,ry] of[[-4.97,-2,PI/2],[-4.97,2.1,PI/2],[4.97,1,-PI/2],[0,5.97,PI],[-2.5,-5.97,0],[2.5,-5.97,0]]){const g=new THREE.Group();g.position.set(x,2,z);g.rotation.y=ry;add(r,g);
+    const res=Q.level>=2?320:200;
+    // quattro specchi veri e due velati di sale (opachi). Per non far scattare il gioco: al massimo uno o due specchi aggiornati per fotogramma,
+    // a turno, e mai lo stesso due fotogrammi di fila; quelli lontani dalla camera restano fermi sull'ultima immagine
+    [[-4.97,-2,PI/2,1],[-4.97,2.1,PI/2,1],[4.97,1,-PI/2,1],[0,5.97,PI,1],[-2.5,-5.97,0,0],[2.5,-5.97,0,0]].forEach(([x,z,ry,real],mi)=>{const g=new THREE.Group();g.position.set(x,2,z);g.rotation.y=ry;add(r,g);
       const fr=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.6,.08),Mt.brass);g.add(fr);
-      const m=new Reflector(new THREE.PlaneGeometry(1.3,2.4),{textureWidth:res/2,textureHeight:res,color:0x9aa2a2,clipBias:.003});m.position.z=.05;g.add(m);
-      const ob=m.onBeforeRender;m.onBeforeRender=function(...a){if(MIR.busy||(Q.level===0&&(MIR.f=(MIR.f||0)+1)%3))return;MIR.busy=1;try{ob.apply(this,a);}finally{MIR.busy=0;}};
+      if(!real){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),M({color:0x5a6462,roughness:.35,metalness:.9}));p.position.z=.05;g.add(p);}
+      else{const m=new Reflector(new THREE.PlaneGeometry(1.3,2.4),{textureWidth:res/2,textureHeight:res,color:0x9aa2a2,clipBias:.003});m.position.z=.05;g.add(m);m.userData.last=-9;
+      const ob=m.onBeforeRender;m.onBeforeRender=function(...a){if(MIR.busy||MIR.budget<=0||MIR.tick-m.userData.last<2)return;const cp=a[2]&&a[2].position;if(cp&&cp.distanceTo(g.position)>11)return;
+        MIR.budget--;m.userData.last=MIR.tick;MIR.busy=1;try{ob.apply(this,a);}finally{MIR.busy=0;}};
       // velo di sale sul bordo
-      const v=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),new THREE.MeshBasicMaterial({map:SALT(),transparent:true,depthWrite:false}));v.position.z=.052;g.add(v);}
+}
+      const v=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.4),new THREE.MeshBasicMaterial({map:SALT(),transparent:true,depthWrite:false,opacity:real?1:.0}));v.position.z=.052;g.add(v);});
     r.ghost=add(r,new THREE.Group());r.ghost.position.set(-4.2,.2,2.1);r.ghost.rotation.y=PI/2;const gm=new THREE.MeshBasicMaterial({color:0x9ab0a0,transparent:true,opacity:.0});
     const b=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,8),gm);b.position.y=.9;r.ghost.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),gm);hd.position.y=1.8;r.ghost.add(hd);r.gm=gm;
     for(let i=0;i<5;i++)cyl(.04,.04,.25,Mt.brass,-3+i*1.5,4.6,0,false,6);rubble(3,3,6,.5);},
-  update(r,dt){r.gm.opacity=Math.max(0,r.gm.opacity-dt*.5);},
+  update(r,dt){r.gm.opacity=Math.max(0,r.gm.opacity-dt*.5);MIR.tick=(MIR.tick||0)+1;MIR.budget=Q.level>=2?2:Q.level===1?1:(MIR.tick%3?0:1);},
   lights:[[0,0,3.4]],
   hs:r=>[{x:-3.9,z:2.1,r:1,on:()=>!S.flags.specchio,fn:()=>{S.flags.specchio=1;r.gm.opacity=.75;G.scare(1.2);sfx.thud();G.say("Nello specchio, dietro la tua spalla, c'è una figura bagnata che ti guarda. Ti giri: la stanza è vuota. Nello specchio, la figura è ancora lì, e ora è più vicina.");}},
     {x:0,z:4.8,r:1,t:"Tutti gli specchi sono velati di sale, tranne uno, pulito di recente, a altezza d'uomo. Come se qualcuno ci si guardasse ogni notte."}]});
