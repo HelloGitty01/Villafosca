@@ -16,7 +16,7 @@ function cloudTex(){const c=document.createElement('canvas');c.width=c.height=25
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 let CLOUD=null;
 function dustTex(){const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c);}
-let DUST=null;
+let DUST=null;const DUST_ON=false;
 
 const FOGGY=new Set(['can','gal','ghi','poz','vil','pal','san','ser','ball','acq','est','val','ter','pom','cim','dar','sln','cas','far']);
 const OUT=new Set(['est','val','ter','pom','cim','dar','sln','cas','far']);
@@ -27,8 +27,8 @@ function build(r){if(r.amb3)return r.amb3;const A=r.amb3={fog:[],dust:null,rip:[
   if(FOGGY.has(r.id)){CLOUD=CLOUD||cloudTex();const w=Math.min(60,x1-x0+2),d=Math.min(60,z1-z0+2),cx=(x0+x1)/2,cz=(z0+z1)/2;
     for(let i=0;i<3;i++){const t=CLOUD.clone();t.needsUpdate=true;t.repeat.set(w/9,d/9);const m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:OUT.has(r.id)?.36:.26,toneMapped:false,color:r.fogC?new THREE.Color(r.fogC).lerp(new THREE.Color(0x9aa29a),.5):0x7a827a});
       const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);p.rotation.x=-Math.PI/2;p.position.set(cx,(r.water||0)+.12+i*.22,cz);p.renderOrder=2;p.userData.sp=[(R()-.5)*.012,(R()-.5)*.012];r.group.add(p);A.fog.push(p);}}
-  // polvere che galleggia: si vede soprattutto controluce, vicino alle applique e alle finestre
-  if(!OUT.has(r.id)){DUST=DUST||dustTex();const n=Math.round(Math.min(260,(x1-x0)*(z1-z0)*2.2)),pos=new Float32Array(n*3);
+  // polvere che galleggia: tolta, sembrava neve (si riattiva con DUST_ON)
+  if(DUST_ON&&!OUT.has(r.id)){DUST=DUST||dustTex();const n=Math.round(Math.min(260,(x1-x0)*(z1-z0)*2.2)),pos=new Float32Array(n*3);
     for(let i=0;i<n;i++){pos[i*3]=x0+R()*(x1-x0);pos[i*3+1]=.3+R()*Math.min(3.6,h-.4);pos[i*3+2]=z0+R()*(z1-z0);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const m=new THREE.PointsMaterial({map:DUST,size:.035,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,color:0xd8c8a0});
