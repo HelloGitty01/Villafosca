@@ -1,6 +1,6 @@
 // Villafosca - logica di gioco: stanze, porte, inventario, combattimento, salvataggi, ciclo principale
 import {THREE,S,G,R,renderer,scene,cam,composer,film,begin,move,PICKS,drawClock,Q,setQuality,sconce,cabOpen} from './core.js';
-import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream,vigMusic,zoneMusic,zoneTick} from './audio.js';
+import {startAudio,resume,hold,sfx,setGrowl,setDeep,setMusic,musicUpdate,risVoice,ghost,themePlay,themeStop,setVolume,audioStream,vigMusic,zoneMusic,zoneTick,zoneBed,bedLevel} from './audio.js';
 import {H,CR,loadModels,bloodTick} from './actors.js';
 import {ROOMS,DOCS,DEDUZ} from './rooms.js';
 import {loadVeg} from './veg.js';
@@ -9,6 +9,7 @@ import {drawMap,markVisited} from './mappa.js';
 import {loadProps} from './props.js';
 import {loadMice,miceEnter,miceUpdate} from './mice.js';
 import {ambEnter,ambUpdate} from './ambient.js';
+import {scareTick} from './scare.js';
 import {planetario,leve,spinetta,examine,puzzleOpen} from './puzzle.js';
 import {playVignette,hasVignette,vignetteOpen} from './vignette.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
@@ -119,7 +120,7 @@ G.openDoor=d=>{d.anim={t0:t};if(d.cab)d.opened=1;};
 // la prima volta che la spada colpisce Leopoldo, il perito capisce che non lo potrà abbattere
 G.leoHit=()=>{if(S.flags.leoHitMsg)return;S.flags.leoHitMsg=1;setTimeout(()=>G.say("Leopoldo crolla in ginocchio, poi a terra. Dalle ferite non esce una goccia di sangue: la Fonte lo tiene insieme. Si rialzerà. Adesso è il momento di scappare."),900);};
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}for(const c of room.cabs||[]){c.anim=null;cabOpen(c,c.opened?1:0);}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();tideIn(room,id);miceEnter(room,id);ambEnter(room);zoneMusic(ZONE(id));scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}for(const c of room.cabs||[]){c.anim=null;cabOpen(c,c.opened?1:0);}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();tideIn(room,id);miceEnter(room,id);ambEnter(room);zoneMusic(ZONE(id));zoneBed({casa:'amb_house',ovest:'amb_west',sotto:'amb_under',grotta:'amb_sing'}[ZONE(id)]||'',{casa:.22,ovest:.26,sotto:.3,grotta:.28}[ZONE(id)]||.2);scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&c.state!=='down'&&c.state!=='getup'&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -333,7 +334,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   H.g.rotation.y=heading;
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
   H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?0:Math.abs(Math.cos(phase))*.06*sw;
-  if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08||room.tide)?sfx.wade():sfx.stepK(room.stepK||(OUTR.has(cur)?'grass':'stone'),Math.abs(spd)>2.2);}
+  if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08||room.tide)?sfx.wade():sfx.stepK((cur==='atr'&&P.y>.05&&P.y<2.95)||cur==='tor'?'stairs':room.stepK||(OUTR.has(cur)?'grass':'stone'),Math.abs(spd)>2.2);}
   // spada
   const ap=(t-atkT)/atkDur;
   if(ap>=0&&ap<1&&mv){if(!H.model)H.armL.rotation.x=2.4*Math.sin(Math.PI*ap);
@@ -407,7 +408,8 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   let dist=99;threat=false;
   for(const c of CR){const d=c.update(dt,t,{cur,P,moving:Math.abs(spd)>.1,running:Math.abs(spd)>2.2,colsFor:colsAt,ground:room.ground&&room.ground.bind(room),route:room.route&&room.route.bind(room),paused,alive});if(c.room===cur&&(c.active||c.state==='rise')){threat=true;dist=Math.min(dist,d);}}
   setGrowl(threat?Math.max(0,1-dist/9)*.3:0);
-  zoneTick(threat&&alive?Math.max(0,Math.min(1,1.3-dist/8)):0);
+  zoneTick(threat&&alive?Math.max(0,Math.min(1,1.3-dist/8)):0);bedLevel(threat&&alive?.45:1);
+  scareTick(dt,t,{room,cur,P,zone:ZONE(cur),threat:threat||!alive,paused,inGame:inGame(),busy:msgOpen()||vignetteOpen()||puzzleOpen()||!!held,S,G,alive:()=>inGame()&&!paused&&alive,hard:OPT.df==='i'});
   // versi dei Risaliti, posizionati a destra o a sinistra rispetto alla camera
   if(!paused&&alive)for(const c of CR){if(c.room!==cur||!(c.active||c.state==='rise'))continue;const C=c.g.position,d=Math.hypot(C.x-P.x,C.z-P.z);
     if(!c.nextV){c.nextV=t+.4+R()*1.5;continue;}

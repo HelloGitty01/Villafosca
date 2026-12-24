@@ -68,3 +68,4 @@ export function ambUpdate(dt,t,P,hemi,paused){const r=cur;if(!r)return;const A=r
   for(const m of A.rip)if(m.visible){m.userData.t+=dt;const q=m.userData.t/1.4;m.scale.setScalar(.2+q*3*m.userData.s);m.material.opacity=.5*(1-q);if(q>=1)m.visible=false;}
   lastP.copy(P);}
 export function ambFlash(){nextFlash=0;}
+export const flashInfo=()=>({t:flashT,win:flashWin});

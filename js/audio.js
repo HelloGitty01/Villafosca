@@ -114,8 +114,11 @@ export function setDeep(v){if(ac)deep.gain.setTargetAtTime(v,ac.currentTime,1);}
 // percorso nel repository, poi copia caricata come asset dell'artifact
 const BLOB={ris_attack:'bdd09e5f75b35f40cef2a8a7a7c9f041',ris_defeated:'f8a615526965e5434ce0d0d23d05748d',ris_eating:'66777c84ab21552ba46d2580cf68a0bb',
   ris_idle:'7c81a76885659a3660d4e2e72a41c5fb',ris_sniffing:'0ce5e32c5e7877b7e034085bd5dbcfcf',door_slam:'2f1272b950771039e8de4550312f1cd1',ghost:'7ceb0e4d60587d3cec9b01a5145ec89d',
-  main_theme:'aeb8d5c9e31ec55758e43819027df4bb'};
+  main_theme:'aeb8d5c9e31ec55758e43819027df4bb',
+  amb_house:'ca119b9016c437671b409f0356d849fc',amb_lurk:'c695f34ba0d2751c31f43254e5244206',amb_sing:'a2e4158aa9b2973cd1b8d3a0acf8998a',amb_under:'b3d49937146b5492b2a28fa5bc3159ae',amb_west:'22146fd01d7fd12adcf18b796c3bec89',door_creak:'d8f7b8a41733f340a546de94739fcc89',ev_growl:'36350fc60760a9cb992a5de02acf5dc2',ev_moan:'1feee743b4d0eb6985f0c6f7068a92e5',ev_objects:'baa37c9f8a2be86714583fe60b895a38',ev_piano:'febfcad1aed8a50df37ac2c3f39233db',ev_sing:'514a1b93506dfbde2dfe33b0ec1ed49c',ev_whistle:'24157a20c81fd6d111282eb8248f3aad',step_grass:'ff26707ef21095ce860fe1d000f7b836',step_hard:'a093a21ecc9e23517b66303c36fd5dc1',step_stairs:'5979a2786f3e2e15fd20d5aeb0be287e',step_wet:'43a114cb88f1e639281504e91d661e4f',step_wood:'3c3808b0830e0e5c75424199daae5ef5',sword_hit:'571f1a42e52dc0722ed088f480b1ff83',sword_swing:'0c6287fc91d2317b058bc637dfcff81e'};
 const BUF={};
+// registrazioni con più colpi dentro (passi, fischi, frasi di pianoforte, oggetti che si spostano): inizio e durata di ciascuno, in secondi
+const SPR={"step_hard":[[0.0,0.38],[0.43,0.38],[0.86,0.38],[1.29,0.38],[1.72,0.38],[2.15,0.38],[2.58,0.38],[3.01,0.38],[3.44,0.38]],"step_wood":[[0.0,0.42],[0.47,0.42],[0.94,0.42],[1.41,0.42],[1.88,0.42],[2.35,0.42],[2.82,0.42],[3.29,0.42],[3.76,0.42]],"step_stairs":[[0.0,0.42],[0.47,0.42],[0.94,0.42],[1.41,0.42],[1.88,0.42],[2.35,0.42],[2.82,0.42],[3.29,0.42],[3.76,0.42],[4.23,0.42],[4.7,0.42],[5.17,0.42]],"step_wet":[[0.0,0.5],[0.55,0.5],[1.1,0.5],[1.65,0.5],[2.2,0.5],[2.75,0.5],[3.3,0.5],[3.85,0.5]],"step_grass":[[0.0,0.42],[0.47,0.42],[0.94,0.42],[1.41,0.42],[1.88,0.42],[2.35,0.42],[2.82,0.42],[3.29,0.42]],"ev_whistle":[[0.0,3.969],[4.069,4.155],[8.323,5.733],[14.157,6.569],[20.826,5.176]],"ev_piano":[[0.0,4.503],[4.603,4.805],[9.507,8.0],[17.607,3.922],[21.63,8.0],[29.73,7.754]],"ev_objects":[[0.0,2.483],[2.583,2.158],[4.84,2.297],[7.237,2.065]]};
 async function loadOne(k){for(const u of['audio/'+k+'.mp3','/_blob/'+BLOB[k]]){try{const r=await fetch(u);if(!r.ok)continue;BUF[k]=await ac.decodeAudioData(await r.arrayBuffer());return;}catch(e){}}}
 function loadSamples(){for(const k in BLOB)if(k!=='main_theme')loadOne(k);}
 function play(k,vol=1,pan=0,rate=1,delay=0){if(!ac||!BUF[k])return false;const t=ac.currentTime+delay,s=ac.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;
@@ -126,6 +129,7 @@ const pickV=l=>{let k;do k=l[Math.floor(R()*l.length)];while(l.length>1&&k===las
 export function risVoice(kind,dist=3,pan=0){const vol=Math.max(.06,Math.min(1,1.4-dist/10))*(kind==='attack'?1:.8),r=()=>.78+R()*.3;
   if(kind==='attack'){play('ris_attack',vol,pan,r());if(R()<.5)play(pickV(IDLE),vol*.45,pan*.7,r()*.9,.15);return;}
   if(kind==='defeated'){play('ris_defeated',vol,pan,r());return;}
+  if(R()<.2&&BUF.ev_growl){play('ev_growl',vol*.55,pan,r());return;}
   play(pickV(IDLE),vol,pan,r());if(R()<.35)play(pickV([...IDLE,'ris_attack']),vol*.5,-pan*.4,r()*.85,.25+R()*.6);}
 // presenza: un respiro lontano quando il protagonista è solo
 export function ghost(){play('ghost',.55,(R()*2-1)*.5,.92+R()*.12);}
@@ -182,3 +186,29 @@ sfx.breath=()=>{burst(1100,1.2,.05,.45);setTimeout(()=>burst(700,1,.04,.6),650);
 // una nota di spinetta: corda pizzicata, secca
 sfx.note=k=>{if(!ac)return;const f=[261.6,293.7,329.6,349.2,392,440,493.9,523.3][k%8],t=ac.currentTime;for(const [m,v] of[[1,.12],[2,.05],[3,.03]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f*m;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.9/m);o.connect(g).connect(master);o.start(t);o.stop(t+1);}};
+
+// ---------- registrazioni: passi, spada, porte, sottofondi di zona, eventi ----------
+const lastS={};
+// un colpo a caso da una registrazione a più colpi, mai lo stesso due volte di fila
+export function playSpr(k,vol=1,pan=0,rate=1,delay=0){if(!ac||!BUF[k]||!SPR[k])return 0;const L=SPR[k];let i;do i=(R()*L.length)|0;while(L.length>1&&i===lastS[k]);lastS[k]=i;
+  const [o,d]=L[i],t=ac.currentTime+delay,s=ac.createBufferSource();s.buffer=BUF[k];s.playbackRate.value=rate;const g=ac.createGain();g.gain.value=vol;let n=s.connect(g);
+  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));n=n.connect(p);}n.connect(master);s.start(t,o,d);return d/rate;}
+export function playS(k,vol=1,pan=0,rate=1,delay=0){return SPR[k]?playSpr(k,vol,pan,rate,delay)>0:play(k,vol,pan,rate,delay);}
+export const hasS=k=>!!BUF[k];
+// passi registrati, secondo il pavimento; se la registrazione non c'è ancora, restano quelli sintetizzati
+const synthStep=sfx.stepK,synthWade=sfx.wade;
+const STEP={wood:['step_wood',1,1],marble:['step_hard',1.05,.9],tile:['step_hard',1.13,.85],stone:['step_hard',.82,.95],grass:['step_grass',1,1.3],stairs:['step_stairs',1,1],wet:['step_wet',1,.8]};
+sfx.stepK=(k,run,o)=>{const s=STEP[k]||STEP.stone;if(!BUF[s[0]])return synthStep(k,run);o=o||{};playSpr(s[0],(o.vol!==undefined?o.vol:s[2]*(run?.75:.55))*(.85+R()*.3),o.pan!==undefined?o.pan:(R()-.5)*.15,s[1]*(o.rate||1)*(.96+R()*.08));};
+sfx.wade=()=>{if(!BUF.step_wet)return synthWade();playSpr('step_wet',.6*(.85+R()*.3),(R()-.5)*.15,.95+R()*.1);};
+const synthSlash=sfx.slash,synthSwish=sfx.swish,synthCreak=sfx.creak;
+sfx.slash=()=>{if(!play('sword_hit',.85,0,.9+R()*.2))synthSlash();};
+sfx.swish=(p=1)=>{if(!play('sword_swing',.7,0,(.85+R()*.15)*(p||1)))synthSwish(p);};
+sfx.creak=()=>{if(!play('door_creak',.75,(R()-.5)*.3,.9+R()*.15))synthCreak();};
+// sottofondo di zona: una registrazione in anello, sotto la musica sintetizzata
+let bed=null,bedK='';
+export function zoneBed(k,vol=.25){if(!ac||k===bedK)return;const t=ac.currentTime;if(bed){const b=bed;b.g.gain.setTargetAtTime(.0001,t,1.2);setTimeout(()=>{try{b.s.stop();}catch(e){}},6000);bed=null;}bedK=k;
+  if(!k)return;const go=()=>{if(bedK!==k)return;if(!BUF[k])return setTimeout(go,1500);const s=ac.createBufferSource();s.buffer=BUF[k];s.loop=true;const g=ac.createGain();g.gain.value=.0001;
+    g.gain.setTargetAtTime(vol,ac.currentTime,2.5);s.connect(g).connect(master);s.start(ac.currentTime,R()*Math.max(1,BUF[k].duration-2));bed={s,g,vol};};go();}
+export function bedLevel(k){if(bed&&ac)bed.g.gain.setTargetAtTime(bed.vol*k,ac.currentTime,.8);}
+// un colpo sordo nel muro
+sfx.knock=(pan=0)=>{boom(90,45,.35,.35);burst(400,.9,.18,.12,'lowpass');};

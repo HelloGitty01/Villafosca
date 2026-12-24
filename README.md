@@ -54,4 +54,11 @@ Suoni (cartella `audio/`, convertiti in MP3; nell'artifact sono caricati come as
 - `ghost`: presenze d'atmosfera quando il protagonista è solo
 - `main_theme`: tema del menu, della sigla e dei titoli di coda
 
+Suoni da Pixabay (licenza Pixabay, uso libero; autori dal nome dei file), tagliati e convertiti in `audio/` (nell'artifact come asset AAC):
+
+- passi: «Footsteps on hard floor» (oxidvideos), «Footsteps on wooden floor» e «Steps on wooden stairs» (freesound_community), «Walking up the stairs» (freeeverythingxx), «Wet steps on liquid and dirt» (freesound_community), «Nature walk steps sound in the rain» (mind_out_of_office, filtrato per togliere gli uccelli): ogni registrazione è divisa in singoli passi, scelti a caso
+- spada: «Violent sword slice 2» (dragon-studio), «Sword sound» (musicholder); porte: «Old wooden door» (universfield)
+- sottofondi di zona: «Haunted house ambience» (u_4m3ri7r09j), «Haunted background» (worldlikeall), «Monster and underwater» (freesound_community), «Ghost atmosphere, ghostly singing» e «Lurking horror monster» (alesiadavina)
+- eventi: «Ghost voice, moany ghost» (shut_up_ghost), «Creepy whistles», «Sing 1», «Detuned piano random», «Growling zombie» (freesound_community), «Haunted objects moving» (alex_jauk)
+
 Il resto dell'audio (vento, ululati, cigolii, musica della paura) è sintetizzato in tempo reale con Web Audio.

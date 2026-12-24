@@ -9,7 +9,7 @@ let saltT=null;const SALT=()=>{if(saltT)return saltT;const c=document.createElem
   for(let i=0;i<260;i++){g.fillStyle='rgba(220,222,214,'+(Math.random()*.25)+')';g.fillRect(Math.random()*64,Math.random()*128,1,1);}
   return saltT=new THREE.CanvasTexture(c);};
 import {Risalito} from './actors.js';
-import {sfx} from './audio.js';
+import {sfx,playS} from './audio.js';
 import {ROOMS,DOCS,DEDUZ,RIS,D} from './rooms.js';
 
 const PI=Math.PI,add=(r,o)=>{r.group.add(o);return o;};
@@ -234,12 +234,12 @@ mk('acq',{name:'Galleria degli acquari',h:4.4,floor:Mt.stone,wall:Mt.stone,
   props(r){const gm=new THREE.MeshStandardMaterial({color:0x1a3a32,roughness:.05,metalness:.2,transparent:true,opacity:.55});
     for(const x of[-3.8,3.8]){box(3.2,2.4,.9,gm,x,1.6,-2.05,0);box(3.4,.4,1.1,Mt.iron,x,.2,-2.05);box(3.4,.12,1.1,Mt.iron,x,2.86,-2.05,0);}
     r.cols.push([-5.5,-2.1,-2.5,-1.5],[2.1,5.5,-2.5,-1.5]);light(0x3a7a6a,3,6,3.5,1.4,-1.6);},
-  enter(r,first){if(first)setTimeout(()=>{G.scare(1.6);sfx.thud();G.say("Nella vasca grande, immobile tra le anguille, c'è una donna in abito da sposa. Ha gli occhi chiusi. Poi li apre.");},2500);},
+  enter(r,first){if(first)setTimeout(()=>{G.scare(1.6);sfx.thud();playS('ev_moan',.6,.3,.85);G.say("Nella vasca grande, immobile tra le anguille, c'è una donna in abito da sposa. Ha gli occhi chiusi. Poi li apre.");},2500);},
   hs:()=>[{x:-4,z:-1,r:1,t:"Anguille, centinaia, nella vasca. Si muovono tutte insieme, come un'unica cosa."}]});
 mk('ser',{name:'Serra palustre',h:6,floor:Mt.stone,wall:M({color:0x2a3a32,roughness:.2,metalness:.3,transparent:true,opacity:.35}),ceil:M({color:0x2a3a32,transparent:true,opacity:.3}),fog:.05,fogC:0x26302c,
   props(r){for(let i=0;i<40;i++){const x=-5.5+R()*11,z=-3.5+R()*7;if(Math.abs(x)<1&&z>2)continue;const h=1+R()*1.6;limb(V(x,0,z),V(x+(R()-.5)*.3,h,z+(R()-.5)*.3),.02,M({color:0x4a5a2a,roughness:1}));}
     for(const [x,z] of[[-3,-2],[3,2],[2,-2.6]])cyl(.5,.4,.6,Mt.brick,x,.3,z);},
-  enter(r,first){if(first)G.say("Una serra di vetri rotti, invasa dalle canne. Da qualche parte, voci di donna cantano piano. Cammina piano: chi corre, qui, viene sentito.");},
+  enter(r,first){playS('ev_sing',first?.5:.3,-.4,.95);if(first)G.say("Una serra di vetri rotti, invasa dalle canne. Da qualche parte, voci di donna cantano piano. Cammina piano: chi corre, qui, viene sentito.");},
   hs:()=>[D(0,-3.4,'val',0,13.4,0,{r:1,label:'Esci',open:"Una porta di vetro dà sull'esterno: argini, acqua bassa, nebbia. Le valli.",ask:1})]});
 
 // ---------- ATTO QUARTO: le valli (esterni nella nebbia) ----------
@@ -362,7 +362,7 @@ extend('san',{meshes:false,drop:h=>(h.door&&h.door.to==='gal')||h.label==='La st
     ch.push({l:"Leggi l'ultima riga ad alta voce",f:()=>G.say("Leggi l'ultima riga. È un invito. La superficie della Fonte si apre come una porta, e una voce che è tutte le voci ti dice: benvenuto.",()=>G.ending('ospite'))});
     ch.push({l:'Non ancora'});
     G.ask(goodReady()?"La stele. Ora sai leggerla: in fondo c'è il modo di chiudere la Fonte, dire i nomi. Li hai tutti.":"La stele. Il manoscritto diceva come chiuderla: dire tutti i nomi. Te ne mancano.",ch);}}]});
-ROOMS.san.enter=function(r,first){if(first){G.card('Atto sesto','La grotta della Fonte');setTimeout(()=>RIS.san1.wake(),9000);setTimeout(()=>RIS.san2.wake(),14000);}};
+ROOMS.san.enter=function(r,first){playS('ev_sing',.4,0,.8);if(first){G.card('Atto sesto','La grotta della Fonte');setTimeout(()=>RIS.san1.wake(),9000);setTimeout(()=>RIS.san2.wake(),14000);}};
 
 // ---------- il parco: cancello verso le valli; la villa ha l'ala ovest ----------
 extend('est',{meshes:false,hs:()=>[D(0,-40.2,'val',-1.5,13.4,0,{r:1.3,label:'Esci nelle valli',req:()=>S.flags.atto2end,lock:"Un cancello di ferro nel muro di cinta, chiuso da una catena. Oltre, le valli nella nebbia.",open:"La catena del cancello è stata strappata. Da qualcuno di molto forte."})],
