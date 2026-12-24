@@ -1,5 +1,5 @@
 // Villafosca - le stanze, descritte come dati: costruzione, inquadrature, punti da esaminare, porte
-import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock,makeSword,prop,collect,wardrobe,leanMattress} from './core.js';
+import {THREE,V,R,S,G,M,Mt,T,cam,Q,shroud,rubble,cobweb,box,limb,flat,cyl,light,candle,table,chair,door,rect,frame,pick,flask,drawClock,makeSword,prop,collect,wardrobe,leanMattress,movable} from './core.js';
 import {Risalito} from './actors.js';
 import {sfx} from './audio.js';
 import {plant,grass,TREES} from './veg.js';
@@ -392,7 +392,7 @@ lav:{name:'Lavanderia',
   build(r){rect(-3.2,3.2,-3,3,4.6,Mt.tiles,Mt.plaster);door(-3.18,0,PI/2);
     // cesti di vimini pieni di biancheria, lungo i muri
     [[-2.7,-2.3,3],[-2.7,-1.5,6],[-2.7,1.5,10],[-2.65,2.45,9],[1.5,.9,4],[2.75,-.5,5],[-.9,2.55,2]].forEach(([x,z,v],i)=>{const tall=v===9;
-      prop('basket',x,0,z,tall?Math.PI/2:i*1.3,tall?.62:.64,tall?1.75:.42,tall?.46:.5,collect(()=>cyl(.24,.2,.5,M({color:0x8a7450,roughness:1}),x,.25,z,true,10)),{v});r.cols.push({o:[x,z,.3]});});
+      const bg=prop('basket',x,0,z,tall?Math.PI/2:i*1.3,tall?.62:.64,tall?1.75:.42,tall?.46:.5,collect(()=>cyl(.24,.2,.5,M({color:0x8a7450,roughness:1}),x,.25,z,true,10)),{v});const bc={o:[x,z,.3]};r.cols.push(bc);if(!tall)movable(bg,bc,.3,.6,{noFall:1});});
     for(const [x,z] of[[1.6,-2.4],[-.3,-2.4]]){cyl(.5,.4,.7,Mt.wood,x,.35,z);for(const y of[.15,.55])cyl(.52,.52,.05,Mt.iron,x,y,z,false);}
     box(.9,1.6,.9,Mt.iron,2.6,.8,2.3);r.cols.push([2.1,3.1,1.8,2.8]);light(0x9aa0a0,1.4,6,0,3,0);wardrobe(.2,2.62,PI,1.2,2.2,.7);
     const br=pick('brocca',add(r,new THREE.Group()));br.position.set(2.7,1.62,2.3);const bj=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.24,10),M({color:0xd8d8d0,roughness:.4}));bj.position.y=.12;br.add(bj);},

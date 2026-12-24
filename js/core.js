@@ -154,7 +154,9 @@ export function table(x,z,w,d,h=.8,m=Mt.wood,kind){const parts=collect(()=>{box(
 export function chair(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;add(g);
   const s=new THREE.Mesh(new THREE.BoxGeometry(.45,.05,.45),Mt.wood);s.position.y=.48;const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.6,.05),Mt.wood);b.position.set(0,.8,.2);
   for(const m of[s,b]){m.castShadow=true;g.add(m);}for(const sx of[-1,1])for(const sz of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.04,.48,.04),Mt.wood);l.position.set(sx*.19,.24,sz*.19);g.add(l);}
-  RM.cols.push([x-.25,x+.25,z-.25,z+.25]);PROPQ.push({kind:'chair',g,w:.48,h:1,d:.52,hide:[...g.children],o:{}});return g;}
+  const col=[x-.25,x+.25,z-.25,z+.25];RM.cols.push(col);movable(g,col,.26,1);PROPQ.push({kind:'chair',g,w:.48,h:1,d:.52,hide:[...g.children],o:{}});return g;}
+// mobili leggeri che il perito sposta urtandoli: il gruppo, il suo ingombro (aggiornato mentre si muove), il raggio, il peso
+export function movable(g,col,rad,m=1,o={}){(RM.movs||(RM.movs=[])).push(Object.assign({g,col,rad,m,vx:0,vz:0,w:0,fall:0},o));}
 // porta disegnata sulla parete: rot 0 = parete lungo x (faccia verso +z), PI = faccia verso -z, PI/2 = parete lungo z (faccia verso +x), -PI/2 verso -x
 // porta: o.dbl = a due battenti; o.dir = verso di apertura (-1, il normale: lontano da chi guarda la porta; 1 verso chi guarda)
 export function door(x,z,rot,w=1.3,h=2.5,y=0,o={}){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;add(g);

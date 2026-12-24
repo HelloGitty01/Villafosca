@@ -10,6 +10,7 @@ import {loadProps} from './props.js';
 import {loadMice,miceEnter,miceUpdate} from './mice.js';
 import {ambEnter,ambUpdate} from './ambient.js';
 import {scareTick} from './scare.js';
+import {pushTick} from './push.js';
 import {planetario,leve,spinetta,examine,puzzleOpen} from './puzzle.js';
 import {playVignette,hasVignette,vignetteOpen} from './vignette.js';
 import {burn,fxUpdate,fxClear,scorch} from './fx.js';
@@ -177,10 +178,10 @@ function toMenu(){const intro=$('intro');
   else if(intro.style.display!=='none'&&lastSnap&&inMenu){intro.style.display='none';hold(false);themeStop();restore(lastSnap);}}
 let inMenu=false,nextGhost=0,stickF=null,turnV=0,camYaw=null;
 // ---------- opzioni: visuale, volume, nome della stanza ----------
-const OPT={cam:'cine',vol:60,rn:1,cm:0,q:'auto',df:'n'};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
+const OPT={cam:'cine',vol:60,rn:1,cm:0,q:'auto',df:'n',ded:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('vfOpt')||'{}'));}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('vfOpt',JSON.stringify(OPT));}catch(e){}};
 function syncOpt(){document.querySelectorAll('#opt [data-cam]').forEach(b=>b.classList.toggle('sel',b.dataset.cam===OPT.cam));
-  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));document.querySelectorAll('#opt [data-cm]').forEach(b=>b.classList.toggle('sel',+b.dataset.cm===OPT.cm));document.querySelectorAll('#opt [data-df]').forEach(b=>b.classList.toggle('sel',b.dataset.df===OPT.df));for(const c of CR){if(c.baseSpeed===undefined)c.baseSpeed=c.speed;c.speed=c.baseSpeed*(OPT.df==='i'?1.2:1);}document.querySelectorAll('#opt [data-q]').forEach(b=>b.classList.toggle('sel',b.dataset.q===OPT.q));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
+  document.querySelectorAll('#opt [data-rn]').forEach(b=>b.classList.toggle('sel',+b.dataset.rn===OPT.rn));document.querySelectorAll('#opt [data-cm]').forEach(b=>b.classList.toggle('sel',+b.dataset.cm===OPT.cm));document.querySelectorAll('#opt [data-df]').forEach(b=>b.classList.toggle('sel',b.dataset.df===OPT.df));document.querySelectorAll('#opt [data-dd]').forEach(b=>b.classList.toggle('sel',+b.dataset.dd===OPT.ded));for(const c of CR){if(c.baseSpeed===undefined)c.baseSpeed=c.speed;c.speed=c.baseSpeed*(OPT.df==='i'?1.2:1);}document.querySelectorAll('#opt [data-q]').forEach(b=>b.classList.toggle('sel',b.dataset.q===OPT.q));$('vol').value=OPT.vol;setVolume(OPT.vol/100);}
 document.querySelectorAll('#opt [data-cam]').forEach(b=>b.onclick=()=>{OPT.cam=b.dataset.cam;lastShot=null;saveOpt();syncOpt();});
 document.querySelectorAll('#opt [data-q]').forEach(b=>b.onclick=()=>{OPT.q=b.dataset.q;saveOpt();syncOpt();applyQ();});
 // qualità automatica: si parte media sul telefono e alta sul computer, poi si scende se il gioco va a scatti e si risale se è fluido
@@ -190,6 +191,7 @@ function autoQ(dt){if(OPT.q!=='auto')return;if(qWait>0){qWait-=dt;return;}qAcc+=
   if(fps<36&&Q.level>0){setQuality(Q.level-1);qGood=0;qWait=3;}else if(fps>57&&Q.level<QSTART){if(++qGood>=3){setQuality(Q.level+1);qGood=0;qWait=3;}}else qGood=0;}
 document.querySelectorAll('#opt [data-cm]').forEach(b=>b.onclick=()=>{OPT.cm=+b.dataset.cm;saveOpt();syncOpt();});
 document.querySelectorAll('#opt [data-df]').forEach(b=>b.onclick=()=>{OPT.df=b.dataset.df;saveOpt();syncOpt();});
+document.querySelectorAll('#opt [data-dd]').forEach(b=>b.onclick=()=>{OPT.ded=+b.dataset.dd;saveOpt();syncOpt();});
 document.querySelectorAll('#opt [data-rn]').forEach(b=>b.onclick=()=>{OPT.rn=+b.dataset.rn;saveOpt();syncOpt();});
 $('vol').oninput=()=>{OPT.vol=+$('vol').value;saveOpt();setVolume(OPT.vol/100);};
 // Esci (telefono): salva, ferma l'audio e chiude, come in Guido
@@ -220,7 +222,7 @@ function examineItem(k){const o=PICKS[k];if(!o)return;closeNote();paused=true;co
   examine(ITEMS[k],o,tx[0],tx[1],()=>{S.flags['x_'+k]=1;if(k==='carillon'&&S.docs.includes('lapide')&&!S.flags.nomeInes){S.flags.nomeInes=1;setTimeout(()=>G.say("Ines. La Sposa della lapide cancellata aveva un nome, e adesso lo sai."),300);}})
     .then(()=>{paused=msgOpen();});}
 G.film=(id,after)=>{if(S.flags['f_'+id])return after&&after();S.flags['f_'+id]=1;const go=()=>{if(!inGame()||msgOpen()||vignetteOpen())return setTimeout(go,500);showVig(id,false,after);};go();};
-function vigTick(){if(!vigQ.length||vignetteOpen()||!inGame()||paused||msgOpen()||threat||!alive)return;showVig(vigQ.shift());}
+function vigTick(){if(!OPT.ded){vigQ.length=0;return;}if(!vigQ.length||vignetteOpen()||!inGame()||paused||msgOpen()||threat||!alive)return;showVig(vigQ.shift());}
 let dedT=0,dedTick=0;function checkDed(){const nw=DEDUZ.filter(d=>d.when()&&!S.flags['s_'+d.id]);if(!nw.length)return;nw.forEach(d=>{S.flags['s_'+d.id]=1;vigQ.push(d.id);});
   const e=$('dedI');e.textContent=G.touch?'Nuova deduzione nel taccuino':'Nuova deduzione nel taccuino (T)';e.classList.add('show');clearTimeout(dedT);dedT=setTimeout(()=>e.classList.remove('show'),3800);sfx.pick();}
 let rnT=0;function roomName(){if(!OPT.rn||!room.name)return;const e=$('rname');e.textContent=room.name;e.classList.add('show');clearTimeout(rnT);rnT=setTimeout(()=>e.classList.remove('show'),2600);}
@@ -332,6 +334,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   if(room.rects&&room.rects.length&&!room.ground){const inside=room.rects.some(q=>P.x>q[0]-.05&&P.x<q[1]+.05&&P.z>q[2]-.05&&P.z<q[3]+.05);
     if(inside){lastIn.x=P.x;lastIn.z=P.z;lastIn.r=cur;}else if(lastIn.r===cur){P.x=lastIn.x;P.z=lastIn.z;}else{const q=room.rects[0];P.x=Math.min(q[1]-.6,Math.max(q[0]+.6,P.x));P.z=Math.min(q[3]-.6,Math.max(q[2]+.6,P.z));}}
   H.g.rotation.y=heading;
+  if(!paused&&alive)pushTick(dt,t,P,spd>=0?[-Math.sin(heading),-Math.cos(heading)]:[Math.sin(heading),Math.cos(heading)],Math.abs(spd),room);
   phase+=Math.abs(spd)*dt*4.2;const sw=Math.min(Math.abs(spd),1)*.5;
   H.legL.rotation.x=Math.sin(phase)*sw;H.legR.rotation.x=-Math.sin(phase)*sw;H.body.position.y=H.rig?0:Math.abs(Math.cos(phase))*.06*sw;
   if(Math.abs(spd)>.1&&Math.floor(phase/Math.PI)!==lastStep){lastStep=Math.floor(phase/Math.PI);(room.water>.08||room.tide)?sfx.wade():sfx.stepK((cur==='atr'&&P.y>.05&&P.y<2.95)||cur==='tor'?'stairs':room.stepK||(OUTR.has(cur)?'grass':'stone'),Math.abs(spd)>2.2);}
@@ -421,7 +424,7 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   hitB.classList.toggle('ctx',(threat&&alive&&dist<4.5)||!!held);dodgeB.classList.toggle('ctx',threat&&alive&&dist<6&&!held);
   if(threat&&!paused&&dist<7&&t>nextBeat){sfx.beat();nextBeat=t+.45+dist*.09;}
   fxUpdate(paused?0:dt);if(!paused)bloodTick(dt,cur);if(!paused)actsTick(t,cur,room,P);if(t>dedTick&&inGame()&&!msgOpen()){dedTick=t+1;checkDed();vigTick();}if(!paused&&inGame())autoQ(Math.min(clockDt,.25));
-  {const v=inGame()||userPause?'':'hidden';if(pbtnEl.style.visibility!==v)pbtnEl.style.visibility=v;}
+  {const v=inGame()||userPause?'':'hidden',tb=$('tb');if(tb.style.visibility!==v)tb.style.visibility=v;}
   // morte, effetti
   if(!alive){if(H.die){if(!H.dead){H.dead=1;H.die();}}else H.g.rotation.z=Math.min(1.5,(t-deadT)*2);if(t-deadT>(H.die?2.2:1.2))$('dead').style.display='flex';}
   const u=film.uniforms;u.uHurt.value=Math.max(S.hp<2?.22:S.hp<3?.08:0,u.uHurt.value-dt*.8);u.uScare.value=scared?1:Math.max(0,u.uScare.value-.02);

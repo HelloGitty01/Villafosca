@@ -74,38 +74,45 @@ canvas{display:block;touch-action:none}
 #end .cred{height:34vh;max-width:560px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);margin:6px auto}
 #end .cin{animation:credUp 46s linear infinite;font-size:14px;line-height:1.5;opacity:.85}#end .cin .ct{margin:18px 0 2px;letter-spacing:.12em;font-size:12px;text-transform:uppercase;opacity:.75}#end .cin p{margin:2px 0}
 @keyframes credUp{from{transform:translateY(34vh)}to{transform:translateY(-100%)}}
+
+/* una sola riga di pulsanti, nella fascia nera in basso */
+#tb{position:fixed;left:0;right:0;bottom:0;height:9vh;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;z-index:5}
+#tb button{pointer-events:auto;font:14px 'EB Garamond',serif;color:#ddd0ad;background:rgba(0,0,0,.35);border:1px solid rgba(207,195,162,.4);border-radius:6px;padding:5px 12px;min-height:36px;margin:0;cursor:pointer;position:static;width:auto;height:auto;display:inline-block}
+.touch #tb .kk{display:none}.touch #tb button{min-width:46px;min-height:40px;font-size:17px}
+#stick{bottom:calc(max(9vh,46px) + 10px)!important}#act{bottom:calc(max(9vh,46px) + 24px)!important}#hit{bottom:calc(max(9vh,46px) + 34px)!important}#dodge{bottom:calc(max(9vh,46px) + 18px)!important}
+#msg{bottom:calc(max(9vh,46px) + 12px)}#hint{bottom:calc(max(9vh,46px) + 16px)}.touch #hint,.touch #msg{bottom:calc(max(9vh,46px) + 190px)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div class="bar" id="bt"></div><div class="bar" id="bb"></div>
-<div class="ui" id="hint"></div><button id="dodge" class="btn2 have">Schiva</button><div class="ui" id="hud"><div id="inv"></div><button id="nbtn">Taccuino (T)</button><div id="cap"><button id="shotB" class="capb" aria-label="Foto">📷<span class="kk"> Foto (C)</span></button><button id="recB" class="capb" aria-label="Video">⏺<span class="kk"> Video (G)</span></button><span id="recI"></span></div></div>
+<div class="ui" id="hint"></div><button id="dodge" class="btn2 have">Schiva</button><div class="ui" id="hud"><div id="inv"></div></div><div id="tb"><button id="nbtn">📓<span class="kk"> Taccuino (T)</span></button><button id="shotB" class="capb" aria-label="Foto">📷<span class="kk"> Foto (C)</span></button><button id="recB" class="capb" aria-label="Video">⏺<span class="kk"> Video (G)</span></button><span id="recI"></span><button id="pbtn" aria-label="Pausa">II<span class="kk"> Pausa (P)</span></button></div>
 <div class="ui" id="card"></div>
 <div id="msg"></div><div id="flash"></div><div class="ui" id="rname"></div><div class="ui" id="dedI"></div>
 <div id="stick"><div id="knob"></div></div>
 <button id="hit" class="btn2">Colpisci</button>
-<div class="ov" id="intro"><div class="ft"><span class="bn">build 53</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div>
+<div class="ov" id="intro"><div class="ft"><span class="bn">build 54</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div>
   <h1 class="vh">Villafosca, solo nella nebbia</h1>
   <div><button id="cont">Continua</button><button id="go">Nuova partita</button><button id="inst" style="display:none">Installa sul telefono</button><button id="optB">Opzioni</button><button id="exitB" class="mob">Esci</button></div>
   <p class="k" id="ld"></p>
   <details class="k"><summary>Comandi</summary><p class="k">Tastiera: frecce o WASD (sinistra e destra ruotano), Maiusc per correre, avvicinati alle cose per esaminarle, T per il taccuino, Esc per il menu, Spazio (o F) per colpire con la spada, quando l'hai trovata: colpendo a tempo le mosse si concatenano, i messaggi si chiudono appena ti muovi o con Spazio, P per la pausa, C per una foto, G per registrare o fermare un video. Per ruotare la visuale trascina col mouse oppure usa I J K L; per lo zoom la rotella oppure + e −.<br>Touch: joystick a destra, che muove il perito nella direzione in cui lo spingi sullo schermo (fino al bordo per correre); il pulsante Colpisci compare a sinistra quando serve; trascina sullo schermo per ruotare la visuale, due dita per lo zoom. Meglio con le cuffie.</p></details>
 </div>
-<div class="ov" id="pause" style="display:none"><div class="ft"><span class="bn">build 53</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button><button id="exitP" class="mob">Esci</button></div>
+<div class="ov" id="pause" style="display:none"><div class="ft"><span class="bn">build 54</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>In pausa</h1><p class="k">Premi P per riprendere</p><button id="resume">Riprendi</button><button id="optP">Opzioni</button><button id="exitP" class="mob">Esci</button></div>
 <div class="ov" id="bye" style="display:none;z-index:9;justify-content:center"><img class="logo" src="img/logo.webp" alt="Villafosca"><p>Partita salvata. Puoi chiudere l'app.</p><button id="byeBack">Torna al gioco</button></div>
-<div class="ov" id="opt" style="display:none;z-index:5"><div class="ft"><span class="bn">build 53</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><h1>Opzioni</h1>
+<div class="ov" id="opt" style="display:none;z-index:5"><div class="ft"><span class="bn">build 54</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><h1>Opzioni</h1>
 <p>Visuale</p><div class="row"><button data-cam="cine">Cinematografica</button><button data-cam="spalle">Dalle spalle</button></div>
 <p class="k">In tutte e due puoi guardarti attorno trascinando sullo schermo o con I J K L. In gioco, il tasto V cambia visuale.</p>
 <p>Volume</p><div class="row"><input id="vol" type="range" min="0" max="100" step="5"></div>
 <p>Qualità grafica</p><div class="row"><button data-q="auto">Automatica</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div>
 <p class="k">Automatica: parte media sul telefono e alta sul computer, e si abbassa da sola se il gioco va a scatti.</p>
-<p>Movimento della camera</p><div class="row"><button data-cm="0">Normale</button><button data-cm="1">Ridotto</button></div><p>Difficoltà</p><div class="row"><button data-df="n">Normale</button><button data-df="i">Incubo</button></div><p class="small">In Incubo i Risaliti sono più veloci e il gioco salva solo nei rifugi.</p>
+<p>Movimento della camera</p><div class="row"><button data-cm="0">Normale</button><button data-cm="1">Ridotto</button></div><p>Deduzioni a fumetto</p><div class="row"><button data-dd="1">Partono da sole</button><button data-dd="0">Solo dal taccuino</button></div><p>Difficoltà</p><div class="row"><button data-df="n">Normale</button><button data-df="i">Incubo</button></div><p class="small">In Incubo i Risaliti sono più veloci e il gioco salva solo nei rifugi.</p>
 <p class="k">Ridotto: la camera dalle spalle gira più lentamente, ha un campo visivo più ampio e non ondeggia. Utile se il movimento ti dà fastidio.</p>
 <p>Nome della stanza all'ingresso</p><div class="row"><button data-rn="1">Mostra</button><button data-rn="0">Nascondi</button></div>
 <button id="optX">Chiudi</button></div>
-<button id="pbtn" aria-label="Pausa">II</button>
+
 <div class="ov" id="note"><div class="box"><h1 style="font-size:28px;margin:0">Taccuino</h1><div id="nlist"></div><p style="text-align:right;margin-top:16px"><button id="nclose">Chiudi</button></p></div></div>
-<div class="ov" id="dead"><div class="ft"><span class="bn">build 53</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
-<div class="ov" id="end"><div class="ft"><span class="bn">build 53</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><div class="cred"><div class="cin">
+<div class="ov" id="dead"><div class="ft"><span class="bn">build 54</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1>Sei morto</h1><p>L'acqua della villa ha un altro ospite.</p><button id="retry">Riprova dall'ultima stanza</button></div>
+<div class="ov" id="end"><div class="ft"><span class="bn">build 54</span> · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener">Hopthop Studio</a></div><img class="logo" src="img/logo.webp" alt="Villafosca"><h1 id="endT"></h1><p id="endP"></p><p class="k">Fine · Villafosca</p><div class="cred"><div class="cin">
 <p class="ct">Villafosca · Solo nella nebbia</p><p>Un gioco di Hopthop Studio</p><p>Ideato da Giorgio</p>
 <p class="ct">Personaggi</p><p>«Black Suite Man» (il perito) · «Zombie animation» (i Risaliti) · «Cry Wolf» (le bestie)</p>
 <p class="ct">Arredi</p><p>Retro Vintage Furniture Pack di michałko · Metal sinks di Sousinho · Bathroom sink set di rxdevebg · white ceramic bathtub di erinbrar17 · Moldy Old Mattres di SPietras · BlueCheeseWheelAndSlices di null.void.nan · Mouse di charliecatling · Laundry Cloth Basket di Minh Nguyen (CC BY-NC 4.0) · pianoforte, grammofono, pendola, letti, librerie, tavoli, sedie, applique, botti e dipinti da Sketchfab</p>
