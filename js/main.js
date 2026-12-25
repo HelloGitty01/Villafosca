@@ -121,7 +121,7 @@ G.openDoor=d=>{d.anim={t0:t};if(d.cab)d.opened=1;};
 // la prima volta che la spada colpisce Leopoldo, il perito capisce che non lo potrà abbattere
 G.leoHit=()=>{if(S.flags.leoHitMsg)return;S.flags.leoHitMsg=1;setTimeout(()=>G.say("Leopoldo crolla in ginocchio, poi a terra. Dalle ferite non esce una goccia di sangue: la Fonte lo tiene insieme. Si rialzerà. Adesso è il momento di scappare."),900);};
 // penombra delle stanze: senza lanterna il buio non è più nero, ma una luce fioca che lascia vedere gli ambienti
-function show(id){autoOn=false;hidT=seeT=0;room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}for(const c of room.cabs||[]){c.anim=null;cabOpen(c,c.opened?1:0);}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();tideIn(room,id);miceEnter(room,id);ambEnter(room);zoneMusic(ZONE(id));zoneBed({casa:'amb_house',ovest:'amb_west',sotto:'amb_under',grotta:'amb_sing'}[ZONE(id)]||'',{casa:.22,ovest:.26,sotto:.3,grotta:.28}[ZONE(id)]||.2);scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
+function show(id){autoOn=false;hidT=seeT=0;autoPick=null;fadeClear();room.group.visible=false;cur=id;markVisited(id);room=ROOMS[id];room.group.visible=true;if(hemi)hemi.intensity=id==='est'?2.6:(room.hemi||(room.sconces&&room.sconces.length>1?6:13));renderer.toneMappingExposure=id==='est'?2.3:2.6;for(const d of room.doors){d.anim=null;d.pivot.rotation.y=0;if(d.pivot2)d.pivot2.rotation.y=0;}for(const c of room.cabs||[]){c.anim=null;cabOpen(c,c.opened?1:0);}proj=null;fire=null;fireM.visible=false;fireL.intensity=0;projM.visible=false;fxClear();tideIn(room,id);miceEnter(room,id);ambEnter(room);zoneMusic(ZONE(id));zoneBed({casa:'amb_house',ovest:'amb_west',sotto:'amb_under',grotta:'amb_sing'}[ZONE(id)]||'',{casa:.22,ovest:.26,sotto:.3,grotta:.28}[ZONE(id)]||.2);scene.fog.density=room.fog||.026;scene.fog.color.setHex(room.fogC||0x141a16);scene.background.setHex(room.fogC||0x141a16);setDeep(room.amb&&room.amb.deep?.6:0);lastShot=null;camYaw=null;roomName();}
 function enter(id,x,z,h,viaDoor,y=0){const old=cur,P=H.g.position,ox=P.x,oz=P.z,first=!S.flags['v_'+id];show(id);P.set(x,y,z);heading=h;
   if(viaDoor)for(const c of CR){if(c.room===old&&c.active&&!room.safe&&!c.noFollow&&c.state!=='down'&&c.state!=='getup'&&Math.hypot(c.g.position.x-ox,c.g.position.z-oz)<14)
     c.follow={room:id,x:x+(R()-.5)*.4,z:z+(R()-.5)*.4,at:t+3.5};}
@@ -238,7 +238,7 @@ addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight
   if(e.code==='KeyP'&&!e.repeat){togglePause();return;}
   if(e.code==='KeyC'&&!e.repeat&&!userPause){photo();return;}
   if(e.code==='KeyG'&&!e.repeat&&!userPause){video();return;}
-  if(e.code==='KeyV'&&!e.repeat&&inGame()){OPT.cam=OPT.cam==='cine'?'spalle':'cine';lastShot=null;saveOpt();syncOpt();return;}
+  if(e.code==='KeyV'&&!e.repeat&&inGame()){OPT.cam=OPT.cam==='cine'?'spalle':OPT.cam==='spalle'?'pov':'cine';lastShot=null;saveOpt();syncOpt();return;}
   if(e.code==='Escape'&&!e.repeat){toMenu();return;}
   if(e.code==='KeyT'&&!e.repeat&&!userPause){if($('note').style.display==='flex')closeNote();else if(inGame())openNote();return;}
   if(userPause)return;
@@ -309,6 +309,40 @@ const lastIn={x:0,z:0,r:null};const AUTO={};let visChk=0,hidT=0,seeT=0,autoOn=fa
 function seen(s){const P=H.g.position,p=s.p;tv.set(P.x-p[0],P.y+1.2-p[1],P.z-p[2]);const d=tv.length();if(d<.5)return true;tv.divideScalar(d);
   const lx=s.t[0]-p[0],ly=s.t[1]-p[1],lz=s.t[2]-p[2],ll=Math.hypot(lx,ly,lz)||1;if((tv.x*lx+tv.y*ly+tv.z*lz)/ll<Math.cos(.62))return false;
   ray.set(camT.clone().set(p[0],p[1],p[2]),tv);ray.far=d-.4;return !ray.intersectObjects(room.camMeshes,false).length;}
+// ---------- camera: candidati per le inquadrature automatiche, punteggio, muri trasparenti, soggettiva ----------
+let autoPick=null,autoHold=0,shElev=0,povYaw=null;const tvA=new THREE.Vector3(),tvB=new THREE.Vector3();
+function camCands(r){if(r._cc)return r._cc;const out=[];
+  for(const q of r.rects){const [x0,x1,z0,z1,h=4.5]=q,sm=(x1-x0)*(z1-z0)<30,y=Math.min(h-.25,sm?h-.25:3.9),m=.32;
+    for(const [x,z] of[[x0+m,z0+m],[x1-m,z0+m],[x0+m,z1-m],[x1-m,z1-m],[(x0+x1)/2,z0+m],[(x0+x1)/2,z1-m],[x0+m,(z0+z1)/2],[x1-m,(z0+z1)/2]])out.push({p:[x,y,z]});}
+  for(const s of r.shots||[])if(Array.isArray(s.p)&&Array.isArray(s.t))out.push({p:s.p,auth:s});return r._cc=out;}
+function camScore(c,P,cur){const head=P.y+1.25,dx=P.x-c.p[0],dz=P.z-c.p[2],dy=head-c.p[1],d=Math.hypot(dx,dz)||.01;let s=0;
+  s-=d<1.8?6+(1.8-d)*4:Math.abs(d-4.6)*.45;
+  if(Math.atan2(-dy,d)>1.05)s-=3;
+  // meglio alle spalle o di tre quarti: si vede dove va
+  s+=((dx*-Math.sin(heading)+dz*-Math.cos(heading))/d)*1.3;
+  if(c.auth&&c.auth.in(P.x,P.z))s+=2.5;
+  tvA.set(dx,dy,dz);const L=tvA.length();tvA.divideScalar(L);ray.set(tvB.set(c.p[0],c.p[1],c.p[2]),tvA);ray.far=L-.35;if(ray.intersectObjects(room.camMeshes,false).length)s-=20;
+  // anche i piedi: se un mobile copre metà del perito si preferisce un'altra camera
+  tvA.set(dx,P.y+.3-c.p[1],dz);const L2=tvA.length();tvA.divideScalar(L2);ray.set(tvB,tvA);ray.far=L2-.35;if(ray.intersectObjects(room.camMeshes,false).length)s-=3;
+  return s;}
+// muri e mobili che si mettono tra la camera e il perito diventano semitrasparenti, e tornano pieni quando non coprono più
+const FADED=new Map();let fadeNext=0;const rayF=new THREE.Raycaster();
+function fadeClear(){for(const [o,f] of FADED){o.material=f.m0;}FADED.clear();}
+function fadeTick(dt,t,P){if(room.cobs)for(const w of room.cobs){const v=w.position.distanceTo(cam.position)>1.1;if(w.visible!==v)w.visible=v;}if(t>fadeNext){fadeNext=t+.1;const now=new Set();
+    for(const hy of[1.25,.5]){tvA.set(P.x,P.y+hy,P.z).sub(cam.position);const L=tvA.length();if(L<.6)continue;tvA.divideScalar(L);rayF.set(cam.position,tvA);rayF.far=L-.35;
+      for(const h of rayF.intersectObject(room.group,true)){const o=h.object;if(!o.isMesh||o.isSkinnedMesh||o.isReflector||o.userData.noFade)continue;const mt=o.material;if(!mt||Array.isArray(mt)||mt.depthWrite===false||(mt.transparent&&!FADED.has(o)))continue;now.add(o);}}
+    for(const o of now){let f=FADED.get(o);if(!f){const m=o.material.clone();m.transparent=true;m.depthWrite=false;f={m0:o.material,m,k:1};o.material=m;FADED.set(o,f);}f.want=.25;}
+    for(const [o,f] of FADED)if(!now.has(o))f.want=1;}
+  for(const [o,f] of FADED){f.k+=(f.want-f.k)*Math.min(1,dt*7);f.m.opacity=f.k*(f.m0.opacity??1);if(f.want===1&&f.k>.97){o.material=f.m0;f.m.dispose();FADED.delete(o);}}}
+// soggettiva: gli occhi del perito. Per evitare la nausea: niente ondeggiare della testa, rotazione addolcita, campo ampio,
+// un puntino fermo al centro e i bordi dello schermo che si scuriscono mentre si gira
+const povDot=document.createElement('div');povDot.id='povdot';document.body.append(povDot);const povV=document.createElement('div');povV.id='povv';document.body.append(povV);
+function povCam(dt,P){if(povYaw===null||lastShot!=='pov'){povYaw=heading;lastShot='pov';G.cuts=(G.cuts||0)+1;}let dy=heading-povYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+  const turnRate=Math.abs(dy)/Math.max(dt,.001);povYaw+=dy*Math.min(1,dt*(OPT.cm?5:8));
+  const fx=-Math.sin(povYaw),fz=-Math.cos(povYaw);cam.position.set(P.x+fx*.2,P.y+1.6,P.z+fz*.2);
+  const pit=lookPitch*.9-.06;cam.lookAt(P.x+fx*4,P.y+1.6+Math.tan(pit)*4,P.z+fz*4);if(lookYaw)cam.rotateY(lookYaw*.8);
+  const fv=OPT.cm?78:72;if(Math.abs(cam.fov-fv)>.05||cam.near!==.28){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);cam.near=.28;cam.updateProjectionMatrix();}
+  povV.style.opacity=Math.min(.75,turnRate*.18).toFixed(2);}
 const pbtnEl=$('pbtn'),SHOULDER={},clock=new THREE.Clock(),tv=new THREE.Vector3(),camT=new THREE.Vector3(),ray=new THREE.Raycaster();
 renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockDt,.05);t+=dt;const P=H.g.position;
   // movimento "tank"
@@ -356,24 +390,44 @@ renderer.setAnimationLoop(()=>{const clockDt=clock.getDelta(),dt=Math.min(clockD
   // visuale dalle spalle: dietro al perito, un po' a destra; il bersaglio è scritto in modo che, mescolato col perito come nelle inquadrature fisse, cada poco davanti a lui
   // la camera non è agganciata rigidamente: il suo orientamento insegue quello del perito con una molla e una velocità massima
   // (meno scatti = meno nausea); con il movimento ridotto insegue più piano e la scena non "respira"
+  const ceilY=(room.rects&&room.rects[0]&&room.rects[0][4]||9)-.18,small=!!(room.rects&&room.rects[0]&&(room.rects[0][1]-room.rects[0][0])*(room.rects[0][3]-room.rects[0][2])<30);
   if(OPT.cam==='spalle'){s0=SHOULDER;if(camYaw===null||lastShot!==SHOULDER)camYaw=heading;let dy=heading-camYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
     const mx=(OPT.cm?1.4:2.4)*dt;camYaw+=Math.max(-mx,Math.min(mx,dy*Math.min(1,dt*(OPT.cm?2.2:3.5))));
-    const sx=-Math.sin(camYaw),sz=-Math.cos(camYaw),ty=1.55+P.y,tx=P.x+sx*1.4,tz=P.z+sz*1.4;
+    const sx=-Math.sin(camYaw),sz=-Math.cos(camYaw),ty=1.55+P.y;
+    // il punto guardato sta poco davanti al perito, ma mai oltre un muro
+    let la=1.4;ray.set(tvB.set(P.x,ty,P.z),tvA.set(sx,0,sz));ray.far=1.7;{const h=ray.intersectObjects(room.camMeshes,false)[0];if(h)la=Math.max(.15,h.distance-.35);}
+    const tx=P.x+sx*la,tz=P.z+sz*la;
     s={p:[P.x-sx*2.5-sz*.45,P.y+2.05,P.z-sz*2.5+sx*.45],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}
-  // inquadrature fisse: se da quella posizione il perito non si vede (coperto da un muro, o fuori quadro), si passa a una camera
-  // alta che lo segue guardando dal centro della stanza verso l'angolo; si torna all'inquadratura fissa quando lo si rivede
-  if(OPT.cam!=='spalle'){if(t>visChk){visChk=t+.15;const vis=seen(s);hidT=vis?0:hidT+.15;seeT=vis?seeT+.15:0;if(hidT>=.3)autoOn=true;else if(autoOn&&seeT>=.9)autoOn=false;}
-    if(autoOn){s0=AUTO;const rc=room.rects&&room.rects[0],cx=rc?(rc[0]+rc[1])/2:0,cz=rc?(rc[2]+rc[3])/2:0;let dx=cx-P.x,dz=cz-P.z,l=Math.hypot(dx,dz);
-      if(l<1.5){dx=Math.sin(heading);dz=Math.cos(heading);l=1;}dx/=l;dz/=l;const tx=P.x,ty=P.y+1,tz=P.z;
-      s={p:[P.x+dx*3.4,P.y+3.6,P.z+dz*3.4],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}}
-  if(s0!==lastShot){lastShot=s0;G.cuts=(G.cuts||0)+1;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;}
+  // inquadrature fisse scelte da sole: negli interni la camera sceglie, tra gli angoli alti, le metà delle pareti e le inquadrature scritte per la stanza,
+  // quella che vede meglio il perito (niente in mezzo, distanza giusta, possibilmente alle sue spalle per vedere dove va); cambia solo quando conviene davvero
+  else if(OPT.cam==='cine'&&room.rects&&room.rects.length){const cc=camCands(room);
+    if(t>visChk||!autoPick){visChk=t+.25;let best=null,bs=-1e9,curS=-1e9;for(const c of cc){const sc=camScore(c,P,s0);if(sc>bs){bs=sc;best=c;}if(c===autoPick)curS=sc;}
+      hidT=curS<-10?hidT+.25:0;if(!autoPick||(t>autoHold&&(bs>curS+1.6||hidT>=.3))){if(best!==autoPick){autoPick=best;autoHold=t+1.1;}}}
+    const c=autoPick;s0=c.auth||c;s={p:c.p,t:c.auth&&c.auth.in(P.x,P.z)?(s0.t.call?s0.t(P):s0.t):[P.x,(P.y+1.15-.4*(1.2+P.y))/.6,P.z]};}
+  else if(OPT.cam==='cine'){if(t>visChk){visChk=t+.15;const vis=seen(s);hidT=vis?0:hidT+.15;seeT=vis?seeT+.15:0;if(hidT>=.3)autoOn=true;else if(autoOn&&seeT>=.9)autoOn=false;}
+    if(autoOn){s0=AUTO;let dx=-Math.sin(heading),dz=-Math.cos(heading);const tx=P.x,ty=P.y+1,tz=P.z;s={p:[P.x-dx*3.4,P.y+3.6,P.z-dz*3.4],t:[(tx-.4*P.x)/.6,(ty-.4*(1.2+P.y))/.6,(tz-.4*P.z)/.6]};}}
+  if(OPT.cam==='pov'){povCam(dt,P);}else{
+  if(H.g&&!H.g.visible)H.g.visible=true;
+  if(s0!==lastShot){lastShot=s0;G.cuts=(G.cuts||0)+1;camT.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4);lookYaw=lookPitch=0;zoom=1;shElev=0;}
   // la camera resta al suo posto ma segue con calma il perito, con un lieve respiro
   camT.lerp(tv.set(s.t[0]*.6+P.x*.4,s.t[1]*.6+(1.2+P.y)*.4,s.t[2]*.6+P.z*.4),Math.min(1,dt*(s0===SHOULDER||s0===AUTO?4:1.8)));
-  const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw,el=Math.asin(oy/rad)+lookPitch;
-  let cd=rad*zoom;const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
+  const ox=s.p[0]-camT.x,oy=s.p[1]-camT.y,oz=s.p[2]-camT.z,rad=Math.hypot(ox,oy,oz),az=Math.atan2(ox,oz)+lookYaw;let el=Math.asin(oy/rad)+lookPitch;
+  let cd=rad*zoom;
+  // dalle spalle: se dietro c'è un muro, la camera si accorcia; se finirebbe troppo vicina, sale e guarda dall'alto sopra la spalla
+  if(s0===SHOULDER){let want=0,free=cd;for(const e of[0,.4,.75,1.1]){const ee=el+e;tv.set(Math.sin(az)*Math.cos(ee),Math.sin(ee),Math.cos(az)*Math.cos(ee));ray.set(camT,tv);ray.far=cd+.3;const h=ray.intersectObjects(room.camMeshes,false)[0];
+      const fr=h?h.distance-.3:cd;if(e===0)free=fr;if(fr>=Math.min(cd,1.7)){want=e;free=fr;break;}want=e;free=Math.max(free,fr);}
+    shElev+=(want-shElev)*Math.min(1,dt*3);el+=shElev;}
+  const dir=tv.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
   if(s0===SHOULDER||s0===AUTO||Math.abs(lookYaw)>.01||Math.abs(lookPitch)>.01||Math.abs(zoom-1)>.01){ray.set(camT,dir);ray.far=cd+.3;const hit=ray.intersectObjects(room.camMeshes,false)[0];if(hit)cd=Math.max(.5,hit.distance-.3);}
-  const br=(s0===SHOULDER||s0===AUTO||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br),camT.z+dir.z*cd);
-  {const fv=s0===SHOULDER?(OPT.cm?62:56):50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);
+  const br=(s0===SHOULDER||s0===AUTO||OPT.cm)?0:1;cam.position.set(camT.x+dir.x*cd+Math.sin(t*.21)*.12*cd/rad*br,Math.min(ceilY,Math.max(.3,camT.y+dir.y*cd+Math.sin(t*.17)*.06*br)),camT.z+dir.z*cd);
+  // controllo finale: tra il perito e la camera non deve restare nulla (soffitto compreso); se c'è, la camera si avvicina
+  if(s0===SHOULDER||s0===AUTO){tvA.subVectors(cam.position,camT);const L=tvA.length();if(L>.3){tvA.divideScalar(L);ray.set(camT,tvA);ray.far=L+.2;const h=ray.intersectObjects(room.camMeshes,false)[0];if(h)cam.position.copy(camT).addScaledVector(tvA,Math.max(.45,h.distance-.3));}
+    if(room.rects&&room.rects.length&&!room.rects.some(q=>cam.position.x>q[0]+.1&&cam.position.x<q[1]-.1&&cam.position.z>q[2]+.1&&cam.position.z<q[3]-.1)){const q=room.rects.find(q=>camT.x>q[0]&&camT.x<q[1]&&camT.z>q[2]&&camT.z<q[3])||room.rects[0];
+      cam.position.x=Math.max(q[0]+.15,Math.min(q[1]-.15,cam.position.x));cam.position.z=Math.max(q[2]+.15,Math.min(q[3]-.15,cam.position.z));}}
+  // nelle stanze piccole la camera allarga il campo per vedere quasi tutta la stanza
+  {const fv=s0===SHOULDER?(OPT.cm?62:56)+(small?8:0):small?64:50;if(cam.fov!==fv){cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);if(Math.abs(cam.fov-fv)<.05)cam.fov=fv;cam.updateProjectionMatrix();}}cam.lookAt(camT);}
+  fadeTick(dt,t,P);
+  if(OPT.cam!=='pov'&&cam.near!==.1){cam.near=.1;cam.updateProjectionMatrix();}{const pv=OPT.cam==='pov'&&inGame()?'block':'none';if(povDot.style.display!==pv){povDot.style.display=pv;povV.style.display=pv;}}
   // luce: niente lanterna. Ogni stanza ha la sua penombra; attorno al perito resta solo il chiarore che serve a vedere dove si mette i piedi
   const scared=t<scareEnd;
   if(room.sconces)room.sconces.forEach((c,i)=>{const f=(.93+.04*Math.sin(t*9+i*2)+.03*Math.sin(t*23+i))*(R()<.004?.3:1)*(scared?.5+.5*R():1);c.f=f;c.l.intensity=c===room._shS?0:c.b*f;c.m.material.emissiveIntensity=1.6*f;});

@@ -204,7 +204,7 @@ const STAIN=canvasT(128,(g,S)=>{for(let i=0;i<10;i++){const x=S/2+(Math.random()
     gr.addColorStop(0,'rgba(30,24,14,.22)');gr.addColorStop(.85,'rgba(30,24,14,.4)');gr.addColorStop(1,'rgba(30,24,14,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
 const decal=(tex,op)=>new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
 const webM=decal(WEB,.55),crackM=decal(CRACK,.9),dripM=decal(DRIP,.85),stainM=decal(STAIN,.9),rubM=M({color:0x5a5448,roughness:1});
-export function cobweb(x,y,z,ry,s=1){const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),webM);p.position.set(x,y,z);p.rotation.set(0,ry,0);p.renderOrder=2;return add(p);}
+export function cobweb(x,y,z,ry,s=1){const p=new THREE.Mesh(new THREE.PlaneGeometry(s,s),webM);p.position.set(x,y,z);p.rotation.set(0,ry,0);p.renderOrder=2;(RM.cobs||(RM.cobs=[])).push(p);return add(p);}
 export function wallMark(m,x,y,z,ry,w,h){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry;return add(p);}
 export function rubble(x,z,n=6,r=.5){for(let i=0;i<n;i++){const s=.04+Math.random()*.12,b=new THREE.Mesh(new THREE.BoxGeometry(s*(1+Math.random()),s*.6,s),rubM);
   b.position.set(x+(Math.random()-.5)*r*2,s*.3,z+(Math.random()-.5)*r*2);b.rotation.set(Math.random(),Math.random()*6,Math.random());b.receiveShadow=true;add(b);}}
